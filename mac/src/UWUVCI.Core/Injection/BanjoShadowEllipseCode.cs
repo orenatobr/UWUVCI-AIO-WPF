@@ -1,8 +1,10 @@
 namespace UWUVCI.Core.Injection;
 
 // Generated from tools/graphicpack-bt-shadows/patch_btshadows.asm by tools/ppc-port/gen.py; do not edit by hand.
+/// <summary>Engine code that draws Banjo-Tooie (US) shadows as ellipses, written over an unused function of the F-Zero X (US) engine.</summary>
 public static class BanjoShadowEllipseCode
 {
+    /// <summary>Engine address (inside .text) where <see cref="Code"/> is written.</summary>
     public const uint CaveAddress = 0x020F0774;
     /// <summary>Index in <see cref="Code"/> of the bne that keeps the engine draw when a strip texture already has data; a nop there always draws the ellipse.</summary>
     public const int KeepEngineDrawBranchIndex = 124;

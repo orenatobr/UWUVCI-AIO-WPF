@@ -56,7 +56,8 @@ public static class N64Injector
             if (options.Canvas is { } c) { render.Add(("CanvasWidth", c.Width.ToString())); render.Add(("CanvasHeight", c.Height.ToString())); }
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));
             if (options.CopyColorBuffer == false) render.Add(("CopyColorBuffer", "0"));
-            File.WriteAllText(iniPath, VcIni.WithRenderKeys(ini, render));
+            ini = VcIni.WithRenderKeys(ini, render);
+            File.WriteAllText(iniPath, VcIni.WithKeys(ini, options.IniKeys ?? []));
         }
 
         if (engine is not null) File.WriteAllBytes(enginePath!, engine);

@@ -53,6 +53,8 @@ public sealed record N64Options
     public bool? CopyColorBuffer { get; init; }
     /// <summary>Set false to write [Render] CopyDepthBuffer = 0 (skips copying the depth buffer back; null keeps the default).</summary>
     public bool? CopyDepthBuffer { get; init; }
+    /// <summary>Extra ini keys applied last (<c>--ini Section.Key=Value</c>), for experiments such as <c>RomOption.UseTimer=1</c>; an existing key is replaced.</summary>
+    public IReadOnlyList<(string Section, string Key, string Value)>? IniKeys { get; init; }
 }
 
 /// <summary>Progress notification from a running inject.</summary>

@@ -88,6 +88,46 @@ public static class VcIni
         return ini.TrimEnd('\n') + "\n\n[Render]\n" + block.TrimEnd('\n') + "\n";
     }
 
+    /// <summary>
+    /// Sets keys in any section, for experiments with engine options that have no dedicated switch. A key that already exists in
+    /// its section gets the new value (a duplicate would be ignored or win unpredictably), a missing key goes right after the
+    /// section header (followed by a blank line in [Render] only, see <see cref="WithRenderKeys"/>), and a missing section is added at the end.
+    /// </summary>
+    /// <exception cref="ArgumentException">A name or value is empty, has a line break, or could open a section or another key.</exception>
+    public static string WithKeys(string ini, IReadOnlyList<(string Section, string Key, string Value)> keys)
+    {
+        foreach (var (section, key, value) in keys)
+        {
+            if (section.Length == 0 || key.Length == 0 || value.Length == 0 || section.AsSpan().IndexOfAny("[]\r\n") >= 0
+                || key.AsSpan().IndexOfAny("[]=\r\n") >= 0 || value.AsSpan().IndexOfAny('\r', '\n') >= 0)
+                throw new ArgumentException($"Invalid ini key {section}.{key}={value}.", nameof(keys));
+            ini = SetKey(ini, section, key, value);
+        }
+        return ini;
+    }
+
+    private static string SetKey(string ini, string section, string key, string value)
+    {
+        var lines = ini.Split('\n').ToList();
+        int head = lines.FindIndex(l => l.Trim().Equals($"[{section}]", StringComparison.OrdinalIgnoreCase));
+        if (head < 0) return ini.TrimEnd('\n') + $"\n\n[{section}]\n{key} = {value}\n";
+        int end = lines.FindIndex(head + 1, l => l.TrimStart().StartsWith('['));
+        if (end < 0) end = lines.Count;
+        for (int i = head + 1; i < end; i++)
+        {
+            int eq = lines[i].IndexOf('=');
+            if (eq > 0 && lines[i][..eq].Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
+            {
+                lines[i] = $"{key} = {value}";
+                return string.Join('\n', lines);
+            }
+        }
+        // Only [Render] was measured to need the blank line; the other sections have always worked with consecutive keys.
+        var added = section.Equals("Render", StringComparison.OrdinalIgnoreCase) ? new[] { $"{key} = {value}", "" } : new[] { $"{key} = {value}" };
+        lines.InsertRange(head + 1, added);
+        return string.Join('\n', lines);
+    }
+
     private static void RejectLineBreaks(string value, string name)
     {
         if (value.AsSpan().IndexOfAny('\r', '\n') >= 0)

@@ -6,11 +6,16 @@ namespace UWUVCI.Core.Tests.Injection;
 internal static class FrameLayoutArc
 {
     /// <summary>Offset of the frame pane width float, relative to the start of the archive.</summary>
-    public static int FrameWidthOffset { get; private set; }
+    public static int FrameWidthOffset => frameWidthOffset;
     /// <summary>Offset of the frame pane's four texture coordinates (TL, TR, BL, BR as big-endian s,t floats).</summary>
-    public static int FrameUvOffset { get; private set; }
+    public static int FrameUvOffset => frameUvOffset;
     /// <summary>Offset of the byte that shows or hides the dark filter.</summary>
-    public static int MaskFlagOffset { get; private set; }
+    public static int MaskFlagOffset => maskFlagOffset;
+
+    // Per thread: Build(0x60) and Build(0x88) give different offsets, and tests of different classes run in parallel.
+    [ThreadStatic] private static int frameWidthOffset;
+    [ThreadStatic] private static int frameUvOffset;
+    [ThreadStatic] private static int maskFlagOffset;
 
     private static void U16(List<byte> b, int v) { b.Add((byte)(v >> 8)); b.Add((byte)v); }
     private static void U32(List<byte> b, uint v) { b.Add((byte)(v >> 24)); b.Add((byte)(v >> 16)); b.Add((byte)(v >> 8)); b.Add((byte)v); }
@@ -64,9 +69,9 @@ internal static class FrameLayoutArc
         int layoutStart = arc.Count;
         arc.AddRange(flyt);
         Set32(arc, 0x08, (uint)arc.Count);
-        FrameWidthOffset = layoutStart + 0x14 + 0x4C;
-        FrameUvOffset = layoutStart + 0x14 + 0x68;
-        MaskFlagOffset = layoutStart + 0x14 + frame.Length + 0x08;
+        frameWidthOffset = layoutStart + 0x14 + 0x4C;
+        frameUvOffset = layoutStart + 0x14 + 0x68;
+        maskFlagOffset = layoutStart + 0x14 + frame.Length + 0x08;
         return arc.ToArray();
     }
 }

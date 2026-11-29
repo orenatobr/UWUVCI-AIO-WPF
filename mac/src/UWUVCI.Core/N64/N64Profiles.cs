@@ -73,7 +73,6 @@ public static class N64Profiles
         return o;
     }
 
-    /// <summary>True for Banjo-Tooie, which needs the engine to answer a 16 Kbit EEPROM (see <c>VcEnginePatches</c>).</summary>
     /// <summary>The part of the frame texture to drop in the layout, or null when the game needs none.</summary>
     public static FrameCrop? FrameCrop(N64Game? game, RomHeader header)
     {
@@ -90,6 +89,7 @@ public static class N64Profiles
         return IsBanjoTooie(name) && RegionLabel(name, header) == "US";
     }
 
+    /// <summary>True for Banjo-Tooie, which needs the engine to answer a 16 Kbit EEPROM (see <c>VcEnginePatches</c>).</summary>
     public static bool NeedsEeprom16KAnswer(N64Game? game, RomHeader header) => IsBanjoTooie(game?.Name ?? header.Title);
 
     private static bool IsBanjoTooie(string name) => name.StartsWith("Banjo-Tooie", StringComparison.OrdinalIgnoreCase);

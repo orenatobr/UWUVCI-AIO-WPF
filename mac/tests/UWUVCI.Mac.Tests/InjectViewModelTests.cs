@@ -227,6 +227,21 @@ public class InjectViewModelTests
     }
 
     [Fact]
+    public async Task Inject_ShadowAlwaysIsOnByDefaultAndCanBeTurnedOff()
+    {
+        using var f = new Fixture();
+        f.MakeValid();
+        await f.Vm.InjectCommand.ExecuteAsync(null);
+        Assert.False(f.Service.Request!.N64.NoShadowAlways);
+
+        f.Vm.Reset();
+        f.MakeValid();
+        f.Vm.ShadowAlways = false;
+        await f.Vm.InjectCommand.ExecuteAsync(null);
+        Assert.True(f.Service.Request!.N64.NoShadowAlways);
+    }
+
+    [Fact]
     public async Task Inject_SendsRequestAndFinishes()
     {
         using var f = new Fixture();

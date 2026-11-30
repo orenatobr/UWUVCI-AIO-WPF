@@ -59,6 +59,8 @@ public sealed record N64Options
     public (int Width, int Height)? Canvas { get; init; }
     /// <summary>Draw the shadow ellipse even when the strip texture has data (implies the patch). On by itself for Banjo-Tooie (US) with a canvas other than 640 x 480.</summary>
     public bool ShadowAlways { get; init; }
+    /// <summary>Never draw the shadow ellipse over a strip that has data, even with a canvas other than 640 x 480 (the engine keeps its own draw where it can).</summary>
+    public bool NoShadowAlways { get; init; }
     /// <summary>Set false to write [Render] CopyColorBuffer = 0: no frame buffer read-back, which is faster but loses the shadow silhouette and the pause background.</summary>
     public bool? CopyColorBuffer { get; init; }
     /// <summary>Set false to write [Render] CopyDepthBuffer = 0 (skips copying the depth buffer back; null keeps the default).</summary>

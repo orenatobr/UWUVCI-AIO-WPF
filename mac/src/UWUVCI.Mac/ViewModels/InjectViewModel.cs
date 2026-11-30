@@ -479,6 +479,10 @@ public sealed partial class InjectViewModel : ObservableObject
     [ObservableProperty]
     private bool _shadowEllipses = true;
 
+    /// <summary>Banjo-Tooie (US): draw the shadow ellipse over every strip when the canvas is not 640 x 480 (on by default). Off keeps the engine's own draw.</summary>
+    [ObservableProperty]
+    private bool _shadowAlways = true;
+
     /// <summary>Banjo-Tooie (US): render at 864 x 648 instead of the engine's 640 x 480 (on by default). Other games ignore it.</summary>
     [ObservableProperty]
     private bool _sharperPicture = true;
@@ -663,6 +667,7 @@ public sealed partial class InjectViewModel : ObservableObject
         ShadowEllipses = true;
         TimerPacing = true;
         SharperPicture = true;
+        ShadowAlways = true;
         PakChoice = PakChoice.Auto;
         SaveChoice = SaveChoice.Profile;
         SetCustomIni(null);
@@ -687,6 +692,7 @@ public sealed partial class InjectViewModel : ObservableObject
             DarkFilter = DarkFilter,
             ShadowEllipses = ShadowEllipses ? null : false,
             TimerPacing = TimerPacing ? null : false,
+            NoShadowAlways = !ShadowAlways,
             Canvas = SharperPicture ? null : UWUVCI.Core.N64.N64Profiles.StandardCanvas,
         },
         IconPath = Icon.Path,

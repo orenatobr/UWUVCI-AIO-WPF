@@ -22,7 +22,7 @@ public static class N64Injector
         // The console's frame buffer read-back is wrong at any size but 640 x 480 (the shadow strips then hold data that is not the
         // silhouette), so a larger canvas draws the ellipse regardless of what the strip holds.
         var canvas = N64Profiles.Canvas(game, header, options.Canvas);
-        bool shadowAlways = options.ShadowAlways || (canvas is not null && N64Profiles.WantsShadowEllipses(game, header));
+        bool shadowAlways = N64Profiles.DrawsShadowAlways(game, header, canvas, options.ShadowAlways, options.NoShadowAlways);
         bool shadows = options.ShadowEllipses ?? (shadowAlways || N64Profiles.WantsShadowEllipses(game, header));
         if (eeprom16K || shadows)
         {

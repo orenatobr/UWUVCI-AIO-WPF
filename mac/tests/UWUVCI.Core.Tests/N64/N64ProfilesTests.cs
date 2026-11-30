@@ -66,6 +66,32 @@ public class N64ProfilesTests
     }
 
     [Fact]
+    public void ShadowAlways_FollowsTheCanvasForBanjoTooieUs()
+    {
+        var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
+        Assert.True(N64Profiles.DrawsShadowAlways(g, BanjoUsHeader, (864, 648), false, false));
+        Assert.False(N64Profiles.DrawsShadowAlways(g, BanjoUsHeader, null, false, false));    // 640 x 480: the console's read-back works
+        Assert.False(N64Profiles.DrawsShadowAlways(g, BanjoUsHeader, (864, 648), false, true));   // switched off
+        Assert.True(N64Profiles.DrawsShadowAlways(g, BanjoUsHeader, null, true, false));      // asked for
+    }
+
+    [Fact]
+    public void ShadowAlways_OtherGamesNeedToAskForIt()
+    {
+        var conker = N64GameDatabase.Find(0x30C7AC50, 0x7704072D)!;
+        var h = new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE");
+        Assert.False(N64Profiles.DrawsShadowAlways(conker, h, (864, 648), false, false));
+        Assert.True(N64Profiles.DrawsShadowAlways(conker, h, (864, 648), true, false));
+    }
+
+    [Fact]
+    public void ShadowAlways_AskingAndForbiddingTogetherIsAnError()
+    {
+        var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
+        Assert.Throws<ArgumentException>(() => N64Profiles.DrawsShadowAlways(g, BanjoUsHeader, null, true, true));
+    }
+
+    [Fact]
     public void Canvas_AnExplicitStandardSizeTurnsItOff()
     {
         var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;

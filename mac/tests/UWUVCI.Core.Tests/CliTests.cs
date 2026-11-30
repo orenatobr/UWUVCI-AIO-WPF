@@ -92,6 +92,20 @@ public class CliTests
     }
 
     [Fact]
+    public void VcLayout_RejectsShadowAlwaysTogetherWithNoShadowAlways()
+    {
+        using var b = new TestBase();
+        var work = Directory.CreateTempSubdirectory();
+        try
+        {
+            var (code, _, err) = Run("vc-layout", Rom(work.FullName), b.Root.FullName, "G", Path.Combine(work.FullName, "o"), "--shadow-always", "--no-shadow-always");
+            Assert.Equal(2, code);
+            Assert.Contains("cannot be used together", err);
+        }
+        finally { work.Delete(true); }
+    }
+
+    [Fact]
     public void VcLayout_RejectsAnUnknownPacing()
     {
         using var b = new TestBase();

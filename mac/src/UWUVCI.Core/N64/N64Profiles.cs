@@ -113,6 +113,17 @@ public static class N64Profiles
         return size == StandardCanvas ? null : size;
     }
 
+    /// <summary>
+    /// Whether the shadow ellipse is drawn over a strip that already has data. Banjo-Tooie (US) does it by itself with a canvas other than
+    /// 640 x 480, because the console's frame buffer read-back is wrong there; <paramref name="forbid"/> keeps the engine's own draw.
+    /// </summary>
+    /// <exception cref="ArgumentException">Both <paramref name="requested"/> and <paramref name="forbid"/> are set.</exception>
+    public static bool DrawsShadowAlways(N64Game? game, RomHeader header, (int Width, int Height)? canvas, bool requested, bool forbid)
+    {
+        if (requested && forbid) throw new ArgumentException("--shadow-always and --no-shadow-always cannot be used together.");
+        return !forbid && (requested || (canvas is not null && WantsShadowEllipses(game, header)));
+    }
+
     /// <summary>True for Banjo-Tooie (US), whose shadows are read back from the frame buffer (see <c>VcEnginePatches.ShadowEllipses</c>).</summary>
     public static bool WantsShadowEllipses(N64Game? game, RomHeader header)
     {

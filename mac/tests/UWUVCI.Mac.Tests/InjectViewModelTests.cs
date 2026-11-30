@@ -199,33 +199,33 @@ public class InjectViewModelTests
     }
 
     [Fact]
-    public async Task Inject_TimerPacingIsOptIn()
+    public async Task Inject_PacingFollowsTheProfileUnlessChosen()
     {
         using var f = new Fixture();
         f.MakeValid();
         await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.Null(f.Service.Request!.N64.TimerPacing);   // null: the community vsync recipe
+        Assert.Equal(UWUVCI.Core.N64.FramePacing.Auto, f.Service.Request!.N64.Pacing);
 
         f.Vm.Reset();
         f.MakeValid();
-        f.Vm.TimerPacing = true;
+        f.Vm.PacingChoice = PacingChoice.Timer;
         await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.True(f.Service.Request!.N64.TimerPacing);
+        Assert.Equal(UWUVCI.Core.N64.FramePacing.Timer, f.Service.Request!.N64.Pacing);
     }
 
     [Fact]
-    public async Task Inject_SharperPictureIsTheDefaultAndStandardSizeIsExplicit()
+    public async Task Inject_SharperPictureIsOptIn()
     {
         using var f = new Fixture();
         f.MakeValid();
         await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.Null(f.Service.Request!.N64.Canvas);   // null: the game profile decides, which is 864 x 648 for Banjo-Tooie (US)
+        Assert.Null(f.Service.Request!.N64.Canvas);   // the engine's 640 x 480
 
         f.Vm.Reset();
         f.MakeValid();
-        f.Vm.SharperPicture = false;
+        f.Vm.SharperPicture = true;
         await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.Equal((640, 480), f.Service.Request!.N64.Canvas);
+        Assert.Equal((864, 648), f.Service.Request!.N64.Canvas);
     }
 
     [Fact]

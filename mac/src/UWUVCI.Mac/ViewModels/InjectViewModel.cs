@@ -31,6 +31,19 @@ public enum PakChoice
     Off,
 }
 
+/// <summary>Banjo-Tooie frame pacing: the profile (none), the timer, or the display's retrace.</summary>
+public enum PacingChoice
+{
+    /// <summary>Follow the game profile (neither timer nor retrace).</summary>
+    Default,
+    /// <summary>Neither timer nor retrace, explicitly.</summary>
+    None,
+    /// <summary>The timer: faster in Cemu, experimental on a console.</summary>
+    Timer,
+    /// <summary>The display's retrace, as the community ini: very slow on a Wii U.</summary>
+    Vsync,
+}
+
 /// <summary>Save hardware choice: follow the game profile (what a Wii U needs) or force one, for example SRAM to test in Cemu.</summary>
 public enum SaveChoice
 {
@@ -483,13 +496,16 @@ public sealed partial class InjectViewModel : ObservableObject
     [ObservableProperty]
     private bool _shadowAlways;
 
-    /// <summary>Banjo-Tooie (US): render at 864 x 648 instead of the engine's 640 x 480 (on by default). Other games ignore it.</summary>
+    /// <summary>Banjo-Tooie (US): render at 864 x 648 instead of the engine's 640 x 480 (off by default: the shadows are missing and the pause background is stretched). Other games ignore it.</summary>
     [ObservableProperty]
-    private bool _sharperPicture = true;
+    private bool _sharperPicture;
 
-    /// <summary>Banjo-Tooie: pace frames with the timer (off by default: faster in Cemu, not confirmed on a console) or with the display's retrace (the community ini). Other games ignore it.</summary>
+    /// <summary>Banjo-Tooie frame pacing. Other games ignore it.</summary>
     [ObservableProperty]
-    private bool _timerPacing;
+    private PacingChoice _pacingChoice;
+
+    /// <summary>Choices for the frame pacing control.</summary>
+    public PacingChoice[] PacingChoices { get; } = Enum.GetValues<PacingChoice>();
 
     /// <summary>Chosen custom ini, or null.</summary>
     [ObservableProperty]
@@ -665,8 +681,8 @@ public sealed partial class InjectViewModel : ObservableObject
         WideScreen = false;
         DarkFilter = false;
         ShadowEllipses = true;
-        TimerPacing = false;
-        SharperPicture = true;
+        PacingChoice = PacingChoice.Default;
+        SharperPicture = false;
         ShadowAlways = false;
         PakChoice = PakChoice.Auto;
         SaveChoice = SaveChoice.Profile;
@@ -691,9 +707,9 @@ public sealed partial class InjectViewModel : ObservableObject
             WideScreen = WideScreen,
             DarkFilter = DarkFilter,
             ShadowEllipses = ShadowEllipses ? null : false,
-            TimerPacing = TimerPacing ? true : null,
+            Pacing = PacingChoice switch { PacingChoice.None => UWUVCI.Core.N64.FramePacing.None, PacingChoice.Timer => UWUVCI.Core.N64.FramePacing.Timer, PacingChoice.Vsync => UWUVCI.Core.N64.FramePacing.Vsync, _ => UWUVCI.Core.N64.FramePacing.Auto },
             ShadowAlways = ShadowAlways,
-            Canvas = SharperPicture ? null : UWUVCI.Core.N64.N64Profiles.StandardCanvas,
+            Canvas = SharperPicture ? UWUVCI.Core.N64.N64Profiles.SharpCanvas : null,
         },
         IconPath = Icon.Path,
         TvBootPath = TvBoot.Path,

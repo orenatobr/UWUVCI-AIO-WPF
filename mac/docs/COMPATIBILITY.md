@@ -383,7 +383,7 @@ official inis carry is not needed for them.
 | --- | --- | --- |
 | The LF ini of releases up to 1.5.11 (the engine sees neither vsync nor timer) | 19.6, 19.5 | what the console ran before this fix |
 | CRLF, community recipe (`RetraceByVsync = 1`, no timer) | 17.6, 16.8 (13.0 and 14.3 with a cold shader cache) | what the same ini would do once the engine reads it |
-| CRLF, `UseTimer = 1`, `RetraceByVsync = 0` (as the official Donkey Kong 64 ini and the community Banjo-Kazooie ini) | 20.4, 20.8 (16.2 to 20.8 in six other runs) | opt in (`--pacing timer`, Options switch): not confirmed on a console |
+| CRLF, `UseTimer = 1`, `RetraceByVsync = 0` (as the official Donkey Kong 64 ini and the community Banjo-Kazooie ini) | 20.4, 20.8 (16.2 to 20.8 in six other runs) | opt in (`--pacing timer`, Options choice): not confirmed on a console |
 | plus `FlushMemEachTask = 0`, `Resample = 31900` | 16.9 | no change |
 | plus `[Cmp]` `BlockLimit = 65536`, `BlockSize = 262144` or `FrameBlockLimit = 100000` | 16.4, 20.6, 18.9 against 18.6 and 19.9 for the control | no change |
 | plus `FirstFrameAt = 1000`, `AIUseTimer = 1` or `AIIntPerFrame = 1` | 14.6 to 19.9 | inside the noise |
@@ -398,11 +398,14 @@ F-Zero X, Bomberman 64 and Harvest Moon 64 engine can take them. The F-Zero X (U
 
 `lldb` can no longer attach on this machine (Developer mode is off), so the guest memory work of the earlier sections could not be repeated.
 
-## Banjo-Tooie (US) renders at 864 x 648 by default (2026-11-30)
+## Banjo-Tooie (US) at 864 x 648 is an option, not the default (2026-11-30)
 
 The engine draws into a 640 x 480 canvas and scales it to the 720p TV, which makes the picture soft. The ini keys `[Render] CanvasWidth`
 and `CanvasHeight` change the canvas (they work now that the ini is read completely, see the correction above). On a Wii U 864 x 648 was
-reported sharper. The Banjo-Tooie (US) profile uses it, `vc-layout` and `vc-pack` take `--canvas <w>x<h>` (`--canvas 640x480` goes back),
+reported sharper, but 1.5.13 showed what it costs there: **no shadows and a pause menu background stretched on the vertical axis**. The engine reads the
+frame back assuming 640 x 480 (the section of 2026-11-27 above: `GX2CopySurface` of the 640 x 480 output into the RGBA4 and R8 surfaces that the shadows
+and the pause background are made of), and at any other canvas that read-back is wrong. So 640 x 480 stays the default and 864 x 648 is an option
+(`--canvas 864x648`, the "sharper picture" switch, which says what it costs); `vc-layout` and `vc-pack` take `--canvas <w>x<h>` (`--canvas 640x480` goes back),
 and the Options page has a switch.
 
 * **There is a hard ceiling.** The canvas buffers come out of the 32 MB MEM1 together with the 8 MB N64 RDRAM. In Cemu the free MEM1 after
@@ -426,7 +429,14 @@ START forced through the PIF (`tools/graphicpack-forceinput`: the file select sh
 in that build: the ini read completely (`Rumble`, `BackupSize`, `RetraceByVsync`), `UseTimer`, and the shadow ellipse path, on top of the
 864 x 648 canvas that did run on a console in 1.5.11.
 
-So the defaults went back to what has evidence on a console: the community ini (`RetraceByVsync = 1`, `Rumble`, 16 Kbit size, `TrueBoot`, now
-actually read), 864 x 648, no forced ellipse and no timer. `--pacing timer` and `--shadow-always` (and their Options switches) are opt in, and the
-`vc-layout` and `vc-pack` commands now refuse an option they do not know: a badly split `--pacing vsync --canvas 640x480` used to be ignored
-without a word and produced three identical titles.
+1.5.13 went back to the pieces with evidence on a console (the community ini, 864 x 648, no forced ellipse, no timer). It did not crash, which clears the
+fully read ini of blame: the crash came from `UseTimer` or the forced ellipse. But on the console it was **very slow**, had **no shadows** and a **stretched pause
+background** (both from 864 x 648, see above), and a sound glitch when the intro is skipped (probably a load stall of a slow game; not reproduced).
+
+The 1.5.14 defaults: the engine's 640 x 480, and **no pacing key at all** (`RetraceByVsync = 0`, no `UseTimer`), which is what the 1.5.11 console builds really
+ran with (the LF ini had lost both keys) and is faster than the vsync recipe in Cemu (19.5 against 17.2). `--pacing none|timer|vsync` and an Options choice
+select another one; `--shadow-always` and 864 x 648 are opt in. The timer, the fastest in Cemu (20.6), stays opt in until the console bisection says
+whether it or the forced ellipse caused the blue screen.
+
+`vc-layout` and `vc-pack` now refuse an option they do not know: a badly split `--pacing vsync --canvas 640x480` used to be ignored without a word and produced
+three identical titles.

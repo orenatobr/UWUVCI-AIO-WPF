@@ -49,23 +49,23 @@ public class N64InjectorTests
     }
 
     [Fact]
-    public void Inject_BanjoTooieUs_RendersAtTheSharperSizeByDefault()
+    public void Inject_BanjoTooieUs_RendersAtTheEngineSizeByDefault()
     {
         using var b = new TestBase();
         WriteEngine(b);
         N64Injector.Inject(b.Root.FullName, RomFile(b, Z64()), new N64Options());
-        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
-        Assert.Contains("CanvasWidth = 864", ini);
-        Assert.Contains("CanvasHeight = 648", ini);
+        Assert.DoesNotContain("Canvas", File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini")));
     }
 
     [Fact]
-    public void Inject_BanjoTooieUs_StandardCanvasWritesNoSize()
+    public void Inject_BanjoTooieUs_CanAskForTheSharperSize()
     {
         using var b = new TestBase();
         WriteEngine(b);
-        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64()), new N64Options { Canvas = N64Profiles.StandardCanvas });
-        Assert.DoesNotContain("Canvas", File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini")));
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64()), new N64Options { Canvas = N64Profiles.SharpCanvas });
+        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
+        Assert.Contains("CanvasWidth = 864", ini);
+        Assert.Contains("CanvasHeight = 648", ini);
     }
 
     [Fact]

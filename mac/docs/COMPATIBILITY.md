@@ -344,3 +344,55 @@ What was measured (Cemu 2.6, graphic pack hooks, US ROM):
 * Not settled: whether the scene is lost in the copy-in or the game really expects the engine to keep the picture. Reading buffers back from a hook (`GX2CopySurface` to the engine's staging surface) returned zeros, and a `GX2ClearColor` on the auxiliary buffer hangs the title.
 
 Test notes: the shader replacement and hook scripts are not in the repository; hooks must not start the codecave, and `GX2ClearColor` must only be used on the two pass buffers.
+
+## Correction: the ini was written with LF, and the engine reads only half of such a file (2026-11-30)
+
+The engine's ini parser needs CRLF (details and the parser model in `VC_INI_KEYS.md`). A number that ends at an LF makes the parser skip
+the next line, so every ini this project wrote before this date reached the engine with every second key of a run missing. For the
+Banjo-Tooie profile it kept `BackupType`, `EEROMInitValue` and `TrueBoot` and lost `BackupSize`, `RetraceByVsync` and `Rumble`.
+
+What this changes in the sections above:
+
+* **The ini variant results are unreliable.** Adding or removing one line moved which lines were dropped, so "this key keeps the first
+  scene" (`TimeIntDelay`, `AIUseTimer`, `PlayerNum`, `MemPak`, `UseTimer` with `RetraceByVsync = 0`, removing `TrueBoot`, the 20 and 13
+  variant matrices) mostly measured whether `EEROMInitValue = 255` survived. With CRLF `UseTimer`, `RetraceByVsync = 0` and the others
+  boot Banjo-Tooie to the title and the intro like the base profile.
+* **"The engine reads only the first key of `[Render]`"** was the same effect. With CRLF `ClipTop`, `ClipBottom`, `ClipLeft` and `ClipRight`
+  can all be set, and no blank line is needed after a key. The layout crop (`FrameCrop`) for the US picture still works and was left alone.
+* **"`BackupSize` never reaches the engine"** was the same effect again, and it is why the engine patch for the 16 Kbit EEPROM answer was
+  needed. With CRLF `BackupSize = 2048` is read, as in the community ini. The patch is harmless and stays.
+* **The key for the Controller Pak is `MemPak`.** The injector wrote `MemPack`, a name the engine does not have, so the games with a Controller
+  Pak save (the Turok titles) never got one.
+* On a console the LF title ran without `RetraceByVsync` and `Rumble`. If it was slow there, part of that may come from this.
+
+## Speed, measured in Cemu (2026-11-30)
+
+The engine prints `framect N` for every emulated frame with a time stamp in Cemu's log. N per second is how fast the emulated N64 runs
+(60 is full speed), which the Cemu title bar FPS cannot show (it is the host presenting rate and sat at 20 to 30 while the game was
+slower). Cemu 2.6 under Rosetta on an M1 Pro, Banjo-Tooie (US) on the F-Zero X (US) base, ini written with CRLF, 100 s per run, mean of
+the windows from 40 s on (the logos run at 57, the title screen and the intro are heavy). Run to run noise is about 3, so only the
+three first rows, each repeated, are conclusions. The point of the profile change is that CRLF alone would have made the console slower
+(17 against 19.5), because it turns `RetraceByVsync = 1` on; with the timer it is slightly faster than before (20.6).
+
+The engine already detects `b .` idle loops by itself (the idle check at `0x2073310` returned type 1 for the libultra idle thread of the
+US ROM at `0x800136a0`, and the other loops at `0x8001eaf0`, `0x8002da18` and the boot panic loop at `0x80001958`), so the `[Idle]` table the
+official inis carry is not needed for them.
+
+| Variant | Emulated frames per second | Notes |
+| --- | --- | --- |
+| The LF ini of releases up to 1.5.11 (the engine sees neither vsync nor timer) | 19.6, 19.5 | what the console ran before this fix |
+| CRLF, community recipe (`RetraceByVsync = 1`, no timer) | 17.6, 16.8 (13.0 and 14.3 with a cold shader cache) | what the same ini would do once the engine reads it |
+| CRLF, `UseTimer = 1`, `RetraceByVsync = 0` (as the official Donkey Kong 64 ini and the community Banjo-Kazooie ini) | 20.4, 20.8 (16.2 to 20.8 in six other runs) | the Banjo-Tooie profile since this fix |
+| plus `FlushMemEachTask = 0`, `Resample = 31900` | 16.9 | no change |
+| plus `[Cmp]` `BlockLimit = 65536`, `BlockSize = 262144` or `FrameBlockLimit = 100000` | 16.4, 20.6, 18.9 against 18.6 and 19.9 for the control | no change |
+| plus `FirstFrameAt = 1000`, `AIUseTimer = 1` or `AIIntPerFrame = 1` | 14.6 to 19.9 | inside the noise |
+| `[Cmp] W32OverlayCheck = 0` (the DK64 ini sets it) | does not start | Banjo-Tooie never reaches its first frame |
+| `RSPMultiCore = 1` (the DK64 ini sets it) | Cemu crashes within 20 s | SIGBUS or SIGSEGV at different places, also with Cemu in single core mode, so not only a thread race; untested on a console, not used |
+
+Other bases (same ROM, same ini, no engine patches, 110 s): Ogre Battle 64 (engine build 2395), Excitebike 64 (2404) and F-Zero X (2428)
+run Banjo-Tooie the same, about 20 FPS on the title screen and 170% CPU. Bomberman 64 and Harvest Moon 64 have the very same `VESSEL.rpx` as
+F-Zero X. The older engines (Donkey Kong 64, Mario Kart 64, Pokemon Snap; builds 1680, 2043 and 2195, from 2015 and January 2016) show
+nothing for 110 s. The engine patches (EEPROM answer, texture sampling) find nothing to patch in any build before 2427, so only the
+F-Zero X, Bomberman 64 and Harvest Moon 64 engine can take them. The F-Zero X (US) base stays the one to use.
+
+`lldb` can no longer attach on this machine (Developer mode is off), so the guest memory work of the earlier sections could not be repeated.

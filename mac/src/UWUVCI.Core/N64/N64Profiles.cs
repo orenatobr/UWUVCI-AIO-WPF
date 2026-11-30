@@ -31,7 +31,8 @@ public static class N64Profiles
     /// <param name="header">Parsed ROM header.</param>
     /// <param name="pakOverride">Explicit Expansion Pak choice, null to follow the profile.</param>
     /// <param name="saveOverride">Explicit save hardware, null to follow the profile.</param>
-    public static VcIniOptions For(N64Game? game, RomHeader header, bool? pakOverride, BackupType? saveOverride = null)
+    /// <param name="timerOverride">Banjo-Tooie only: true (the default) paces frames with the timer, false with the display's vertical retrace.</param>
+    public static VcIniOptions For(N64Game? game, RomHeader header, bool? pakOverride, BackupType? saveOverride = null, bool? timerOverride = null)
     {
         string name = game?.Name ?? header.Title;
         var o = new VcIniOptions(CleanName(name), RegionLabel(name, header)) { BackupSize = "512" };
@@ -51,19 +52,27 @@ public static class N64Profiles
             o = o with { Rumble = game.Rumble && !saveOnPak, MemPack = saveOnPak };
         }
 
-        o = Tune(name, o);
+        o = Tune(name, o, timerOverride);
         if (saveOverride is { } save)
             o = o with { BackupType = save, BackupSize = save == BackupType.Eeprom ? o.BackupSize ?? (game?.Save == SaveKind.Eeprom16K ? "2048" : "512") : null };
         // No published ini sets RamSize, so the Expansion Pak stays off unless the user asks for it.
         return o with { ExpansionPak = pakOverride ?? false };
     }
 
-    private static VcIniOptions Tune(string name, VcIniOptions o)
+    private static VcIniOptions Tune(string name, VcIniOptions o, bool? timerOverride)
     {
         if (IsBanjoTooie(name))
             // The 16 Kbit EEPROM answer is fixed in the engine (VcEnginePatches). The emulator starts the EEPROM at 0, which the game
             // reads as a damaged save and the first scene never advances; a new chip is 0xFF (verified in Cemu: with 255 the title shows at 50 s).
-            return o with { EepromInitValue = 255, RetraceByVsync = true, TrueBoot = true, ExtraSections = o.Region == "EU" ? BanjoInput + BanjoEuRender : BanjoInput };
+            // Pacing: UseTimer = 1 with RetraceByVsync = 0 is what the official Donkey Kong 64 ini and the community Banjo-Kazooie ini use.
+            // Measured in Cemu with the ini written as the engine needs it (CRLF, see VcIni), the emulated N64 ran at 20.6 frames per second
+            // with it against 17.2 with RetraceByVsync = 1 and no timer, and 19.5 with the LF ini that earlier releases wrote, which reached the
+            // engine as neither. UseTimer = false gives the community recipe back.
+            return o with
+            {
+                EepromInitValue = 255, UseTimer = timerOverride ?? true, RetraceByVsync = !(timerOverride ?? true), TrueBoot = true,
+                ExtraSections = o.Region == "EU" ? BanjoInput + BanjoEuRender : BanjoInput,
+            };
         if (name.StartsWith("Conker's Bad Fur Day", StringComparison.OrdinalIgnoreCase))
             return o with { RetraceByVsync = true, UseTimer = true };
         if (name.StartsWith("Jet Force Gemini", StringComparison.OrdinalIgnoreCase))

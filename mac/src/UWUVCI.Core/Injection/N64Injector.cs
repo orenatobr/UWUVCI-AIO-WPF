@@ -51,11 +51,12 @@ public static class N64Injector
         var iniPath = Path.Combine(configDir, Path.GetFileName(slot) + ".ini");
         if (options.CustomIniPath is { } custom)
         {
-            File.Copy(custom, iniPath, overwrite: true);
+            // A hand written ini often has LF endings, which the engine's parser reads only half of (see VcIni).
+            File.WriteAllText(iniPath, VcIni.ToEngineText(File.ReadAllText(custom)));
         }
         else
         {
-            var ini = VcIni.Build(N64Profiles.For(game, header, options.ExpansionPak, options.SaveType));
+            var ini = VcIni.Build(N64Profiles.For(game, header, options.ExpansionPak, options.SaveType, options.TimerPacing));
             var render = new List<(string, string)>();
             if (options.Canvas is { } c) { render.Add(("CanvasWidth", c.Width.ToString())); render.Add(("CanvasHeight", c.Height.ToString())); }
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));

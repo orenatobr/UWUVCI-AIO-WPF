@@ -43,6 +43,12 @@ public sealed record N64Options
     /// </summary>
     public bool? ShadowEllipses { get; init; }
 
+    /// <summary>
+    /// Banjo-Tooie frame pacing: null or true uses the timer (<c>UseTimer = 1</c>, <c>RetraceByVsync = 0</c>, as the official Donkey Kong 64 ini),
+    /// false uses the display's retrace (<c>RetraceByVsync = 1</c>, the community ini). Other games ignore it.
+    /// </summary>
+    public bool? TimerPacing { get; init; }
+
     /// <summary>Keeps the engine patch that samples both texture tiles (default true). False is for speed tests only: the texture mask glitch comes back.</summary>
     public bool SampleBothTextures { get; init; } = true;
     /// <summary>

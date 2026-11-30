@@ -73,6 +73,20 @@ public class CliTests
         finally { work.Delete(true); }
     }
 
+    [Fact]
+    public void VcLayout_RejectsAnUnknownPacing()
+    {
+        using var b = new TestBase();
+        var work = Directory.CreateTempSubdirectory();
+        try
+        {
+            var (code, _, err) = Run("vc-layout", Rom(work.FullName), b.Root.FullName, "G", Path.Combine(work.FullName, "o"), "--pacing", "fast");
+            Assert.Equal(2, code);
+            Assert.Contains("--pacing must be timer or vsync", err);
+        }
+        finally { work.Delete(true); }
+    }
+
     [Theory]
     [InlineData("sram", "BackupType = 1")]
     [InlineData("flash", "BackupType = 2")]

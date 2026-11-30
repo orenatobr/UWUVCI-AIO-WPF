@@ -8,7 +8,7 @@ public class VcIniTests
     public void Build_Defaults_MatchesIniCreatorLayout()
     {
         var ini = VcIni.Build(new VcIniOptions("Test Game", "US"));
-        Assert.Equal(";Test Game US\n[RomOption]\nBackupType = 0\nBackupSize = 512\n", ini);
+        Assert.Equal(";Test Game US\r\n[RomOption]\r\nBackupType = 0\r\nBackupSize = 512\r\n", ini);
     }
 
     [Fact]
@@ -25,7 +25,7 @@ public class VcIniTests
             Rumble = true,
         });
         Assert.Equal(
-            ";G EU\n[RomOption]\nBackupType = 3\nBackupSize = 2048\nRetraceByVsync = 1\nUseTimer = 1\nTrueBoot = 1\nRamSize = 0x800000\nRumble = 1\n",
+            ";G EU\r\n[RomOption]\r\nBackupType = 3\r\nBackupSize = 2048\r\nRetraceByVsync = 1\r\nUseTimer = 1\r\nTrueBoot = 1\r\nRamSize = 0x800000\r\nRumble = 1\r\n",
             ini);
     }
 
@@ -34,14 +34,14 @@ public class VcIniTests
     {
         var ini = VcIni.Build(new VcIniOptions("G", "US") { Rumble = true, MemPack = true });
         Assert.Contains("Rumble = 1", ini);
-        Assert.DoesNotContain("MemPack", ini);
+        Assert.DoesNotContain("MemPak", ini);
     }
 
     [Fact]
     public void Build_MemPackAlone()
     {
         var ini = VcIni.Build(new VcIniOptions("G", "US") { MemPack = true });
-        Assert.EndsWith("MemPack = 1\n", ini);
+        Assert.EndsWith("MemPak = 1\r\n", ini);   // the engine reads MemPak; MemPack is not a key it knows
     }
 
     [Theory]
@@ -69,14 +69,14 @@ public class VcIniTests
     public void Build_AppendsExtraSectionsAfterBlankLine()
     {
         var ini = VcIni.Build(new VcIniOptions("G", "US") { ExtraSections = "[Input]\r\nStickModify = 2" });
-        Assert.EndsWith("\n\n[Input]\nStickModify = 2\n", ini);
+        Assert.EndsWith("\r\n\r\n[Input]\r\nStickModify = 2\r\n", ini);
     }
 
     [Fact]
     public void Build_WritesTheEepromInitValueOnlyForAnEeprom()
     {
         var eeprom = VcIni.Build(new VcIniOptions("G", "EU") { BackupType = BackupType.Eeprom, BackupSize = "2048", EepromInitValue = 255 });
-        Assert.Contains("BackupSize = 2048\nEEROMInitValue = 255\n", eeprom);
+        Assert.Contains("BackupSize = 2048\r\nEEROMInitValue = 255\r\n", eeprom);
         var sram = VcIni.Build(new VcIniOptions("G", "EU") { BackupType = BackupType.Sram, BackupSize = null, EepromInitValue = 255 });
         Assert.DoesNotContain("EEROMInitValue", sram);
     }

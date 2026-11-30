@@ -20,10 +20,17 @@ public class VcIniWithKeysTests
     }
 
     [Fact]
-    public void AddsABlankLineAfterAKeyInRender()
+    public void InsertsAKeyOfRenderRightAfterTheHeader()
     {
         var ini = VcIni.WithKeys("[Render]\nClipRight = 33\n", [("Render", "CanvasWidth", "864")]);
-        Assert.Equal("[Render]\nCanvasWidth = 864\n\nClipRight = 33\n", ini);
+        Assert.Equal("[Render]\nCanvasWidth = 864\nClipRight = 33\n", ini);
+    }
+
+    [Fact]
+    public void KeepsCrlfLineEndingsOfTheInput()
+    {
+        var ini = VcIni.WithKeys("[RomOption]\r\nBackupType = 3\r\n", [("RomOption", "UseTimer", "1"), ("Idle", "Count", "0")]);
+        Assert.Equal("[RomOption]\r\nUseTimer = 1\r\nBackupType = 3\r\n\r\n[Idle]\r\nCount = 0\r\n", ini);
     }
 
     [Fact]

@@ -34,18 +34,28 @@ public sealed record VcIniOptions(string GameName, string Region)
     public bool ExpansionPak { get; init; }
     /// <summary>Plug a Rumble Pak.</summary>
     public bool Rumble { get; init; }
-    /// <summary>Plug a Controller Pak (ignored when <see cref="Rumble"/> is set).</summary>
+    /// <summary>Plug a Controller Pak, written as the engine's <c>MemPak</c> key (ignored when <see cref="Rumble"/> is set).</summary>
     public bool MemPack { get; init; }
     /// <summary>Raw ini sections appended verbatim, for example <c>[Input]\nStickModify = 2\n</c>.</summary>
     public string? ExtraSections { get; init; }
 }
 
-/// <summary>Builds the per-game ini consumed by the Wii U N64 VC emulator (same layout as INICreator.exe).</summary>
+/// <summary>
+/// Builds the per-game ini consumed by the Wii U N64 VC emulator (same layout as INICreator.exe).
+/// </summary>
+/// <remarks>
+/// The engine parses the ini with its own state machine (VESSEL.rpx, 0x2003198). A number ends at the first character that is
+/// not a digit; that character is consumed and the parser then skips to the end of the line. With LF line endings the character
+/// that ends the value is the LF itself, so the whole next line is swallowed: every second key of a numeric run was lost
+/// (measured: <c>BackupSize</c>, <c>RetraceByVsync</c> and <c>Rumble</c> of the Banjo-Tooie ini never reached the engine).
+/// With CRLF the CR ends the value, the LF resets the parser, and every line is read. So the text this class returns, and
+/// everything that edits it, uses CRLF, like the ini files the Windows tools write.
+/// </remarks>
 public static class VcIni
 {
     private static readonly string[] ValidSizes = ["512", "2048", "4K", "16K"];
 
-    /// <summary>Renders the ini text with LF line endings.</summary>
+    /// <summary>Renders the ini text with CRLF line endings, the only ending the engine's parser reads completely.</summary>
     /// <exception cref="ArgumentException">Name or region contain line breaks, or the size is unknown.</exception>
     public static string Build(VcIniOptions o)
     {
@@ -65,33 +75,26 @@ public static class VcIni
         if (o.TrueBoot) sb.Append("TrueBoot = 1\n");
         if (o.ExpansionPak) sb.Append("RamSize = 0x800000\n");
         if (o.Rumble) sb.Append("Rumble = 1\n");
-        else if (o.MemPack) sb.Append("MemPack = 1\n");
+        else if (o.MemPack) sb.Append("MemPak = 1\n");
         if (!string.IsNullOrEmpty(o.ExtraSections))
         {
             sb.Append('\n').Append(o.ExtraSections.Replace("\r\n", "\n"));
             if (!o.ExtraSections.EndsWith('\n')) sb.Append('\n');
         }
-        return sb.ToString();
+        return ToEngineText(sb.ToString());
     }
 
-    /// <summary>
-    /// Adds keys to the <c>[Render]</c> section (created when missing). The engine reads only the first key of a section unless a
-    /// blank line follows it (measured: with CanvasWidth and CanvasHeight on consecutive lines only one took effect, with a blank
-    /// line between them both did), so each added key is followed by a blank line.
-    /// </summary>
-    public static string WithRenderKeys(string ini, IReadOnlyList<(string Key, string Value)> keys)
-    {
-        if (keys.Count == 0) return ini;
-        var block = string.Concat(keys.Select(k => $"{k.Key} = {k.Value}\n\n"));
-        int at = ini.IndexOf("[Render]\n", StringComparison.Ordinal);
-        if (at >= 0) return ini.Insert(at + "[Render]\n".Length, block);
-        return ini.TrimEnd('\n') + "\n\n[Render]\n" + block.TrimEnd('\n') + "\n";
-    }
+    /// <summary>Converts any ini text to the CRLF line endings the engine's parser needs (see <see cref="VcIni"/>).</summary>
+    public static string ToEngineText(string ini) => ini.Replace("\r\n", "\n").Replace("\n", "\r\n");
+
+    /// <summary>Adds keys to the <c>[Render]</c> section (created when missing); an existing key gets the new value.</summary>
+    public static string WithRenderKeys(string ini, IReadOnlyList<(string Key, string Value)> keys) =>
+        WithKeys(ini, keys.Select(k => ("Render", k.Key, k.Value)).ToList());
 
     /// <summary>
     /// Sets keys in any section, for experiments with engine options that have no dedicated switch. A key that already exists in
     /// its section gets the new value (a duplicate would be ignored or win unpredictably), a missing key goes right after the
-    /// section header (followed by a blank line in [Render] only, see <see cref="WithRenderKeys"/>), and a missing section is added at the end.
+    /// section header, and a missing section is added at the end. The line ending of the input is kept.
     /// </summary>
     /// <exception cref="ArgumentException">A name or value is empty, has a line break, or could open a section or another key.</exception>
     public static string WithKeys(string ini, IReadOnlyList<(string Section, string Key, string Value)> keys)
@@ -101,9 +104,12 @@ public static class VcIni
             if (section.Length == 0 || key.Length == 0 || value.Length == 0 || section.AsSpan().IndexOfAny("[]\r\n") >= 0
                 || key.AsSpan().IndexOfAny("[]=\r\n") >= 0 || value.AsSpan().IndexOfAny('\r', '\n') >= 0)
                 throw new ArgumentException($"Invalid ini key {section}.{key}={value}.", nameof(keys));
-            ini = SetKey(ini, section, key, value);
         }
-        return ini;
+        if (keys.Count == 0) return ini;
+        bool crlf = ini.Contains("\r\n");
+        string text = ini.Replace("\r\n", "\n");
+        foreach (var (section, key, value) in keys) text = SetKey(text, section, key, value);
+        return crlf ? text.Replace("\n", "\r\n") : text;
     }
 
     private static string SetKey(string ini, string section, string key, string value)
@@ -122,9 +128,7 @@ public static class VcIni
                 return string.Join('\n', lines);
             }
         }
-        // Only [Render] was measured to need the blank line; the other sections have always worked with consecutive keys.
-        var added = section.Equals("Render", StringComparison.OrdinalIgnoreCase) ? new[] { $"{key} = {value}", "" } : new[] { $"{key} = {value}" };
-        lines.InsertRange(head + 1, added);
+        lines.Insert(head + 1, $"{key} = {value}");
         return string.Join('\n', lines);
     }
 

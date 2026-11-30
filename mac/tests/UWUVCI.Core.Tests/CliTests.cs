@@ -73,6 +73,24 @@ public class CliTests
         finally { work.Delete(true); }
     }
 
+    [Theory]
+    [InlineData("1280x960")]
+    [InlineData("912x684")]
+    [InlineData("100x100")]
+    [InlineData("864")]
+    public void VcLayout_RejectsACanvasTheConsoleCannotAllocate(string size)
+    {
+        using var b = new TestBase();
+        var work = Directory.CreateTempSubdirectory();
+        try
+        {
+            var (code, _, err) = Run("vc-layout", Rom(work.FullName), b.Root.FullName, "G", Path.Combine(work.FullName, "o"), "--canvas", size);
+            Assert.Equal(2, code);
+            Assert.Contains("MEM1", err);
+        }
+        finally { work.Delete(true); }
+    }
+
     [Fact]
     public void VcLayout_RejectsAnUnknownPacing()
     {

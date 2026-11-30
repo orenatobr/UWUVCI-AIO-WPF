@@ -56,6 +56,37 @@ public class N64ProfilesTests
         Assert.Equal(BackupType.Eeprom, o.BackupType);
     }
 
+    private static readonly RomHeader BanjoUsHeader = new(0xC2E9AA9A, 0x475D70AA, "T", "NB7E");
+
+    [Fact]
+    public void Canvas_BanjoTooieUs_IsSharperByDefault()
+    {
+        var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
+        Assert.Equal((864, 648), N64Profiles.Canvas(g, BanjoUsHeader, null));
+    }
+
+    [Fact]
+    public void Canvas_AnExplicitStandardSizeTurnsItOff()
+    {
+        var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
+        Assert.Null(N64Profiles.Canvas(g, BanjoUsHeader, N64Profiles.StandardCanvas));
+    }
+
+    [Fact]
+    public void Canvas_AnExplicitSizeWins()
+    {
+        var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
+        Assert.Equal((800, 600), N64Profiles.Canvas(g, BanjoUsHeader, (800, 600)));
+    }
+
+    [Fact]
+    public void Canvas_OtherGamesAndBanjoTooieEuKeepTheEngineSize()
+    {
+        var conker = N64GameDatabase.Find(0x30C7AC50, 0x7704072D)!;
+        Assert.Null(N64Profiles.Canvas(conker, new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE"), null));
+        Assert.Null(N64Profiles.Canvas(null, new RomHeader(1, 2, "Banjo-Tooie (E)", "NB7P"), null));
+    }
+
     [Fact]
     public void BanjoTooie_PacesFramesWithTheTimerByDefault()
     {

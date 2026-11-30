@@ -52,11 +52,12 @@ public sealed record N64Options
     /// <summary>Keeps the engine patch that samples both texture tiles (default true). False is for speed tests only: the texture mask glitch comes back.</summary>
     public bool SampleBothTextures { get; init; } = true;
     /// <summary>
-    /// Internal render size of the engine ([Render] CanvasWidth and CanvasHeight), for example 864 x 648 (1.35 times the 640 x 480
-    /// default; a bigger one crashed in Cemu). Null keeps the engine default.
+    /// Internal render size of the engine ([Render] CanvasWidth and CanvasHeight). Null follows the game profile: 864 x 648 for Banjo-Tooie
+    /// (US), the engine's 640 x 480 for every other game. An explicit 640 x 480 forces the standard size. The largest the engine can
+    /// allocate is 896 x 672 (MEM1, see VC_INI_KEYS.md).
     /// </summary>
     public (int Width, int Height)? Canvas { get; init; }
-    /// <summary>Draw the shadow ellipse even when the strip texture has data (needed with a canvas other than 640 x 480; implies the patch).</summary>
+    /// <summary>Draw the shadow ellipse even when the strip texture has data (implies the patch). On by itself for Banjo-Tooie (US) with a canvas other than 640 x 480.</summary>
     public bool ShadowAlways { get; init; }
     /// <summary>Set false to write [Render] CopyColorBuffer = 0: no frame buffer read-back, which is faster but loses the shadow silhouette and the pause background.</summary>
     public bool? CopyColorBuffer { get; init; }

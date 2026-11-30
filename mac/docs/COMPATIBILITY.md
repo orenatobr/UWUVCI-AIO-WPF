@@ -396,3 +396,21 @@ nothing for 110 s. The engine patches (EEPROM answer, texture sampling) find not
 F-Zero X, Bomberman 64 and Harvest Moon 64 engine can take them. The F-Zero X (US) base stays the one to use.
 
 `lldb` can no longer attach on this machine (Developer mode is off), so the guest memory work of the earlier sections could not be repeated.
+
+## Banjo-Tooie (US) renders at 864 x 648 by default (2026-11-30)
+
+The engine draws into a 640 x 480 canvas and scales it to the 720p TV, which makes the picture soft. The ini keys `[Render] CanvasWidth`
+and `CanvasHeight` change the canvas (they work now that the ini is read completely, see the correction above). On a Wii U 864 x 648 was
+reported sharper. The Banjo-Tooie (US) profile now uses it, `vc-layout` and `vc-pack` take `--canvas <w>x<h>` (`--canvas 640x480` goes back),
+and the Options page has a switch.
+
+* **There is a hard ceiling.** The canvas buffers come out of the 32 MB MEM1 together with the 8 MB N64 RDRAM. In Cemu the free MEM1 after
+  start is 637 KB at 640 x 480, 103 KB at 864 x 648 and 61 KB at 896 x 672. From 912 x 684 the log prints `trlMemAllocMEM1 fail` and the engine
+  crashes at boot, as it does for 960 x 720 and 1280 x 960. The console has the same 32 MB, so `--canvas` refuses anything above 896 x 672 and
+  864 x 648 is the size to keep (896 x 672 leaves almost nothing).
+* **Shadows.** With a canvas other than 640 x 480 the console's frame buffer read-back is wrong, so the shadow strips hold data that is not the
+  silhouette and the engine draws nothing. The profile therefore draws the ellipse regardless (`ShadowAlways`) at any canvas but 640 x 480.
+  The ellipse is what Cemu always shows; the console's silhouette is only seen at 640 x 480.
+* Checked in Cemu 2.6: the title screen and intro render at 864 x 648 with the layout crop unchanged, and the emulated speed is the same
+  within noise (18.5 against 20.8). The picture edges are smoother; the title logo and the 2D art look the same because they are
+  low resolution in the ROM. Not checked on a Wii U with this build.

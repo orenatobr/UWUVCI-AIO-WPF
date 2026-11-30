@@ -91,6 +91,28 @@ public static class N64Profiles
         return RegionLabel(name, header) == "EU" ? null : BanjoUsFrameCrop;
     }
 
+    /// <summary>The engine's own internal size, 640 x 480.</summary>
+    public static readonly (int Width, int Height) StandardCanvas = (640, 480);
+
+    /// <summary>
+    /// The largest internal size the engine can allocate is about 896 x 672: the color and depth targets come out of the 32 MB MEM1 together
+    /// with the 8 MB N64 RDRAM, and from 912 x 684 the allocation fails (see VC_INI_KEYS.md). 864 x 648 is the size checked on a Wii U.
+    /// </summary>
+    public static readonly (int Width, int Height) SharpCanvas = (864, 648);
+
+    /// <summary>Largest internal size the engine can allocate (see <see cref="SharpCanvas"/>).</summary>
+    public static readonly (int Width, int Height) MaxCanvas = (896, 672);
+
+    /// <summary>
+    /// The internal size to write to the ini, or null for the engine's 640 x 480. <paramref name="requested"/> null follows the profile
+    /// (<see cref="SharpCanvas"/> for Banjo-Tooie US, whose picture was blurry at 640 x 480), an explicit 640 x 480 turns it off.
+    /// </summary>
+    public static (int Width, int Height)? Canvas(N64Game? game, RomHeader header, (int Width, int Height)? requested)
+    {
+        var size = requested ?? (WantsShadowEllipses(game, header) ? SharpCanvas : StandardCanvas);
+        return size == StandardCanvas ? null : size;
+    }
+
     /// <summary>True for Banjo-Tooie (US), whose shadows are read back from the frame buffer (see <c>VcEnginePatches.ShadowEllipses</c>).</summary>
     public static bool WantsShadowEllipses(N64Game? game, RomHeader header)
     {

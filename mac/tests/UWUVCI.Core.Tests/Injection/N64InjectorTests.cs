@@ -196,7 +196,8 @@ public class N64InjectorTests
 
         N64Injector.Inject(b.Root.FullName, romFile, new N64Options { CustomIniPath = custom });
 
-        Assert.Equal("[RomOption]\nBackupType = 1\n",
+        // The text is the user's, but with the CRLF endings the engine's parser needs (an LF file loses every second key).
+        Assert.Equal("[RomOption]\r\nBackupType = 1\r\n",
             File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini")));
     }
 
@@ -274,10 +275,10 @@ public class N64InjectorTargetGameTests
     [InlineData(0x8A6009B6u, 0x94ACE150u, "Jet Force Gemini", "BackupType = 2")]
     [InlineData(0xC2E9AA9Au, 0x475D70AAu, "Banjo-Tooie", "BackupType = 3")]
     [InlineData(0xDCBC50D1u, 0x09FD1AA3u, "GoldenEye", "BackupSize = 512")]
-    [InlineData(0x2F70F10Du, 0x5C4187FFu, "Turok - Dinosaur Hunter", "MemPack = 1")]
-    [InlineData(0x49088A11u, 0x6494957Eu, "Turok 2", "MemPack = 1")]
-    [InlineData(0x89A579F1u, 0x667E97EFu, "Turok 3", "MemPack = 1")]
-    [InlineData(0xADB9498Bu, 0xDAF28F55u, "Turok - Rage Wars", "MemPack = 1")]
+    [InlineData(0x2F70F10Du, 0x5C4187FFu, "Turok - Dinosaur Hunter", "MemPak = 1")]
+    [InlineData(0x49088A11u, 0x6494957Eu, "Turok 2", "MemPak = 1")]
+    [InlineData(0x89A579F1u, 0x667E97EFu, "Turok 3", "MemPak = 1")]
+    [InlineData(0xADB9498Bu, 0xDAF28F55u, "Turok - Rage Wars", "MemPak = 1")]
     public void TargetGames_GetAnIniWithTheirSaveSetup(uint c1, uint c2, string game, string expected)
     {
         var ini = InjectAndReadIni(c1, c2);

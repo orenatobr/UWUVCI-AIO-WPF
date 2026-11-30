@@ -199,6 +199,19 @@ public class InjectViewModelTests
     }
 
     [Fact]
+    public async Task Inject_TimerPacingIsTheDefaultAndCanBeTurnedOff()
+    {
+        using var f = new Fixture();
+        f.MakeValid();
+        await f.Vm.InjectCommand.ExecuteAsync(null);
+        Assert.Null(f.Service.Request!.N64.TimerPacing);   // null: the game profile decides, which is the timer for Banjo-Tooie
+
+        f.Vm.TimerPacing = false;
+        await f.Vm.InjectCommand.ExecuteAsync(null);
+        Assert.False(f.Service.Request!.N64.TimerPacing);
+    }
+
+    [Fact]
     public async Task Inject_SendsRequestAndFinishes()
     {
         using var f = new Fixture();

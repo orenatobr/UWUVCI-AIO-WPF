@@ -57,6 +57,34 @@ public class N64ProfilesTests
     }
 
     [Fact]
+    public void BanjoTooie_PacesFramesWithTheTimerByDefault()
+    {
+        var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
+        var o = N64Profiles.For(g, new RomHeader(0xC2E9AA9A, 0x475D70AA, "T", "NB7E"), null);
+        Assert.True(o.UseTimer);
+        Assert.False(o.RetraceByVsync);
+        Assert.True(o.TrueBoot);
+    }
+
+    [Fact]
+    public void BanjoTooie_CanGoBackToTheCommunityVsyncRecipe()
+    {
+        var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
+        var o = N64Profiles.For(g, new RomHeader(0xC2E9AA9A, 0x475D70AA, "T", "NB7E"), null, null, timerOverride: false);
+        Assert.False(o.UseTimer);
+        Assert.True(o.RetraceByVsync);
+    }
+
+    [Fact]
+    public void TimerOverride_LeavesOtherGamesAlone()
+    {
+        var g = N64GameDatabase.Find(0x30C7AC50, 0x7704072D)!;   // Conker
+        var plain = N64Profiles.For(g, new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE"), null);
+        var forced = N64Profiles.For(g, new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE"), null, null, timerOverride: false);
+        Assert.Equal(plain, forced);
+    }
+
+    [Fact]
     public void BanjoTooieEu_ClipsTheRightEdgeSoThePictureFillsTheFrame()
     {
         var o = N64Profiles.For(null, new RomHeader(1, 2, "Banjo-Tooie (E)", "NB7P"), null);

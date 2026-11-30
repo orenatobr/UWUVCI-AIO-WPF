@@ -479,6 +479,10 @@ public sealed partial class InjectViewModel : ObservableObject
     [ObservableProperty]
     private bool _shadowEllipses = true;
 
+    /// <summary>Banjo-Tooie: pace frames with the timer (on by default) or with the display's retrace (the community ini). Other games ignore it.</summary>
+    [ObservableProperty]
+    private bool _timerPacing = true;
+
     /// <summary>Chosen custom ini, or null.</summary>
     [ObservableProperty]
     private string? _customIniPath;
@@ -653,6 +657,7 @@ public sealed partial class InjectViewModel : ObservableObject
         WideScreen = false;
         DarkFilter = false;
         ShadowEllipses = true;
+        TimerPacing = true;
         PakChoice = PakChoice.Auto;
         SaveChoice = SaveChoice.Profile;
         SetCustomIni(null);
@@ -676,6 +681,7 @@ public sealed partial class InjectViewModel : ObservableObject
             WideScreen = WideScreen,
             DarkFilter = DarkFilter,
             ShadowEllipses = ShadowEllipses ? null : false,
+            TimerPacing = TimerPacing ? null : false,
         },
         IconPath = Icon.Path,
         TvBootPath = TvBoot.Path,

@@ -22,7 +22,7 @@ public static class N64Injector
         bool shadows = options.ShadowEllipses ?? (options.ShadowAlways || N64Profiles.WantsShadowEllipses(game, header));
         if (eeprom16K || shadows)
         {
-            enginePath = Directory.Exists(Path.Combine(baseDir, "code")) ? Directory.GetFiles(Path.Combine(baseDir, "code"), "*.rpx").FirstOrDefault() : null;
+            enginePath = Directory.Exists(Path.Combine(baseDir, "code")) ? Directory.GetFiles(Path.Combine(baseDir, "code"), "*.rpx").Order(StringComparer.Ordinal).FirstOrDefault() : null;
             if (enginePath is null) throw new InvalidDataException("The base has no VC engine (.rpx) in code.");
             engine = File.ReadAllBytes(enginePath);
             if (eeprom16K)
@@ -51,11 +51,12 @@ public static class N64Injector
         var iniPath = Path.Combine(configDir, Path.GetFileName(slot) + ".ini");
         if (options.CustomIniPath is { } custom)
         {
-            File.Copy(custom, iniPath, overwrite: true);
+            // A hand written ini often has LF endings, which the engine's parser reads only half of (see VcIni).
+            File.WriteAllText(iniPath, VcIni.ToEngineText(File.ReadAllText(custom)));
         }
         else
         {
-            var ini = VcIni.Build(N64Profiles.For(game, header, options.ExpansionPak, options.SaveType));
+            var ini = VcIni.Build(N64Profiles.For(game, header, options.ExpansionPak, options.SaveType, options.TimerPacing));
             var render = new List<(string, string)>();
             if (options.Canvas is { } c) { render.Add(("CanvasWidth", c.Width.ToString())); render.Add(("CanvasHeight", c.Height.ToString())); }
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));

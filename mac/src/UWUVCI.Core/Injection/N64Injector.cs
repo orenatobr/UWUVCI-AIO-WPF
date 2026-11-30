@@ -22,7 +22,7 @@ public static class N64Injector
         bool shadows = options.ShadowEllipses ?? (options.ShadowAlways || N64Profiles.WantsShadowEllipses(game, header));
         if (eeprom16K || shadows)
         {
-            enginePath = Directory.Exists(Path.Combine(baseDir, "code")) ? Directory.GetFiles(Path.Combine(baseDir, "code"), "*.rpx").FirstOrDefault() : null;
+            enginePath = Directory.Exists(Path.Combine(baseDir, "code")) ? Directory.GetFiles(Path.Combine(baseDir, "code"), "*.rpx").Order(StringComparer.Ordinal).FirstOrDefault() : null;
             if (enginePath is null) throw new InvalidDataException("The base has no VC engine (.rpx) in code.");
             engine = File.ReadAllBytes(enginePath);
             if (eeprom16K)

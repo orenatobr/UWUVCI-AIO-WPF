@@ -92,6 +92,53 @@ public class CliTests
     }
 
     [Fact]
+    public void VcLayout_RejectsShadowAlwaysTogetherWithNoShadowAlways()
+    {
+        using var b = new TestBase();
+        var work = Directory.CreateTempSubdirectory();
+        try
+        {
+            var (code, _, err) = Run("vc-layout", Rom(work.FullName), b.Root.FullName, "G", Path.Combine(work.FullName, "o"), "--shadow-always", "--no-shadow-always");
+            Assert.Equal(2, code);
+            Assert.Contains("cannot be used together", err);
+        }
+        finally { work.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData("--pacing vsync --canvas 640x480")]   // one badly split argument must not be ignored silently
+    [InlineData("--pacin")]
+    [InlineData("--turbo")]
+    public void VcLayout_RejectsAnOptionItDoesNotKnow(string option)
+    {
+        using var b = new TestBase();
+        var work = Directory.CreateTempSubdirectory();
+        try
+        {
+            var (code, _, err) = Run("vc-layout", Rom(work.FullName), b.Root.FullName, "G", Path.Combine(work.FullName, "o"), option);
+            Assert.Equal(2, code);
+            Assert.Contains("unknown option", err);
+        }
+        finally { work.Delete(true); }
+    }
+
+    [Fact]
+    public void VcLayout_AcceptsEveryOptionItDocuments()
+    {
+        using var b = new TestBase();
+        var work = Directory.CreateTempSubdirectory();
+        try
+        {
+            var (code, _, err) = Run("vc-layout", Rom(work.FullName), b.Root.FullName, "G", Path.Combine(work.FullName, "o"),
+                "--pak", "off", "--save-type", "sram", "--pacing", "timer", "--canvas", "864x648", "--ini", "RomOption.UseTimer=1",
+                "--widescreen", "--no-dark-filter", "--no-copy-depth", "--no-copy-color", "--shadow-always", "--no-sample-both");
+            Assert.Equal(0, code);
+            Assert.Equal(string.Empty, err);
+        }
+        finally { work.Delete(true); }
+    }
+
+    [Fact]
     public void VcLayout_RejectsAnUnknownPacing()
     {
         using var b = new TestBase();

@@ -66,6 +66,18 @@ public class N64ProfilesTests
     }
 
     [Fact]
+    public void ShadowAlways_IsOptInEvenWithTheSharperCanvas()
+    {
+        Assert.False(N64Profiles.DrawsShadowAlways(false, false));   // the default: the code path has run only in Cemu
+        Assert.True(N64Profiles.DrawsShadowAlways(true, false));
+        Assert.False(N64Profiles.DrawsShadowAlways(false, true));
+    }
+
+    [Fact]
+    public void ShadowAlways_AskingAndForbiddingTogetherIsAnError() =>
+        Assert.Throws<ArgumentException>(() => N64Profiles.DrawsShadowAlways(true, true));
+
+    [Fact]
     public void Canvas_AnExplicitStandardSizeTurnsItOff()
     {
         var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
@@ -88,22 +100,22 @@ public class N64ProfilesTests
     }
 
     [Fact]
-    public void BanjoTooie_PacesFramesWithTheTimerByDefault()
+    public void BanjoTooie_UsesTheCommunityVsyncRecipeByDefault()
     {
         var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
         var o = N64Profiles.For(g, new RomHeader(0xC2E9AA9A, 0x475D70AA, "T", "NB7E"), null);
-        Assert.True(o.UseTimer);
-        Assert.False(o.RetraceByVsync);
+        Assert.True(o.RetraceByVsync);
+        Assert.False(o.UseTimer);
         Assert.True(o.TrueBoot);
     }
 
     [Fact]
-    public void BanjoTooie_CanGoBackToTheCommunityVsyncRecipe()
+    public void BanjoTooie_CanOptInToTimerPacing()
     {
         var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
-        var o = N64Profiles.For(g, new RomHeader(0xC2E9AA9A, 0x475D70AA, "T", "NB7E"), null, null, timerOverride: false);
-        Assert.False(o.UseTimer);
-        Assert.True(o.RetraceByVsync);
+        var o = N64Profiles.For(g, new RomHeader(0xC2E9AA9A, 0x475D70AA, "T", "NB7E"), null, null, timerOverride: true);
+        Assert.True(o.UseTimer);
+        Assert.False(o.RetraceByVsync);
     }
 
     [Fact]
@@ -111,7 +123,7 @@ public class N64ProfilesTests
     {
         var g = N64GameDatabase.Find(0x30C7AC50, 0x7704072D)!;   // Conker
         var plain = N64Profiles.For(g, new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE"), null);
-        var forced = N64Profiles.For(g, new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE"), null, null, timerOverride: false);
+        var forced = N64Profiles.For(g, new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE"), null, null, timerOverride: true);
         Assert.Equal(plain, forced);
     }
 

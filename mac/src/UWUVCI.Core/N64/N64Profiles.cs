@@ -31,7 +31,7 @@ public static class N64Profiles
     /// <param name="header">Parsed ROM header.</param>
     /// <param name="pakOverride">Explicit Expansion Pak choice, null to follow the profile.</param>
     /// <param name="saveOverride">Explicit save hardware, null to follow the profile.</param>
-    /// <param name="timerOverride">Banjo-Tooie only: true (the default) paces frames with the timer, false with the display's vertical retrace.</param>
+    /// <param name="timerOverride">Banjo-Tooie only: true paces frames with the timer, false or null (the default) with the display's vertical retrace, as the community ini does.</param>
     public static VcIniOptions For(N64Game? game, RomHeader header, bool? pakOverride, BackupType? saveOverride = null, bool? timerOverride = null)
     {
         string name = game?.Name ?? header.Title;
@@ -64,13 +64,12 @@ public static class N64Profiles
         if (IsBanjoTooie(name))
             // The 16 Kbit EEPROM answer is fixed in the engine (VcEnginePatches). The emulator starts the EEPROM at 0, which the game
             // reads as a damaged save and the first scene never advances; a new chip is 0xFF (verified in Cemu: with 255 the title shows at 50 s).
-            // Pacing: UseTimer = 1 with RetraceByVsync = 0 is what the official Donkey Kong 64 ini and the community Banjo-Kazooie ini use.
-            // Measured in Cemu with the ini written as the engine needs it (CRLF, see VcIni), the emulated N64 ran at 20.6 frames per second
-            // with it against 17.2 with RetraceByVsync = 1 and no timer, and 19.5 with the LF ini that earlier releases wrote, which reached the
-            // engine as neither. UseTimer = false gives the community recipe back.
+            // Pacing: the community ini (RetraceByVsync = 1, no timer) is the one reported to work on a Wii U. UseTimer = 1 with
+            // RetraceByVsync = 0, as the official Donkey Kong 64 ini has it, measured faster in Cemu (20.6 emulated frames per second against 17.2,
+            // see COMPATIBILITY.md) but has not been confirmed on a console for this game, so it is opt in (timerOverride).
             return o with
             {
-                EepromInitValue = 255, UseTimer = timerOverride ?? true, RetraceByVsync = !(timerOverride ?? true), TrueBoot = true,
+                EepromInitValue = 255, UseTimer = timerOverride ?? false, RetraceByVsync = !(timerOverride ?? false), TrueBoot = true,
                 ExtraSections = o.Region == "EU" ? BanjoInput + BanjoEuRender : BanjoInput,
             };
         if (name.StartsWith("Conker's Bad Fur Day", StringComparison.OrdinalIgnoreCase))
@@ -111,6 +110,18 @@ public static class N64Profiles
     {
         var size = requested ?? (WantsShadowEllipses(game, header) ? SharpCanvas : StandardCanvas);
         return size == StandardCanvas ? null : size;
+    }
+
+    /// <summary>
+    /// Whether the shadow ellipse is drawn over a strip that already has data. Banjo-Tooie (US) with a canvas other than 640 x 480 loses its
+    /// shadows (the console's frame buffer read-back is wrong there), and drawing the ellipse regardless brings them back, but that code path
+    /// has only run in Cemu and a build that used it by default crashed a Wii U, so it is opt in.
+    /// </summary>
+    /// <exception cref="ArgumentException">Both <paramref name="requested"/> and <paramref name="forbid"/> are set.</exception>
+    public static bool DrawsShadowAlways(bool requested, bool forbid)
+    {
+        if (requested && forbid) throw new ArgumentException("--shadow-always and --no-shadow-always cannot be used together.");
+        return requested;
     }
 
     /// <summary>True for Banjo-Tooie (US), whose shadows are read back from the frame buffer (see <c>VcEnginePatches.ShadowEllipses</c>).</summary>

@@ -19,10 +19,10 @@ public static class N64Injector
         // Prepare the engine patch in memory too, so an engine that cannot take it fails before anything is written.
         string? enginePath = null; byte[]? engine = null;
         bool eeprom16K = N64Profiles.NeedsEeprom16KAnswer(game, header);
-        // The console's frame buffer read-back is wrong at any size but 640 x 480 (the shadow strips then hold data that is not the
-        // silhouette), so a larger canvas draws the ellipse regardless of what the strip holds.
+        // The console's frame buffer read-back is wrong at any size but 640 x 480, so the shadows are missing at a larger canvas unless
+        // the ellipse is drawn regardless (--shadow-always, opt in: that path has run only in Cemu).
         var canvas = N64Profiles.Canvas(game, header, options.Canvas);
-        bool shadowAlways = options.ShadowAlways || (canvas is not null && N64Profiles.WantsShadowEllipses(game, header));
+        bool shadowAlways = N64Profiles.DrawsShadowAlways(options.ShadowAlways, options.NoShadowAlways);
         bool shadows = options.ShadowEllipses ?? (shadowAlways || N64Profiles.WantsShadowEllipses(game, header));
         if (eeprom16K || shadows)
         {

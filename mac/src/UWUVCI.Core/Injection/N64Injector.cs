@@ -25,7 +25,11 @@ public static class N64Injector
             enginePath = Directory.Exists(Path.Combine(baseDir, "code")) ? Directory.GetFiles(Path.Combine(baseDir, "code"), "*.rpx").FirstOrDefault() : null;
             if (enginePath is null) throw new InvalidDataException("The base has no VC engine (.rpx) in code.");
             engine = File.ReadAllBytes(enginePath);
-            if (eeprom16K) engine = VcEnginePatches.SampleBothTextures(VcEnginePatches.AnswerEeprom16K(engine));
+            if (eeprom16K)
+            {
+                engine = VcEnginePatches.AnswerEeprom16K(engine);
+                if (options.SampleBothTextures) engine = VcEnginePatches.SampleBothTextures(engine);
+            }
             if (shadows)
             {
                 // Chosen by the game (null): an engine that cannot take it keeps the stock draw. Asked for (true): it is an error.

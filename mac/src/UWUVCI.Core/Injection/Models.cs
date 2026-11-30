@@ -44,8 +44,8 @@ public sealed record N64Options
     public bool? ShadowEllipses { get; init; }
 
     /// <summary>
-    /// Banjo-Tooie frame pacing: null or true uses the timer (<c>UseTimer = 1</c>, <c>RetraceByVsync = 0</c>, as the official Donkey Kong 64 ini),
-    /// false uses the display's retrace (<c>RetraceByVsync = 1</c>, the community ini). Other games ignore it.
+    /// Banjo-Tooie frame pacing: true uses the timer (<c>UseTimer = 1</c>, <c>RetraceByVsync = 0</c>, as the official Donkey Kong 64 ini; faster in
+    /// Cemu, not confirmed on a console), false or null the display's retrace (<c>RetraceByVsync = 1</c>, the community ini). Other games ignore it.
     /// </summary>
     public bool? TimerPacing { get; init; }
 
@@ -57,7 +57,7 @@ public sealed record N64Options
     /// allocate is 896 x 672 (MEM1, see VC_INI_KEYS.md).
     /// </summary>
     public (int Width, int Height)? Canvas { get; init; }
-    /// <summary>Draw the shadow ellipse even when the strip texture has data (implies the patch). On by itself for Banjo-Tooie (US) with a canvas other than 640 x 480.</summary>
+    /// <summary>Draw the shadow ellipse even when the strip texture has data (implies the patch). Opt in; shadows are missing at a canvas other than 640 x 480 without it.</summary>
     public bool ShadowAlways { get; init; }
     /// <summary>Never draw the shadow ellipse over a strip that has data, even with a canvas other than 640 x 480 (the engine keeps its own draw where it can).</summary>
     public bool NoShadowAlways { get; init; }

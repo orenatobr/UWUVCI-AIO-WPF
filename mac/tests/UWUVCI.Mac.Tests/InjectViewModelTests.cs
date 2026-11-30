@@ -199,16 +199,18 @@ public class InjectViewModelTests
     }
 
     [Fact]
-    public async Task Inject_TimerPacingIsTheDefaultAndCanBeTurnedOff()
+    public async Task Inject_TimerPacingIsOptIn()
     {
         using var f = new Fixture();
         f.MakeValid();
         await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.Null(f.Service.Request!.N64.TimerPacing);   // null: the game profile decides, which is the timer for Banjo-Tooie
+        Assert.Null(f.Service.Request!.N64.TimerPacing);   // null: the community vsync recipe
 
-        f.Vm.TimerPacing = false;
+        f.Vm.Reset();
+        f.MakeValid();
+        f.Vm.TimerPacing = true;
         await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.False(f.Service.Request!.N64.TimerPacing);
+        Assert.True(f.Service.Request!.N64.TimerPacing);
     }
 
     [Fact]
@@ -227,18 +229,19 @@ public class InjectViewModelTests
     }
 
     [Fact]
-    public async Task Inject_ShadowAlwaysIsOnByDefaultAndCanBeTurnedOff()
+    public async Task Inject_ShadowAlwaysIsOptIn()
     {
         using var f = new Fixture();
         f.MakeValid();
         await f.Vm.InjectCommand.ExecuteAsync(null);
+        Assert.False(f.Service.Request!.N64.ShadowAlways);
         Assert.False(f.Service.Request!.N64.NoShadowAlways);
 
         f.Vm.Reset();
         f.MakeValid();
-        f.Vm.ShadowAlways = false;
+        f.Vm.ShadowAlways = true;
         await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.True(f.Service.Request!.N64.NoShadowAlways);
+        Assert.True(f.Service.Request!.N64.ShadowAlways);
     }
 
     [Fact]

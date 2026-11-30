@@ -66,30 +66,16 @@ public class N64ProfilesTests
     }
 
     [Fact]
-    public void ShadowAlways_FollowsTheCanvasForBanjoTooieUs()
+    public void ShadowAlways_IsOptInEvenWithTheSharperCanvas()
     {
-        var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
-        Assert.True(N64Profiles.DrawsShadowAlways(g, BanjoUsHeader, (864, 648), false, false));
-        Assert.False(N64Profiles.DrawsShadowAlways(g, BanjoUsHeader, null, false, false));    // 640 x 480: the console's read-back works
-        Assert.False(N64Profiles.DrawsShadowAlways(g, BanjoUsHeader, (864, 648), false, true));   // switched off
-        Assert.True(N64Profiles.DrawsShadowAlways(g, BanjoUsHeader, null, true, false));      // asked for
+        Assert.False(N64Profiles.DrawsShadowAlways(false, false));   // the default: the code path has run only in Cemu
+        Assert.True(N64Profiles.DrawsShadowAlways(true, false));
+        Assert.False(N64Profiles.DrawsShadowAlways(false, true));
     }
 
     [Fact]
-    public void ShadowAlways_OtherGamesNeedToAskForIt()
-    {
-        var conker = N64GameDatabase.Find(0x30C7AC50, 0x7704072D)!;
-        var h = new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE");
-        Assert.False(N64Profiles.DrawsShadowAlways(conker, h, (864, 648), false, false));
-        Assert.True(N64Profiles.DrawsShadowAlways(conker, h, (864, 648), true, false));
-    }
-
-    [Fact]
-    public void ShadowAlways_AskingAndForbiddingTogetherIsAnError()
-    {
-        var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
-        Assert.Throws<ArgumentException>(() => N64Profiles.DrawsShadowAlways(g, BanjoUsHeader, null, true, true));
-    }
+    public void ShadowAlways_AskingAndForbiddingTogetherIsAnError() =>
+        Assert.Throws<ArgumentException>(() => N64Profiles.DrawsShadowAlways(true, true));
 
     [Fact]
     public void Canvas_AnExplicitStandardSizeTurnsItOff()
@@ -114,22 +100,22 @@ public class N64ProfilesTests
     }
 
     [Fact]
-    public void BanjoTooie_PacesFramesWithTheTimerByDefault()
+    public void BanjoTooie_UsesTheCommunityVsyncRecipeByDefault()
     {
         var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
         var o = N64Profiles.For(g, new RomHeader(0xC2E9AA9A, 0x475D70AA, "T", "NB7E"), null);
-        Assert.True(o.UseTimer);
-        Assert.False(o.RetraceByVsync);
+        Assert.True(o.RetraceByVsync);
+        Assert.False(o.UseTimer);
         Assert.True(o.TrueBoot);
     }
 
     [Fact]
-    public void BanjoTooie_CanGoBackToTheCommunityVsyncRecipe()
+    public void BanjoTooie_CanOptInToTimerPacing()
     {
         var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
-        var o = N64Profiles.For(g, new RomHeader(0xC2E9AA9A, 0x475D70AA, "T", "NB7E"), null, null, timerOverride: false);
-        Assert.False(o.UseTimer);
-        Assert.True(o.RetraceByVsync);
+        var o = N64Profiles.For(g, new RomHeader(0xC2E9AA9A, 0x475D70AA, "T", "NB7E"), null, null, timerOverride: true);
+        Assert.True(o.UseTimer);
+        Assert.False(o.RetraceByVsync);
     }
 
     [Fact]
@@ -137,7 +123,7 @@ public class N64ProfilesTests
     {
         var g = N64GameDatabase.Find(0x30C7AC50, 0x7704072D)!;   // Conker
         var plain = N64Profiles.For(g, new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE"), null);
-        var forced = N64Profiles.For(g, new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE"), null, null, timerOverride: false);
+        var forced = N64Profiles.For(g, new RomHeader(0x30C7AC50, 0x7704072D, "T", "NCKE"), null, null, timerOverride: true);
         Assert.Equal(plain, forced);
     }
 

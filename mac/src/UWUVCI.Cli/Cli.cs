@@ -109,8 +109,24 @@ public static class Cli
         return (w, h);
     }
 
+    private static readonly string[] VcValueOptions = ["--key", "--pak", "--save-type", "--pacing", "--canvas", "--ini", "--icon", "--boot-tv", "--boot-drc", "--logo"];
+    private static readonly string[] VcFlagOptions =
+        ["--widescreen", "--no-dark-filter", "--shadow-ellipses", "--no-shadow-ellipses", "--no-copy-depth", "--no-copy-color", "--shadow-always", "--no-shadow-always", "--no-sample-both"];
+
+    /// <summary>Fails on an option the command does not know, so a mistyped or badly split option never silently does nothing.</summary>
+    private static void RejectUnknownOptions(string[] rest)
+    {
+        for (int i = 0; i < rest.Length; i++)
+        {
+            if (VcValueOptions.Contains(rest[i])) { i++; continue; }
+            if (VcFlagOptions.Contains(rest[i])) continue;
+            throw new ArgumentException($"unknown option '{rest[i]}' (run with no arguments for the usage).");
+        }
+    }
+
     private static int Vc(string rom, string baseDir, string name, string outDir, string[] rest, bool pack, TextWriter output)
     {
+        RejectUnknownOptions(rest);
         bool? pak = Option(rest, "--pak") switch { "on" => true, "off" => false, null => null, var v => throw new ArgumentException($"--pak must be on or off, not '{v}'.") };
         BackupType? save = Option(rest, "--save-type") switch
         {

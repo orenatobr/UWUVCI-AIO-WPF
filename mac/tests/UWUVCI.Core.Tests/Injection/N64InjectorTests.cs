@@ -115,6 +115,18 @@ public class N64InjectorTests
     }
 
     [Fact]
+    public void Inject_BanjoTooie_WithSampleBothTexturesOff_KeepsTheStockTextureMask()
+    {
+        using var b = new TestBase();
+        var rpx = WriteEngine(b);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64()), new N64Options { SampleBothTextures = false });
+        var code = SyntheticRpx.Read(File.ReadAllBytes(rpx)).Code;
+        uint Word(int i) => System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(code.AsSpan(i * 4));
+        Assert.NotEqual(0x39400003u, Word(500));
+        Assert.NotEqual(0x39400003u, Word(600));
+    }
+
+    [Fact]
     public void Inject_BanjoTooie_OnAnEngineWithoutTheTextureMaskSequence_FailsBeforeTouchingTheBase()
     {
         using var b = new TestBase();

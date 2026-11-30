@@ -42,6 +42,9 @@ public sealed record N64Options
     /// applies it to Banjo-Tooie US when the base engine takes it, true requires it (an engine that cannot is an error), false turns it off.
     /// </summary>
     public bool? ShadowEllipses { get; init; }
+
+    /// <summary>Keeps the engine patch that samples both texture tiles (default true). False is for speed tests only: the texture mask glitch comes back.</summary>
+    public bool SampleBothTextures { get; init; } = true;
     /// <summary>
     /// Internal render size of the engine ([Render] CanvasWidth and CanvasHeight), for example 864 x 648 (1.35 times the 640 x 480
     /// default; a bigger one crashed in Cemu). Null keeps the engine default.

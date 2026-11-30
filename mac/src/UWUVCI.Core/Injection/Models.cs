@@ -43,17 +43,14 @@ public sealed record N64Options
     /// </summary>
     public bool? ShadowEllipses { get; init; }
 
-    /// <summary>
-    /// Banjo-Tooie frame pacing: true uses the timer (<c>UseTimer = 1</c>, <c>RetraceByVsync = 0</c>, as the official Donkey Kong 64 ini; faster in
-    /// Cemu, not confirmed on a console), false or null the display's retrace (<c>RetraceByVsync = 1</c>, the community ini). Other games ignore it.
-    /// </summary>
-    public bool? TimerPacing { get; init; }
+    /// <summary>Banjo-Tooie frame pacing (see <see cref="UWUVCI.Core.N64.FramePacing"/>); other games ignore it. Auto follows the profile.</summary>
+    public UWUVCI.Core.N64.FramePacing Pacing { get; init; }
 
     /// <summary>Keeps the engine patch that samples both texture tiles (default true). False is for speed tests only: the texture mask glitch comes back.</summary>
     public bool SampleBothTextures { get; init; } = true;
     /// <summary>
-    /// Internal render size of the engine ([Render] CanvasWidth and CanvasHeight). Null follows the game profile: 864 x 648 for Banjo-Tooie
-    /// (US), the engine's 640 x 480 for every other game. An explicit 640 x 480 forces the standard size. The largest the engine can
+    /// Internal render size of the engine ([Render] CanvasWidth and CanvasHeight). Null or 640 x 480 is the engine's own size. A larger one loses the shadows and
+    /// stretches the pause background (the read-back assumes 640 x 480). The largest the engine can
     /// allocate is 896 x 672 (MEM1, see VC_INI_KEYS.md).
     /// </summary>
     public (int Width, int Height)? Canvas { get; init; }

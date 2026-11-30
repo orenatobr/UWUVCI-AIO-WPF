@@ -60,7 +60,7 @@ public static class N64Injector
         }
         else
         {
-            var ini = VcIni.Build(N64Profiles.For(game, header, options.ExpansionPak, options.SaveType, options.TimerPacing));
+            var ini = VcIni.Build(N64Profiles.For(game, header, options.ExpansionPak, options.SaveType, options.Pacing));
             var render = new List<(string, string)>();
             if (canvas is { } c) { render.Add(("CanvasWidth", c.Width.ToString())); render.Add(("CanvasHeight", c.Height.ToString())); }
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));

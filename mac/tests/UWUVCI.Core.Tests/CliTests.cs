@@ -147,7 +147,7 @@ public class CliTests
         {
             var (code, _, err) = Run("vc-layout", Rom(work.FullName), b.Root.FullName, "G", Path.Combine(work.FullName, "o"), "--pacing", "fast");
             Assert.Equal(2, code);
-            Assert.Contains("--pacing must be timer or vsync", err);
+            Assert.Contains("--pacing must be none, timer or vsync", err);
         }
         finally { work.Delete(true); }
     }

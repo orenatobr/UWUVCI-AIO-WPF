@@ -31,8 +31,8 @@ public static class N64Profiles
     /// <param name="header">Parsed ROM header.</param>
     /// <param name="pakOverride">Explicit Expansion Pak choice, null to follow the profile.</param>
     /// <param name="saveOverride">Explicit save hardware, null to follow the profile.</param>
-    /// <param name="timerOverride">Banjo-Tooie only: true paces frames with the timer, false or null (the default) with the display's vertical retrace, as the community ini does.</param>
-    public static VcIniOptions For(N64Game? game, RomHeader header, bool? pakOverride, BackupType? saveOverride = null, bool? timerOverride = null)
+    /// <param name="pacing">Banjo-Tooie only: how frames are paced; <see cref="FramePacing.Auto"/> follows the profile.</param>
+    public static VcIniOptions For(N64Game? game, RomHeader header, bool? pakOverride, BackupType? saveOverride = null, FramePacing pacing = FramePacing.Auto)
     {
         string name = game?.Name ?? header.Title;
         var o = new VcIniOptions(CleanName(name), RegionLabel(name, header)) { BackupSize = "512" };
@@ -52,26 +52,30 @@ public static class N64Profiles
             o = o with { Rumble = game.Rumble && !saveOnPak, MemPack = saveOnPak };
         }
 
-        o = Tune(name, o, timerOverride);
+        o = Tune(name, o, pacing);
         if (saveOverride is { } save)
             o = o with { BackupType = save, BackupSize = save == BackupType.Eeprom ? o.BackupSize ?? (game?.Save == SaveKind.Eeprom16K ? "2048" : "512") : null };
         // No published ini sets RamSize, so the Expansion Pak stays off unless the user asks for it.
         return o with { ExpansionPak = pakOverride ?? false };
     }
 
-    private static VcIniOptions Tune(string name, VcIniOptions o, bool? timerOverride)
+    private static VcIniOptions Tune(string name, VcIniOptions o, FramePacing pacing)
     {
         if (IsBanjoTooie(name))
+        {
             // The 16 Kbit EEPROM answer is fixed in the engine (VcEnginePatches). The emulator starts the EEPROM at 0, which the game
             // reads as a damaged save and the first scene never advances; a new chip is 0xFF (verified in Cemu: with 255 the title shows at 50 s).
-            // Pacing: the community ini (RetraceByVsync = 1, no timer) is the one reported to work on a Wii U. UseTimer = 1 with
-            // RetraceByVsync = 0, as the official Donkey Kong 64 ini has it, measured faster in Cemu (20.6 emulated frames per second against 17.2,
-            // see COMPATIBILITY.md) but has not been confirmed on a console for this game, so it is opt in (timerOverride).
+            // Pacing. A Wii U ran 1.5.11 with neither key (the LF ini lost them, see VcIni), so FramePacing.None is the one with console evidence
+            // and is the default. The community ini (RetraceByVsync = 1) was very slow on the console and measured the slowest in Cemu. The timer
+            // (UseTimer = 1, as the official Donkey Kong 64 ini) measured the fastest in Cemu (20.6 emulated frames per second against 19.5 and 17.2,
+            // COMPATIBILITY.md) but its first console build crashed, so it stays opt in until the bisection says why.
+            var effective = pacing == FramePacing.Auto ? FramePacing.None : pacing;
             return o with
             {
-                EepromInitValue = 255, UseTimer = timerOverride ?? false, RetraceByVsync = !(timerOverride ?? false), TrueBoot = true,
+                EepromInitValue = 255, UseTimer = effective == FramePacing.Timer, RetraceByVsync = effective == FramePacing.Vsync, TrueBoot = true,
                 ExtraSections = o.Region == "EU" ? BanjoInput + BanjoEuRender : BanjoInput,
             };
+        }
         if (name.StartsWith("Conker's Bad Fur Day", StringComparison.OrdinalIgnoreCase))
             return o with { RetraceByVsync = true, UseTimer = true };
         if (name.StartsWith("Jet Force Gemini", StringComparison.OrdinalIgnoreCase))
@@ -103,12 +107,13 @@ public static class N64Profiles
     public static readonly (int Width, int Height) MaxCanvas = (896, 672);
 
     /// <summary>
-    /// The internal size to write to the ini, or null for the engine's 640 x 480. <paramref name="requested"/> null follows the profile
-    /// (<see cref="SharpCanvas"/> for Banjo-Tooie US, whose picture was blurry at 640 x 480), an explicit 640 x 480 turns it off.
+    /// The internal size to write to the ini, or null for the engine's 640 x 480, which is the default for every game. A larger canvas is a
+    /// choice: the engine reads the frame back assuming 640 x 480 (the shadow silhouettes and the pause screen background come from it), so at
+    /// 864 x 648 the shadows are missing and the pause background is stretched (reported on a Wii U with 1.5.13).
     /// </summary>
     public static (int Width, int Height)? Canvas(N64Game? game, RomHeader header, (int Width, int Height)? requested)
     {
-        var size = requested ?? (WantsShadowEllipses(game, header) ? SharpCanvas : StandardCanvas);
+        var size = requested ?? StandardCanvas;
         return size == StandardCanvas ? null : size;
     }
 

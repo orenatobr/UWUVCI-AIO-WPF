@@ -371,8 +371,9 @@ The engine prints `framect N` for every emulated frame with a time stamp in Cemu
 (60 is full speed), which the Cemu title bar FPS cannot show (it is the host presenting rate and sat at 20 to 30 while the game was
 slower). Cemu 2.6 under Rosetta on an M1 Pro, Banjo-Tooie (US) on the F-Zero X (US) base, ini written with CRLF, 100 s per run, mean of
 the windows from 40 s on (the logos run at 57, the title screen and the intro are heavy). Run to run noise is about 3, so only the
-three first rows, each repeated, are conclusions. The point of the profile change is that CRLF alone would have made the console slower
-(17 against 19.5), because it turns `RetraceByVsync = 1` on; with the timer it is slightly faster than before (20.6).
+three first rows, each repeated, are conclusions. CRLF alone makes the Cemu run slower than the old LF ini (17 against 19.5), because it turns `RetraceByVsync = 1` on, and the timer is
+slightly faster than before (20.6). The timer is nevertheless opt in (see the crash below): the default is the community recipe, which is the
+one reported to work on a Wii U.
 
 The engine already detects `b .` idle loops by itself (the idle check at `0x2073310` returned type 1 for the libultra idle thread of the
 US ROM at `0x800136a0`, and the other loops at `0x8001eaf0`, `0x8002da18` and the boot panic loop at `0x80001958`), so the `[Idle]` table the
@@ -382,7 +383,7 @@ official inis carry is not needed for them.
 | --- | --- | --- |
 | The LF ini of releases up to 1.5.11 (the engine sees neither vsync nor timer) | 19.6, 19.5 | what the console ran before this fix |
 | CRLF, community recipe (`RetraceByVsync = 1`, no timer) | 17.6, 16.8 (13.0 and 14.3 with a cold shader cache) | what the same ini would do once the engine reads it |
-| CRLF, `UseTimer = 1`, `RetraceByVsync = 0` (as the official Donkey Kong 64 ini and the community Banjo-Kazooie ini) | 20.4, 20.8 (16.2 to 20.8 in six other runs) | the Banjo-Tooie profile since this fix |
+| CRLF, `UseTimer = 1`, `RetraceByVsync = 0` (as the official Donkey Kong 64 ini and the community Banjo-Kazooie ini) | 20.4, 20.8 (16.2 to 20.8 in six other runs) | opt in (`--pacing timer`, Options switch): not confirmed on a console |
 | plus `FlushMemEachTask = 0`, `Resample = 31900` | 16.9 | no change |
 | plus `[Cmp]` `BlockLimit = 65536`, `BlockSize = 262144` or `FrameBlockLimit = 100000` | 16.4, 20.6, 18.9 against 18.6 and 19.9 for the control | no change |
 | plus `FirstFrameAt = 1000`, `AIUseTimer = 1` or `AIIntPerFrame = 1` | 14.6 to 19.9 | inside the noise |
@@ -401,7 +402,7 @@ F-Zero X, Bomberman 64 and Harvest Moon 64 engine can take them. The F-Zero X (U
 
 The engine draws into a 640 x 480 canvas and scales it to the 720p TV, which makes the picture soft. The ini keys `[Render] CanvasWidth`
 and `CanvasHeight` change the canvas (they work now that the ini is read completely, see the correction above). On a Wii U 864 x 648 was
-reported sharper. The Banjo-Tooie (US) profile now uses it, `vc-layout` and `vc-pack` take `--canvas <w>x<h>` (`--canvas 640x480` goes back),
+reported sharper. The Banjo-Tooie (US) profile uses it, `vc-layout` and `vc-pack` take `--canvas <w>x<h>` (`--canvas 640x480` goes back),
 and the Options page has a switch.
 
 * **There is a hard ceiling.** The canvas buffers come out of the 32 MB MEM1 together with the 8 MB N64 RDRAM. In Cemu the free MEM1 after
@@ -409,8 +410,23 @@ and the Options page has a switch.
   crashes at boot, as it does for 960 x 720 and 1280 x 960. The console has the same 32 MB, so `--canvas` refuses anything above 896 x 672 and
   864 x 648 is the size to keep (896 x 672 leaves almost nothing).
 * **Shadows.** With a canvas other than 640 x 480 the console's frame buffer read-back is wrong, so the shadow strips hold data that is not the
-  silhouette and the engine draws nothing. The profile therefore draws the ellipse regardless (`ShadowAlways`) at any canvas but 640 x 480.
-  The ellipse is what Cemu always shows; the console's silhouette is only seen at 640 x 480.
+  silhouette and the engine draws nothing. Drawing the ellipse regardless (`--shadow-always`, an Options switch) brings the shadows back, but that code
+  path has only ever run in Cemu, so it is opt in. Without it Banjo-Tooie (US) has no shadows at 864 x 648 on a console (the state the owner saw);
+  the silhouette of the console is only seen at 640 x 480.
 * Checked in Cemu 2.6: the title screen and intro render at 864 x 648 with the layout crop unchanged, and the emulated speed is the same
   within noise (18.5 against 20.8). The picture edges are smoother; the title logo and the 2D art look the same because they are
   low resolution in the ROM. Not checked on a Wii U with this build.
+
+## A console crash after skipping the intro, and what the defaults are now (2026-11-30)
+
+The first 1.5.12 default (timer pacing, 864 x 648, ellipse forced on) installed on a Wii U played the intro, then showed a blue screen and
+rebooted the console right after the cutscene was skipped, which is when the game enters the file select and reads its save. It does not
+reproduce in Cemu, also not with an old 131072 byte save next to the new 2048 byte size (the engine uses a fixed 128 KB save buffer) and with
+START forced through the PIF (`tools/graphicpack-forceinput`: the file select shows "GAME 1: EMPTY"). What reached the console for the first time
+in that build: the ini read completely (`Rumble`, `BackupSize`, `RetraceByVsync`), `UseTimer`, and the shadow ellipse path, on top of the
+864 x 648 canvas that did run on a console in 1.5.11.
+
+So the defaults went back to what has evidence on a console: the community ini (`RetraceByVsync = 1`, `Rumble`, 16 Kbit size, `TrueBoot`, now
+actually read), 864 x 648, no forced ellipse and no timer. `--pacing timer` and `--shadow-always` (and their Options switches) are opt in, and the
+`vc-layout` and `vc-pack` commands now refuse an option they do not know: a badly split `--pacing vsync --canvas 640x480` used to be ignored
+without a word and produced three identical titles.

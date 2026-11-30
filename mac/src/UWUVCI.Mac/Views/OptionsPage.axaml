@@ -43,7 +43,9 @@
                       AutomationProperties.Name="Remove dark filter" />
         <ToggleSwitch IsChecked="{Binding Inject.SharperPicture}" OnContent="Banjo-Tooie (US) sharper picture (864 x 648)" OffContent="Banjo-Tooie (US) sharper picture (864 x 648)"
                       AutomationProperties.Name="Banjo-Tooie sharper picture" />
-        <ToggleSwitch IsChecked="{Binding Inject.TimerPacing}" OnContent="Banjo-Tooie timer frame pacing" OffContent="Banjo-Tooie timer frame pacing"
+        <ToggleSwitch IsChecked="{Binding Inject.ShadowAlways}" OnContent="Banjo-Tooie (US) always draw shadow ellipses (experimental)" OffContent="Banjo-Tooie (US) always draw shadow ellipses (experimental)"
+                      AutomationProperties.Name="Banjo-Tooie shadow ellipse at every strip" />
+        <ToggleSwitch IsChecked="{Binding Inject.TimerPacing}" OnContent="Banjo-Tooie timer frame pacing (experimental)" OffContent="Banjo-Tooie timer frame pacing (experimental)"
                       AutomationProperties.Name="Banjo-Tooie timer frame pacing" />
         <ToggleSwitch IsChecked="{Binding Inject.ShadowEllipses}" OnContent="Banjo-Tooie (US) shadow fallback" OffContent="Banjo-Tooie (US) shadow fallback"
                       AutomationProperties.Name="Banjo-Tooie shadows as ellipses" />

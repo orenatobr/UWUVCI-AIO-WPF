@@ -479,6 +479,10 @@ public sealed partial class InjectViewModel : ObservableObject
     [ObservableProperty]
     private bool _shadowEllipses = true;
 
+    /// <summary>Banjo-Tooie (US): render at 864 x 648 instead of the engine's 640 x 480 (on by default). Other games ignore it.</summary>
+    [ObservableProperty]
+    private bool _sharperPicture = true;
+
     /// <summary>Banjo-Tooie: pace frames with the timer (on by default) or with the display's retrace (the community ini). Other games ignore it.</summary>
     [ObservableProperty]
     private bool _timerPacing = true;
@@ -658,6 +662,7 @@ public sealed partial class InjectViewModel : ObservableObject
         DarkFilter = false;
         ShadowEllipses = true;
         TimerPacing = true;
+        SharperPicture = true;
         PakChoice = PakChoice.Auto;
         SaveChoice = SaveChoice.Profile;
         SetCustomIni(null);
@@ -682,6 +687,7 @@ public sealed partial class InjectViewModel : ObservableObject
             DarkFilter = DarkFilter,
             ShadowEllipses = ShadowEllipses ? null : false,
             TimerPacing = TimerPacing ? null : false,
+            Canvas = SharperPicture ? null : UWUVCI.Core.N64.N64Profiles.StandardCanvas,
         },
         IconPath = Icon.Path,
         TvBootPath = TvBoot.Path,

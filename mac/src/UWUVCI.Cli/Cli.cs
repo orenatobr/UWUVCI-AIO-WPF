@@ -103,8 +103,9 @@ public static class Cli
     {
         if (v is null) return null;
         var p = v.Split('x');
-        if (p.Length != 2 || !int.TryParse(p[0], out var w) || !int.TryParse(p[1], out var h) || w < 320 || h < 240 || w > 1280 || h > 960)
-            throw new ArgumentException("--canvas must look like 864x648 (320x240 to 1280x960).");
+        var max = N64Profiles.MaxCanvas;
+        if (p.Length != 2 || !int.TryParse(p[0], out var w) || !int.TryParse(p[1], out var h) || w < 320 || h < 240 || w > max.Width || h > max.Height)
+            throw new ArgumentException($"--canvas must look like 864x648 (320x240 to {max.Width}x{max.Height}; a larger one does not fit in the console's MEM1). 640x480 is the engine's own size.");
         return (w, h);
     }
 

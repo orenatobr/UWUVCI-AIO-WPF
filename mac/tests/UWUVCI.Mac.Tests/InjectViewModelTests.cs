@@ -212,6 +212,21 @@ public class InjectViewModelTests
     }
 
     [Fact]
+    public async Task Inject_SharperPictureIsTheDefaultAndStandardSizeIsExplicit()
+    {
+        using var f = new Fixture();
+        f.MakeValid();
+        await f.Vm.InjectCommand.ExecuteAsync(null);
+        Assert.Null(f.Service.Request!.N64.Canvas);   // null: the game profile decides, which is 864 x 648 for Banjo-Tooie (US)
+
+        f.Vm.Reset();
+        f.MakeValid();
+        f.Vm.SharperPicture = false;
+        await f.Vm.InjectCommand.ExecuteAsync(null);
+        Assert.Equal((640, 480), f.Service.Request!.N64.Canvas);
+    }
+
+    [Fact]
     public async Task Inject_SendsRequestAndFinishes()
     {
         using var f = new Fixture();

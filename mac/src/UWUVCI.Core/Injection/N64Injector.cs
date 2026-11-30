@@ -19,7 +19,11 @@ public static class N64Injector
         // Prepare the engine patch in memory too, so an engine that cannot take it fails before anything is written.
         string? enginePath = null; byte[]? engine = null;
         bool eeprom16K = N64Profiles.NeedsEeprom16KAnswer(game, header);
-        bool shadows = options.ShadowEllipses ?? (options.ShadowAlways || N64Profiles.WantsShadowEllipses(game, header));
+        // The console's frame buffer read-back is wrong at any size but 640 x 480 (the shadow strips then hold data that is not the
+        // silhouette), so a larger canvas draws the ellipse regardless of what the strip holds.
+        var canvas = N64Profiles.Canvas(game, header, options.Canvas);
+        bool shadowAlways = options.ShadowAlways || (canvas is not null && N64Profiles.WantsShadowEllipses(game, header));
+        bool shadows = options.ShadowEllipses ?? (shadowAlways || N64Profiles.WantsShadowEllipses(game, header));
         if (eeprom16K || shadows)
         {
             enginePath = Directory.Exists(Path.Combine(baseDir, "code")) ? Directory.GetFiles(Path.Combine(baseDir, "code"), "*.rpx").Order(StringComparer.Ordinal).FirstOrDefault() : null;
@@ -33,7 +37,7 @@ public static class N64Injector
             if (shadows)
             {
                 // Chosen by the game (null): an engine that cannot take it keeps the stock draw. Asked for (true): it is an error.
-                try { engine = VcEnginePatches.ShadowEllipses(engine, options.ShadowAlways); }
+                try { engine = VcEnginePatches.ShadowEllipses(engine, shadowAlways); }
                 catch (InvalidDataException) when (options.ShadowEllipses is null) { }
             }
         }
@@ -58,7 +62,7 @@ public static class N64Injector
         {
             var ini = VcIni.Build(N64Profiles.For(game, header, options.ExpansionPak, options.SaveType, options.TimerPacing));
             var render = new List<(string, string)>();
-            if (options.Canvas is { } c) { render.Add(("CanvasWidth", c.Width.ToString())); render.Add(("CanvasHeight", c.Height.ToString())); }
+            if (canvas is { } c) { render.Add(("CanvasWidth", c.Width.ToString())); render.Add(("CanvasHeight", c.Height.ToString())); }
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));
             if (options.CopyColorBuffer == false) render.Add(("CopyColorBuffer", "0"));
             ini = VcIni.WithRenderKeys(ini, render);

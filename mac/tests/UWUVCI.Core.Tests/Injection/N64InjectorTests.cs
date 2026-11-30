@@ -49,6 +49,35 @@ public class N64InjectorTests
     }
 
     [Fact]
+    public void Inject_BanjoTooieUs_RendersAtTheSharperSizeByDefault()
+    {
+        using var b = new TestBase();
+        WriteEngine(b);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64()), new N64Options());
+        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
+        Assert.Contains("CanvasWidth = 864", ini);
+        Assert.Contains("CanvasHeight = 648", ini);
+    }
+
+    [Fact]
+    public void Inject_BanjoTooieUs_StandardCanvasWritesNoSize()
+    {
+        using var b = new TestBase();
+        WriteEngine(b);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64()), new N64Options { Canvas = N64Profiles.StandardCanvas });
+        Assert.DoesNotContain("Canvas", File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini")));
+    }
+
+    [Fact]
+    public void Inject_OtherGames_WriteNoCanvasByDefault()
+    {
+        using var b = new TestBase();
+        WriteEngine(b);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64("SOME OTHER GAME", 0x11111111, 0x22222222)), new N64Options());
+        Assert.DoesNotContain("Canvas", File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini")));
+    }
+
+    [Fact]
     public void Inject_BanjoTooie_MakesTheEngineAnswerA16KbitEeprom()
     {
         using var b = new TestBase();

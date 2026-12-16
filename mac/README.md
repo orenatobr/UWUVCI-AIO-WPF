@@ -35,6 +35,12 @@ arm64 with no Rosetta, Wine or Java.
 
 Scope of the optimization: that is all. Packing a 53 MB base takes about 1.5 s on an M1 Pro, so there is no hot path worth parallelizing, and no Metal or Accelerate work was done because the app does no GPU or numeric work. The Wii U title itself is produced by the same steps as on Windows, so performance on the console does not depend on the Mac.
 
+## Picture and resolution
+
+An N64 inject on the Virtual Console engine fills the whole 4:3 frame: the black border each game draws is cut in the frame layout.
+It renders at 864 x 648, except games known to read the screen back (Zelda, Pokemon Snap, Donkey Kong 64, Banjo-Tooie and others), which
+keep 640 x 480. The Options step can force either size. Values and measurements are in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
 ## Command line
 
 `src/UWUVCI.Cli` builds titles without the window: `detect`, `vc-layout`, `vc-pack`, `native-layout` and `native-pack`, `base-download` (run it with no arguments for the usage). `tools/cemu-test.sh` runs a title in Cemu and captures only its window. The steps for checking a Virtual Console inject are in [docs/TESTING_VC.md](docs/TESTING_VC.md).

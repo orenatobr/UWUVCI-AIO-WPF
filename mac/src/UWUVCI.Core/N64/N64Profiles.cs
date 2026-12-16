@@ -11,11 +11,6 @@ public static class N64Profiles
 {
     private const string BanjoInput = "[Input]\nStickModify = 2\n";
 
-    // The US picture has the same 5% bar on the right and another one at the bottom. The engine honors only the first key
-    // of [Render] (measured in Cemu with the US ROM: ClipRight first drops ClipBottom, and the reverse), so the two bars
-    // are cropped in the frame layout instead (FrameCrop). ClipBottom 24 of 480 was the smallest that closed the bar.
-    private static readonly FrameCrop BanjoUsFrameCrop = new(33f / 640f, 24f / 480f);
-
     private const string GoldenEyeJp =
         "[BreakBlockInst]\nCount = 1\nAddress0 = 0x7f0d0eeC\nInst0 = 0x24420004\nJmpPC0= 0x7f0d0ee8\nType0 = 1\n\n" +
         "[Render]\nFogVertexAlpha = 0\n";
@@ -81,26 +76,19 @@ public static class N64Profiles
 
     /// <summary>
     /// The black border to cut so the picture fills the 4:3 frame, in 640 x 480 pixels (see <see cref="PictureClip"/>).
-    /// Banjo-Tooie keeps its own treatment: the US picture is cropped in the frame layout (<see cref="FrameCrop"/>).
     /// </summary>
     public static PictureClip Clip(N64Game? game, RomHeader header)
     {
         var name = game?.Name ?? header.Title;
         if (!IsBanjoTooie(name))
             return PictureClip.ForCode(header.GameCode);
-        // The EU picture is drawn 5% short on the right. The community uses ClipRight = 55 for Banjo-Kazooie, but on
-        // Banjo-Tooie (EU) that cuts about 3.7% of the real picture; 33 removes exactly the bar.
-        return RegionLabel(name, header) == "EU" ? new PictureClip(0, 0, 0, 33) : default;
+        // Both pictures are drawn 5% short on the right; the US one also at the bottom (24 of 480 was the smallest cut that
+        // closed it). The community uses 55 on the right for Banjo-Kazooie, which cuts real picture on Banjo-Tooie.
+        return RegionLabel(name, header) == "EU" ? new PictureClip(0, 0, 0, 33) : new PictureClip(0, 24, 0, 33);
     }
 
-    /// <summary>The part of the frame texture to drop in the layout, or null when the game needs none.</summary>
-    public static FrameCrop? FrameCrop(N64Game? game, RomHeader header)
-    {
-        var name = game?.Name ?? header.Title;
-        if (!IsBanjoTooie(name))
-            return null;
-        return RegionLabel(name, header) == "EU" ? null : BanjoUsFrameCrop;
-    }
+    /// <summary>The part of the frame texture to drop in the layout (<see cref="Clip"/>), or null when the game needs none.</summary>
+    public static FrameCrop? FrameCrop(N64Game? game, RomHeader header) => Clip(game, header).ToCrop();
 
     /// <summary>The engine's own internal size, 640 x 480.</summary>
     public static readonly (int Width, int Height) StandardCanvas = (640, 480);

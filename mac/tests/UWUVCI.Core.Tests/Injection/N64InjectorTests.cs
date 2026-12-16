@@ -69,19 +69,42 @@ public class N64InjectorTests
     }
 
     [Theory]
-    [InlineData("NXXE", null, "ClipTop = 16", "ClipBottom = 16", "ClipLeft = 16", "ClipRight = 16")]
-    [InlineData("NXXE", 864, "ClipTop = 22", "ClipBottom = 22", "ClipLeft = 22", "ClipRight = 22")]
-    [InlineData("NBKP", null, "ClipRight = 55")]
-    public void Inject_CutsTheBlackBorderInCanvasPixels(string code, int? width, params string[] expected)
+    [InlineData("NXXE", null, false, 16, 16, 16, 16)]
+    [InlineData("NXXE", 864, false, 16, 16, 16, 16)]   // a share of the picture, so the canvas size does not matter
+    [InlineData("NBKP", null, false, 0, 0, 0, 55)]
+    [InlineData("NXXE", null, true, 16, 16, 16, 16)]   // a hand written ini does not bring the bars back
+    public void Inject_CutsTheBlackBorderInTheFrameLayout(string code, int? width, bool customIni, int top, int bottom, int left, int right)
     {
         using var b = new TestBase();
+        var layout = Path.Combine(b.Content, "FrameLayout.arc");
+        File.WriteAllBytes(layout, FrameLayoutArc.Build(0x88));
         var rom = Z64("GAME", 1, 2);
         System.Text.Encoding.ASCII.GetBytes(code).CopyTo(rom, 0x3B);
-        N64Injector.Inject(b.Root.FullName, RomFile(b, rom), new N64Options { Canvas = width is { } w ? (w, w * 3 / 4) : null });
-        var ini = File.ReadAllText(Directory.GetFiles(Path.Combine(b.Content, "config")).Single());
-        Assert.Contains("[Render]\r\n", ini);
-        foreach (var line in expected) Assert.Contains(line + "\r\n", ini);
-        Assert.Equal(expected.Length, ini.Split("Clip").Length - 1);
+        var ini = Path.Combine(b.Root.FullName, "mine.ini");
+        File.WriteAllText(ini, "[RomOption]\r\n");
+        N64Injector.Inject(b.Root.FullName, RomFile(b, rom),
+            new N64Options { Canvas = width is { } w ? (w, w * 3 / 4) : null, CustomIniPath = customIni ? ini : null });
+        var arc = File.ReadAllBytes(layout);
+        float Uv(int i) => BitConverter.UInt32BitsToSingle(System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(arc.AsSpan(FrameLayoutArc.FrameUvOffset + i * 4)));
+        Assert.Equal(left / 640f, Uv(0), 5);
+        Assert.Equal(top / 480f, Uv(1), 5);
+        Assert.Equal(1f - right / 640f, Uv(6), 5);
+        Assert.Equal(1f - bottom / 480f, Uv(7), 5);
+        Assert.DoesNotContain("Clip", File.ReadAllText(Directory.GetFiles(Path.Combine(b.Content, "config")).Single()));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Inject_ALayoutThatCannotBeCroppedStillInjects(bool widescreen)
+    {
+        using var b = new TestBase();
+        var layout = Path.Combine(b.Content, "FrameLayout.arc");
+        File.WriteAllBytes(layout, FrameLayoutArc.Build());   // a frame pane without texture coordinates
+        var stock = File.ReadAllBytes(layout);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64("GAME", 1, 2)), new N64Options { WideScreen = widescreen });
+        var patched = File.ReadAllBytes(layout);
+        Assert.Equal(widescreen, !stock.SequenceEqual(patched));   // what the user asked for is still applied
     }
 
     [Fact]

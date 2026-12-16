@@ -122,6 +122,7 @@ public class N64ProfilesTests
         var header = new RomHeader(1, 2, "Banjo-Tooie (E)", "NB7P");
         Assert.Equal(new PictureClip(0, 0, 0, 33), N64Profiles.Clip(null, header));   // the right 5% of the EU picture is black; 55 also cut real content
         Assert.Contains("StickModify = 2", N64Profiles.For(null, header, null).ExtraSections);
+        Assert.Equal(33f / 640f, N64Profiles.FrameCrop(null, header)!.Value.Right, 5);
     }
 
     [Fact]
@@ -138,17 +139,12 @@ public class N64ProfilesTests
     }
 
     [Fact]
-    public void BanjoTooieEu_KeepsTheIniClipAndHasNoLayoutCrop()
+    public void BanjoTooieEu_CropsOnlyTheRightBarInTheLayout()
     {
         var header = new RomHeader(1, 2, "Banjo-Tooie (E)", "NB7P");
-        Assert.Null(N64Profiles.FrameCrop(null, header));   // the EU picture is cut at the bottom, not short of it
-        Assert.DoesNotContain("ClipBottom", N64Profiles.For(null, header, null).ExtraSections);
-    }
-
-    [Fact]
-    public void OtherGames_HaveNoLayoutCrop()
-    {
-        Assert.Null(N64Profiles.FrameCrop(null, new RomHeader(1, 2, "SOME GAME", "NXXE")));
+        var crop = N64Profiles.FrameCrop(null, header)!.Value;
+        Assert.Equal((33f / 640f, 0f, 0f, 0f), (crop.Right, crop.Bottom, crop.Left, crop.Top));   // the EU picture is cut at the bottom, not short of it
+        Assert.DoesNotContain("[Render]", N64Profiles.For(null, header, null).ExtraSections);
     }
 
     [Fact]

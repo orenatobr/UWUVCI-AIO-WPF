@@ -57,6 +57,16 @@ public class N64FrameLayoutPatcherTests
     }
 
     [Fact]
+    public void Crop_CutsAllFourSides()
+    {
+        var arc = FrameLayoutArc.Build(0x88);
+        N64FrameLayoutPatcher.Apply(arc, false, false, new FrameCrop(Right: 0.05f, Bottom: 0.1f, Left: 0.02f, Top: 0.04f));
+        int uv = FrameLayoutArc.FrameUvOffset;
+        float[] expected = [0.02f, 0.04f, 0.95f, 0.04f, 0.02f, 0.9f, 0.95f, 0.9f];   // TL, TR, BL, BR as (s, t)
+        for (int i = 0; i < expected.Length; i++) Assert.Equal(expected[i], Single(arc, uv + i * 4), 5);
+    }
+
+    [Fact]
     public void CropOnly_DoesNotTouchTheFrameSizeOrTheDarkFilter()
     {
         var arc = FrameLayoutArc.Build(0x88);
@@ -86,9 +96,11 @@ public class N64FrameLayoutPatcherTests
     [InlineData(-0.1f, 0f)]
     [InlineData(0f, 0.5f)]
     [InlineData(0.6f, 0f)]
-    public void Crop_OutsideZeroToHalf_IsRejected(float right, float bottom)
+    [InlineData(0f, 0f, 0.5f, 0f)]
+    [InlineData(0f, 0f, 0f, -0.1f)]
+    public void Crop_OutsideZeroToHalf_IsRejected(float right, float bottom, float left = 0f, float top = 0f)
     {
         var arc = FrameLayoutArc.Build(0x88);
-        Assert.Throws<ArgumentOutOfRangeException>(() => N64FrameLayoutPatcher.Apply(arc, false, false, new FrameCrop(right, bottom)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => N64FrameLayoutPatcher.Apply(arc, false, false, new FrameCrop(right, bottom, left, top)));
     }
 }

@@ -1,8 +1,11 @@
+using UWUVCI.Core.Injection;
+
 namespace UWUVCI.Core.N64;
 
 /// <summary>
-/// Black border cut from each side of the engine's picture ([Render] ClipTop, ClipBottom, ClipLeft, ClipRight), in pixels
-/// of the 640 x 480 canvas. The engine stretches what is left over the whole 4:3 frame.
+/// Black border of the engine's picture, in pixels of its 640 x 480 canvas. It is cut in the frame layout, which stretches
+/// what is left over the whole 4:3 frame. The layout works with every engine build and canvas size; the engine's own
+/// [Render] Clip keys do not (the 2015 build of the Donkey Kong 64 base ignores them, and they count canvas pixels).
 /// </summary>
 /// <param name="Top">Lines cut at the top.</param>
 /// <param name="Bottom">Lines cut at the bottom.</param>
@@ -43,11 +46,6 @@ public readonly record struct PictureClip(int Top, int Bottom, int Left, int Rig
     /// <param name="gameCode">Four letter code of the ROM header, such as NBKP.</param>
     public static PictureClip ForCode(string gameCode) => Known.GetValueOrDefault(gameCode, Overscan);
 
-    /// <summary>The same cut for another canvas: the engine counts these keys in canvas pixels, not in 640 x 480 ones.</summary>
-    /// <param name="canvas">Internal render size of the engine.</param>
-    public PictureClip ScaledTo((int Width, int Height) canvas) => new(
-        Scale(Top, canvas.Height, 480), Scale(Bottom, canvas.Height, 480),
-        Scale(Left, canvas.Width, 640), Scale(Right, canvas.Width, 640));
-
-    private static int Scale(int value, int size, int reference) => (value * size + reference / 2) / reference;
+    /// <summary>The cut as shares of the picture for the frame layout, or null when nothing is cut.</summary>
+    public FrameCrop? ToCrop() => this == default ? null : new FrameCrop(Right / 640f, Bottom / 480f, Left / 640f, Top / 480f);
 }

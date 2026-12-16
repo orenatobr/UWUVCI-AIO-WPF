@@ -1,3 +1,4 @@
+using UWUVCI.Core.Injection;
 using UWUVCI.Core.N64;
 
 namespace UWUVCI.Core.Tests.N64;
@@ -26,17 +27,17 @@ public class PictureClipTests
         Assert.Equal(new PictureClip(0, 0, 5, 0), N64Profiles.Clip(null, Header("NZSP")));
 
     [Fact]
-    public void Clip_BanjoTooieKeepsItsOwnTreatment()
+    public void Clip_BanjoTooieKeepsItsOwnBorders()
     {
-        Assert.Equal(default, N64Profiles.Clip(null, Header("NB7E", "Banjo-Tooie (U)")));   // cropped in the frame layout
+        Assert.Equal(new PictureClip(0, 24, 0, 33), N64Profiles.Clip(null, Header("NB7E", "Banjo-Tooie (U)")));
         Assert.Equal(new PictureClip(0, 0, 0, 33), N64Profiles.Clip(null, Header("NB7P", "Banjo-Tooie (E)")));
     }
 
     [Fact]
-    public void ScaledTo_FollowsTheCanvasBecauseTheEngineClipsInCanvasPixels()
+    public void ToCrop_GivesTheShareOfEachSideAndNullWhenNothingIsCut()
     {
-        var clip = new PictureClip(16, 16, 16, 55);
-        Assert.Equal(clip, clip.ScaledTo(N64Profiles.StandardCanvas));
-        Assert.Equal(new PictureClip(22, 22, 22, 74), clip.ScaledTo((864, 648)));
+        Assert.Equal(new FrameCrop(Right: 64f / 640f, Bottom: 24f / 480f, Left: 32f / 640f, Top: 48f / 480f),
+            new PictureClip(48, 24, 32, 64).ToCrop());
+        Assert.Null(default(PictureClip).ToCrop());
     }
 }

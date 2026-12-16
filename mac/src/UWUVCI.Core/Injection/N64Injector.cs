@@ -62,9 +62,6 @@ public static class N64Injector
         {
             var ini = VcIni.Build(N64Profiles.For(game, header, options.ExpansionPak, options.SaveType, options.Pacing));
             var render = new List<(string, string)>();
-            var clip = N64Profiles.Clip(game, header).ScaledTo(canvas ?? N64Profiles.StandardCanvas);
-            foreach (var (key, pixels) in new[] { ("ClipTop", clip.Top), ("ClipBottom", clip.Bottom), ("ClipLeft", clip.Left), ("ClipRight", clip.Right) })
-                if (pixels > 0) render.Add((key, pixels.ToString()));
             if (canvas is { } c) { render.Add(("CanvasWidth", c.Width.ToString())); render.Add(("CanvasHeight", c.Height.ToString())); }
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));
             if (options.CopyColorBuffer == false) render.Add(("CopyColorBuffer", "0"));
@@ -75,11 +72,14 @@ public static class N64Injector
         if (engine is not null) File.WriteAllBytes(enginePath!, engine);
 
         var crop = N64Profiles.FrameCrop(game, header);
-        if (options.WideScreen || options.DarkFilter || crop is not null)
+        var layout = Path.Combine(baseDir, "content", "FrameLayout.arc");
+        if (options.WideScreen || options.DarkFilter || (crop is not null && File.Exists(layout)))
         {
-            var layout = Path.Combine(baseDir, "content", "FrameLayout.arc");
             var arc = File.ReadAllBytes(layout);
-            N64FrameLayoutPatcher.Apply(arc, options.WideScreen, options.DarkFilter, crop);
+            try { N64FrameLayoutPatcher.Apply(arc, options.WideScreen, options.DarkFilter, crop); }
+            // The cut comes from the profile, not from the user: a layout that cannot take it keeps its bars instead of failing
+            // the inject. Apply checks everything before it writes, so the retry starts from the untouched bytes.
+            catch (InvalidDataException) when (crop is not null) { N64FrameLayoutPatcher.Apply(arc, options.WideScreen, options.DarkFilter); }
             File.WriteAllBytes(layout, arc);
         }
     }

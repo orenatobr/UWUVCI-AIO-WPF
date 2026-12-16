@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text;
 using System.Text.RegularExpressions;
+using GameBaseClassLibrary;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UWUVCI_AIO_WPF;
@@ -46,6 +47,7 @@ namespace UWUVCI.RegressionTests
                 Run("Back navigation preserves an unfinished attempt", TestQuizBack);
                 Run("QuizScreen replaces legacy flags and completion round-trips", TestQuizSettings);
                 Run("Bundled FAQ includes retirement guidance and stable references without video links", TestBundledFaq);
+                Run("Wii and GameCube injection is gone and points to TeconMoon", TestNoWiiOrGameCube);
                 Run("NDS brightness leaves RenderScale at 1", () => TestNdsJson(95, 0));
                 Run("NDS pixel-art scaling leaves RenderScale at 1", () => TestNdsJson(80, 2));
                 Run("NDS combined display changes leave RenderScale at 1", () => TestNdsJson(90, 3));
@@ -303,10 +305,31 @@ namespace UWUVCI.RegressionTests
                 "The FAQ refers to a movable entry number.");
             var topics = new HashSet<string>(Regex.Matches(faq, @"(?m)^\d+\)[ \t]+([^\r\n]+)")
                 .Cast<Match>().Select(match => match.Groups[1].Value), StringComparer.Ordinal);
-            foreach (string topic in new[] { "Image format or bit-depth errors", "Missing pre.iso", "Missing temp/temp folder" })
+            foreach (string topic in new[] { "Image format or bit-depth errors", "Missing temp/temp folder", "Where are the Wii and GameCube injects?" })
                 Check(topics.Contains(topic), "An injection error's FAQ topic is missing: " + topic);
             foreach (Match reference in Regex.Matches(faq, @"(?i)\bsee ""([^""]+)"""))
                 Check(topics.Contains(reference.Groups[1].Value), "An FAQ topic reference is broken: " + reference.Value);
+        }
+
+        private static void TestNoWiiOrGameCube()
+        {
+            Assembly app = typeof(Injection).Assembly;
+            foreach (string type in new[] { "UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Configurations.WiiConfig",
+                "UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Configurations.GCConfig", "UWUVCI_AIO_WPF.Classes.GameCubeISO" })
+                Check(app.GetType(type) == null, "Still in the application: " + type);
+            var methods = new HashSet<string>(typeof(Injection)
+                .GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).Select(m => m.Name));
+            foreach (string method in new[] { "WII", "GC", "Zesty_GC", "WiiForwarder", "WiiHomebrew", "SharedWitAndNFS2ISO2NFS" })
+                Check(!methods.Contains(method), "Still an injection method: " + method);
+
+            MethodInfo dispatch = typeof(Injection).GetMethod("RunSpecificInjection", BindingFlags.NonPublic | BindingFlags.Static);
+            foreach (GameConsoles console in new[] { GameConsoles.WII, GameConsoles.GCN })
+            {
+                string message = "";
+                try { dispatch.Invoke(null, new object[] { null, console, "game.iso", false, null }); }
+                catch (TargetInvocationException ex) when (ex.InnerException is NotSupportedException) { message = ex.InnerException.Message; }
+                Check(message.Contains("TeconMoon"), console + " must be refused with a pointer to TeconMoon.");
+            }
         }
 
         private static void TestNdsJson(int brightness, int pixelArt)

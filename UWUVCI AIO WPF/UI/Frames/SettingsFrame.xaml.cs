@@ -90,16 +90,6 @@ namespace UWUVCI_AIO_WPF.UI.Frames
             mvm.ResetTKQuest();
         }
 
-        private void Button_Click_9(object sender, RoutedEventArgs e)
-        {
-            Process[] pname = Process.GetProcessesByName("NintendontConfig");
-            if (pname.Length == 0)
-            {
-                Process.Start(@"bin\Tools\NintendontConfig.exe");
-            }
-                
-        }
-
         private void Button_Click_10(object sender, RoutedEventArgs e)
         {
             JsonSettingsManager.Settings.dont = false;

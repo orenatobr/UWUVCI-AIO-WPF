@@ -24,8 +24,8 @@
  * Nes
  * Turbo Grafx
  * MSX
- * Wii
- * GCN
+
+Wii and GameCube injects are not part of this project: use TeconMoon's injector for those.
  
  ## Questions and Concerns
  

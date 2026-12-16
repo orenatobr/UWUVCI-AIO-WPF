@@ -244,9 +244,6 @@
     </ApplicationDefinition>
     <Compile Include="AssemblyInfo1.cs" />
     <Compile Include="Classes\BootImage.cs" />
-    <Compile Include="Classes\DeflickerDitheringRemover.cs" />
-    <Compile Include="Classes\Dol.cs" />
-    <Compile Include="Classes\GameCubeISO.cs" />
     <Compile Include="Classes\N64FrameLayoutPatcher.cs" />
     <Compile Include="Helpers\ConsoleLoggerWriter.cs" />
     <Compile Include="Helpers\FileUtils.cs" />
@@ -256,12 +253,9 @@
     <Compile Include="Classes\MenuIconImage.cs" />
     <Compile Include="Helpers\Logger.cs" />
     <Compile Include="Helpers\MacLinuxHelper.cs" />
-    <Compile Include="Models\DolSection.cs" />
-    <Compile Include="Models\GctCode.cs" />
     <Compile Include="Models\JsonAppSettings.cs" />
     <Compile Include="Models\TutorialContent.cs" />
     <Compile Include="Models\TutorialSession.cs" />
-    <Compile Include="Models\ToolStep.cs" />
     <Compile Include="Models\TKeys.cs" />
     <Compile Include="Classes\ToolCheck.cs" />
     <Compile Include="UI\Done.xaml.cs">
@@ -273,14 +267,8 @@
     <Compile Include="UI\Frames\InjectFrames\Configurations\GBA.xaml.cs">
       <DependentUpon>GBA.xaml</DependentUpon>
     </Compile>
-    <Compile Include="UI\Frames\InjectFrames\Configurations\GCConfig.xaml.cs">
-      <DependentUpon>GCConfig.xaml</DependentUpon>
-    </Compile>
     <Compile Include="UI\Frames\InjectFrames\Configurations\TurboGrafX.xaml.cs">
       <DependentUpon>TurboGrafX.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="UI\Frames\InjectFrames\Configurations\WiiConfig.xaml.cs">
-      <DependentUpon>WiiConfig.xaml</DependentUpon>
     </Compile>
     <Compile Include="UI\Frames\KeyFrame\TKFrame.xaml.cs">
       <DependentUpon>TKFrame.xaml</DependentUpon>
@@ -364,19 +352,11 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="UI\Frames\InjectFrames\Configurations\GCConfig.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="UI\Frames\InjectFrames\Configurations\TurboGrafX.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
     <Page Include="UI\Frames\InjectFrames\Configurations\OtherConfigs.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="UI\Frames\InjectFrames\Configurations\WiiConfig.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

@@ -88,9 +88,6 @@ namespace UWUVCI_AIO_WPF
                             mainWindow.Content is Grid grid &&
                             grid.DataContext is MainViewModel mvm)
                         {
-                            if (mvm.GameConfiguration.Console == GameConsoles.WII || mvm.GameConfiguration.Console == GameConsoles.GCN)
-                                return;
-
                             string filePath = files[0];
 
                             // Temporarily make writable to allow drop
@@ -168,15 +165,6 @@ namespace UWUVCI_AIO_WPF
 
         private void LaunchMainApplication(StartupEventArgs e)
         {
-            if (Directory.Exists(@"custom") && File.Exists(@"custom\main.dol"))
-            {
-                if (!Directory.Exists(@"bin\Tools"))
-                    Directory.CreateDirectory(@"bin\Tools");
-
-                File.Copy(@"custom\main.dol", @"bin\Tools\nintendont.dol", true);
-                File.Copy(@"custom\main.dol", @"bin\Tools\nintendont_force.dol", true);
-            }
-
             bool check = true;
             bool bypass = false;
             if (e.Args.Length >= 1)

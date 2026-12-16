@@ -226,15 +226,7 @@ namespace UWUVCI_AIO_WPF.UI.Windows
             client.DownloadFile(ic, Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"iconTex.{ic.Split('.')[3]}"));
             mvm.GameConfiguration.TGAIco.ImgPath = Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"iconTex.{ic.Split('.')[3]}");
             mvm.GameConfiguration.TGAIco.extension = $".{ic.Split('.')[3]}";
-            if (mvm.test == GameBaseClassLibrary.GameConsoles.GCN)
-            {
-                (mvm.Thing as GCConfig).icoIMG.Visibility = Visibility.Visible;
-            }
-            else if (mvm.GameConfiguration.Console == GameBaseClassLibrary.GameConsoles.WII)
-            {
-                (mvm.Thing as WiiConfig).icoIMG.Visibility = Visibility.Visible;
-            }
-            else if (mvm.GameConfiguration.Console == GameBaseClassLibrary.GameConsoles.N64)
+            if (mvm.GameConfiguration.Console == GameBaseClassLibrary.GameConsoles.N64)
             {
                 (mvm.Thing as N64Config).icoIMG.Visibility = Visibility.Visible;
             }
@@ -253,19 +245,7 @@ namespace UWUVCI_AIO_WPF.UI.Windows
             client.DownloadFile(tvs, Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootTvTex.{tvs.Split('.')[3]}"));
             mvm.GameConfiguration.TGATv.ImgPath = Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootTvTex.{tvs.Split('.')[3]}");
             mvm.GameConfiguration.TGATv.extension = $".{tvs.Split('.')[3]}";
-            if (mvm.test == GameBaseClassLibrary.GameConsoles.GCN)
-            {
-                (mvm.Thing as GCConfig).tvIMG.Visibility = Visibility.Visible;
-                (mvm.Thing as GCConfig).imgpath(Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"iconTex.{ic.Split('.')[3]}"), Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootTvTex.{tvs.Split('.')[3]}"));
-
-            }
-            else if (mvm.GameConfiguration.Console == GameBaseClassLibrary.GameConsoles.WII)
-            {
-                (mvm.Thing as WiiConfig).tvIMG.Visibility = Visibility.Visible;
-                (mvm.Thing as WiiConfig).imgpath(Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"iconTex.{ic.Split('.')[3]}"), Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootTvTex.{tvs.Split('.')[3]}"));
-
-            }
-            else if (mvm.GameConfiguration.Console == GameBaseClassLibrary.GameConsoles.N64)
+            if (mvm.GameConfiguration.Console == GameBaseClassLibrary.GameConsoles.N64)
             {
                 (mvm.Thing as N64Config).tvIMG.Visibility = Visibility.Visible;
                 (mvm.Thing as N64Config).imgpath(Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"iconTex.{ic.Split('.')[3]}"), Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootTvTex.{tvs.Split('.')[3]}"));
@@ -287,15 +267,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
                 (mvm.Thing as OtherConfigs).imgpath(Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"iconTex.{ic.Split('.')[3]}"), Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootTvTex.{tvs.Split('.')[3]}"));
 
             }
-            /* if(mvm.test == GameConsoles.GCN)
-             {
-                 checkForAdditionalFiles(GameConsoles.GCN);
-             }
-             else
-             {
-                 checkForAdditionalFiles(mvm.GameConfiguration.Console);
-             }*/
-
             Close();
         }
         private void checkForAdditionalFiles(GameConsoles console)
@@ -369,16 +340,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
                                 break;
                             case GameConsoles.N64:
                                 (mvm.Thing as N64Config).sound.Text = Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootSound.{exten}");
-                                break;
-                            case GameConsoles.WII:
-                                if (mvm.test == GameConsoles.GCN)
-                                {
-                                    (mvm.Thing as GCConfig).sound.Text = Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootSound.{exten}");
-                                }
-                                else
-                                {
-                                    (mvm.Thing as WiiConfig).sound.Text = Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootSound.{exten}");
-                                }
                                 break;
 
                         }
@@ -458,16 +419,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
                                 break;
                             case GameConsoles.N64:
                                 (mvm.Thing as N64Config).sound.Text = Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootSound.{exten}");
-                                break;
-                            case GameConsoles.WII:
-                                if (mvm.test == GameConsoles.GCN)
-                                {
-                                    (mvm.Thing as GCConfig).sound.Text = Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootSound.{exten}");
-                                }
-                                else
-                                {
-                                    (mvm.Thing as WiiConfig).sound.Text = Path.Combine(Directory.GetCurrentDirectory(), "bin", "repo", $"bootSound.{exten}");
-                                }
                                 break;
 
                         }

@@ -267,7 +267,6 @@ namespace UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Configurations
             rp.Text = "";
             mvm.RomPath = "";
             mvm.RomSet = false;
-            mvm.gc2rom = "";
             if(mvm.GameConfiguration.Console == GameConsoles.NES || mvm.GameConfiguration.Console == GameConsoles.SNES)
                 pixp.IsChecked = mvm.pixelperfect;
 

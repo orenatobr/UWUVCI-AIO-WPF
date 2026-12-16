@@ -13,19 +13,19 @@ namespace UWUVCI_AIO_WPF.Models
                 new[]
                 {
                     "UWUVCI creates Virtual Console injections for your Wii U using a game you supply and a suitable base title. Creating an injection on your PC does not install it on the Wii U or set up homebrew on the console.",
-                    "Supported systems include NDS, GBA, N64, SNES, NES, TG16, MSX, Wii, and GameCube. GameCube injections use Nintendont, so complete UWUVCI's Nintendont SD setup before playing them.",
+                    "Supported systems include NDS, GBA, N64, SNES, NES, TG16, and MSX. UWUVCI does not make Wii or GameCube injects: use TeconMoon's injector for those.",
                     "A completed build means the files were created. It does not guarantee that every game will work with the selected base or emulator.",
                     "Read each topic, then answer a question about each one. All quiz answers must be correct to continue. A pass is remembered; the information and quiz remain available from Settings."
                 },
                 new[] { new TutorialLink("UWUVCI Guide", GuideUrl) },
                 new[]
                 {
-                    new TutorialQuestion("What runs GameCube games launched through a UWUVCI injection?",
-                        "Nintendont.", "The N64 Virtual Console emulator.", "The Wii U web browser.", "The NDS Virtual Console emulator."),
+                    new TutorialQuestion("Which tool makes Wii and GameCube injects?",
+                        "TeconMoon's injector.", "The N64 Virtual Console emulator.", "The Wii U web browser.", "The NDS Virtual Console emulator."),
                     new TutorialQuestion("Does creating an injection on your PC install homebrew on the Wii U?",
                         "No. The console needs its own homebrew setup.", "Yes, as soon as the base finishes downloading.", "Yes, if the PC and Wii U use the same network.", "Only when widescreen is enabled."),
                     new TutorialQuestion("What does a completed injection build establish?",
-                        "The output files were created; game compatibility still needs to be checked.", "Every game is guaranteed to work.", "The Wii U already has the game installed.", "Nintendont is no longer needed for GameCube games.")
+                        "The output files were created; game compatibility still needs to be checked.", "Every game is guaranteed to work.", "The Wii U already has the game installed.", "The console no longer needs homebrew.")
                 }),
             new TutorialPage("Base Games and Compatibility",
                 new[]

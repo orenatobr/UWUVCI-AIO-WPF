@@ -29,16 +29,6 @@ namespace UWUVCI_AIO_WPF.UI.Frames
             {
                 fLoadConfig.Content = new InjectFrames.Configurations.GBA();
             }
-            else if (console == GameConsoles.WII)
-            {
-                fLoadConfig.Content = new InjectFrames.Configurations.WiiConfig();
-              
-            }
-            else if (console == GameConsoles.GCN)
-            {
-                fLoadConfig.Content = new InjectFrames.Configurations.GCConfig();
-               
-            }
             else
             {
                 fLoadConfig.Content = new InjectFrames.Configurations.OtherConfigs();
@@ -65,14 +55,6 @@ namespace UWUVCI_AIO_WPF.UI.Frames
             else if (console == GameConsoles.GBA)
             {
                 fLoadConfig.Content = new InjectFrames.Configurations.GBA(c);
-            }
-            else if (console == GameConsoles.WII)
-            {
-                fLoadConfig.Content = new InjectFrames.Configurations.WiiConfig(c);
-            }
-            else if (console == GameConsoles.GCN)
-            {
-                fLoadConfig.Content = new InjectFrames.Configurations.GCConfig(c);
             }
             else
             {

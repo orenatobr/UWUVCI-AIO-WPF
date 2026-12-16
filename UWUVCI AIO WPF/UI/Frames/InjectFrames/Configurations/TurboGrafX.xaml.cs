@@ -266,7 +266,6 @@ namespace UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Configurations
             rp.Text = "";
             mvm.RomPath = "";
             mvm.RomSet = false;
-            mvm.gc2rom = "";
             tv.Text = mvm.GameConfiguration.TGATv.ImgPath;
             if (tv.Text.Length > 0)
             {

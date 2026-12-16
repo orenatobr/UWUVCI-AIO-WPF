@@ -245,6 +245,11 @@
     <Compile Include="AssemblyInfo1.cs" />
     <Compile Include="Classes\BootImage.cs" />
     <Compile Include="Classes\N64FrameLayoutPatcher.cs" />
+    <Compile Include="Classes\N64Picture.cs" />
+    <EmbeddedResource Include="..\mac\src\UWUVCI.Core\N64\Data\n64-picture-clips.txt">
+      <Link>Resources\n64-picture-clips.txt</Link>
+      <LogicalName>n64-picture-clips.txt</LogicalName>
+    </EmbeddedResource>
     <Compile Include="Helpers\ConsoleLoggerWriter.cs" />
     <Compile Include="Helpers\FileUtils.cs" />
     <Compile Include="Helpers\JsonSettingsManager.cs" />

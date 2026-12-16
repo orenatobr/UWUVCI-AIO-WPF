@@ -1018,10 +1018,8 @@ namespace UWUVCI_AIO_WPF
             try
             {
                 InjectRom(injectRomPath);
-                if (config.WideScreen || config.DarkFilter)
-                    ApplyCustomSettings(config);
-
                 ApplyIniSettings(config);
+                N64Picture.Apply(baseRomPath, config.INIBin != null || config.INIPath != null, config.WideScreen, config.DarkFilter);
                 mvvm.Progress = 80;
             }
             catch (Exception ex)
@@ -1045,15 +1043,6 @@ namespace UWUVCI_AIO_WPF
             n64convert.Start();
             n64convert.WaitForExit();
             mvvm.Progress = 60;
-        }
-
-        private static void ApplyCustomSettings(N64Conf config)
-        {
-            string frameLayoutPath = Path.Combine(baseRomPath, "content", "FrameLayout.arc");
-            byte[] archive = File.ReadAllBytes(frameLayoutPath);
-            N64FrameLayoutPatcher.Apply(archive, config.WideScreen, config.DarkFilter);
-            File.WriteAllBytes(frameLayoutPath, archive);
-            mvvm.Progress = 70;
         }
 
         private static void ApplyIniSettings(N64Conf config)

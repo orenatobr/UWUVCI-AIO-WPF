@@ -23,7 +23,7 @@ namespace UWUVCI.RegressionTests
         private const int LayoutOffset = 0xA0;
         private const int FirstSection = LayoutOffset + 0x14;
         private const int FrameOffset = FirstSection + 0x1C + 0x60;
-        private const int MaskOffset = FrameOffset + 0x80;
+        private const int MaskOffset = FrameOffset + 0x88;   // the real frame pane is 0x88 bytes long
 
         [STAThread]
         private static int Main(string[] args)
@@ -39,6 +39,9 @@ namespace UWUVCI.RegressionTests
                     foreach (bool dark in new[] { false, true })
                         Run($"N64 widescreen={wide}, remove dark filter={dark}", () => TestN64(wide, dark));
                 Run("N64 malformed layouts fail without partial patches", TestMalformedLayouts);
+                Run("N64 injects cut the black border and render at 864 x 648", () => TestN64Picture("NXXE", null, 16, 16, true));
+                Run("N64 games that read the screen back keep 640 x 480", () => TestN64Picture("NZSP", null, 0, 0, false));
+                Run("N64 ini with its own clip is not cut twice", () => TestN64Picture("NXXE", "[Render]\r\nClipRight = 55\r\n", 0, 0, false));
                 Run("Quiz selects every topic and shuffles questions and answers", TestQuizRandomization);
                 Run("Incomplete quiz cannot pass", TestIncompleteQuiz);
                 Run("Incorrect quiz returns to page one and clears the attempt", TestQuizFailure);
@@ -109,6 +112,33 @@ namespace UWUVCI.RegressionTests
             changedRanges.Add(MaskOffset + 8);
             Check(Enumerable.Range(0, actual.Length).All(i => changedRanges.Contains(i) || actual[i] == original[i]),
                 "The patch modified bytes outside the frame and filter fields.");
+        }
+
+        private static void TestN64Picture(string code, string customIni, int top, int right, bool sharper)
+        {
+            string root = Path.Combine(artifacts, "n64-" + Guid.NewGuid().ToString("N"));
+            string content = Path.Combine(root, "content");
+            Directory.CreateDirectory(Path.Combine(content, "rom"));
+            Directory.CreateDirectory(Path.Combine(content, "config"));
+            var rom = new byte[0x100];
+            Encoding.ASCII.GetBytes(code).CopyTo(rom, 0x3B);
+            File.WriteAllBytes(Path.Combine(content, "rom", "Game.z64"), rom);
+            string iniPath = Path.Combine(content, "config", "Game.z64.ini");
+            File.WriteAllText(iniPath, customIni ?? "[RomOption]\n");
+            string layout = Path.Combine(content, "FrameLayout.arc");
+            File.WriteAllBytes(layout, MakeFrameLayout());
+
+            N64Picture.Apply(root, customIni != null, false, false);
+
+            byte[] arc = File.ReadAllBytes(layout);
+            float Uv(int index) => BitConverter.ToSingle(arc.Skip(FrameOffset + 0x68 + index * 4).Take(4).Reverse().ToArray(), 0);
+            byte[] stock = MakeFrameLayout();
+            if (top == 0 && right == 0)
+                Check(arc.SequenceEqual(stock), "The layout must stay untouched.");
+            else
+                Check(Math.Abs(Uv(1) - top / 480f) < 0.0001f && Math.Abs(Uv(2) - (1f - right / 640f)) < 0.0001f, "The border was not cut.");
+            string ini = File.ReadAllText(iniPath);
+            Check(ini.Contains("CanvasWidth = 864\r\n") == sharper, "Wrong render size.");
         }
 
         private static void TestMalformedLayouts()
@@ -370,11 +400,11 @@ namespace UWUVCI.RegressionTests
             Put32(bytes, 0x28, 0);
             Put32(bytes, 0x2C, 0x10);
             Put32(bytes, 0x38, 0x20);
-            Put32(bytes, 0x3C, 0x230);
+            Put32(bytes, 0x3C, 0x238);
             WriteTag(bytes, LayoutOffset, "FLYT");
             Put16(bytes, LayoutOffset + 4, 0xFEFF);
             Put16(bytes, LayoutOffset + 6, 0x14);
-            Put32(bytes, LayoutOffset + 0x0C, 0x210);
+            Put32(bytes, LayoutOffset + 0x0C, 0x218);
             Put16(bytes, LayoutOffset + 0x10, 5);
             WriteTag(bytes, FirstSection, "lyt1");
             Put32(bytes, FirstSection + 4, 0x1C);
@@ -389,7 +419,7 @@ namespace UWUVCI.RegressionTests
             })
             {
                 WriteTag(bytes, pane.Offset, "pic1");
-                Put32(bytes, pane.Offset + 4, 0x80);
+                Put32(bytes, pane.Offset + 4, pane.Offset == FrameOffset ? 0x88 : 0x80);
                 bytes[pane.Offset + 8] = 1;
                 WriteName(bytes, pane.Offset, pane.Name);
             }

@@ -94,6 +94,23 @@ public class N64InjectorTests
     }
 
     [Theory]
+    [InlineData("[Render]\r\nClipRight = 55\r\n", null)]
+    [InlineData("[RomOption]\r\n", "ClipBottom")]
+    public void Inject_AnIniThatClipsItselfIsNotCutTwice(string customIni, string? iniKey)
+    {
+        using var b = new TestBase();
+        var layout = Path.Combine(b.Content, "FrameLayout.arc");
+        var stock = File.ReadAllBytes(layout);
+        var ini = Path.Combine(b.Root.FullName, "mine.ini");
+        File.WriteAllText(ini, customIni);
+        var options = iniKey is null
+            ? new N64Options { CustomIniPath = ini }
+            : new N64Options { IniKeys = [("Render", iniKey, "24")] };
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64("GAME", 1, 2)), options);
+        Assert.Equal(stock, File.ReadAllBytes(layout));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Inject_ALayoutThatCannotBeCroppedStillInjects(bool widescreen)
@@ -108,12 +125,16 @@ public class N64InjectorTests
     }
 
     [Fact]
-    public void Inject_OtherGames_WriteNoCanvasByDefault()
+    public void Inject_OtherGames_RenderAt864ByDefault()
     {
         using var b = new TestBase();
         WriteEngine(b);
-        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64("SOME OTHER GAME", 0x11111111, 0x22222222)), new N64Options());
-        Assert.DoesNotContain("Canvas", File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini")));
+        var rom = Z64("SOME OTHER GAME", 0x11111111, 0x22222222);
+        System.Text.Encoding.ASCII.GetBytes("NXXE").CopyTo(rom, 0x3B);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, rom), new N64Options());
+        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
+        Assert.Contains("CanvasWidth = 864\r\n", ini);
+        Assert.Contains("CanvasHeight = 648\r\n", ini);
     }
 
     [Fact]

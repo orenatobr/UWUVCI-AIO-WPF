@@ -15,6 +15,7 @@
   <ItemGroup>
     <EmbeddedResource Include="N64\Data\n64-games.tsv" LogicalName="n64-games.tsv" />
     <EmbeddedResource Include="N64\Data\n64-bases.json" LogicalName="n64-bases.json" />
+    <EmbeddedResource Include="N64\Data\n64-picture-clips.txt" LogicalName="n64-picture-clips.txt" />
   </ItemGroup>
 
   <ItemGroup>

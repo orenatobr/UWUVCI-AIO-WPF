@@ -41,12 +41,31 @@
                       AutomationProperties.Name="Widescreen" />
         <ToggleSwitch IsChecked="{Binding Inject.DarkFilter}" OnContent="Remove dark filter" OffContent="Remove dark filter"
                       AutomationProperties.Name="Remove dark filter" />
-        <ToggleSwitch IsChecked="{Binding Inject.SharperPicture}" OnContent="Banjo-Tooie (US) sharper picture, 864 x 648 (no shadows, stretched pause background)" OffContent="Banjo-Tooie (US) sharper picture, 864 x 648 (no shadows, stretched pause background)"
-                      AutomationProperties.Name="Banjo-Tooie sharper picture" />
         <ToggleSwitch IsChecked="{Binding Inject.ShadowAlways}" OnContent="Banjo-Tooie (US) always draw shadow ellipses (experimental)" OffContent="Banjo-Tooie (US) always draw shadow ellipses (experimental)"
                       AutomationProperties.Name="Banjo-Tooie shadow ellipse at every strip" />
         <ToggleSwitch IsChecked="{Binding Inject.ShadowEllipses}" OnContent="Banjo-Tooie (US) shadow fallback" OffContent="Banjo-Tooie (US) shadow fallback"
                       AutomationProperties.Name="Banjo-Tooie shadows as ellipses" />
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Resolution" Classes="section" />
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="Auto renders at 864 x 648, the largest size that has run on a Wii U, and keeps 640 x 480 for games known to read the screen back (pause backgrounds, photos, shadows). If a game shows a broken pause screen or loses effects, or runs slowly, choose Original." />
+        <ListBox ItemsSource="{Binding Inject.ResolutionChoices}" SelectedItem="{Binding Inject.ResolutionChoice}"
+                 AutomationProperties.Name="Resolution choice">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="8" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ResolutionChoice">
+              <TextBlock Text="{Binding}" MinWidth="56" TextAlignment="Center" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
       </StackPanel>
     </Border>
 

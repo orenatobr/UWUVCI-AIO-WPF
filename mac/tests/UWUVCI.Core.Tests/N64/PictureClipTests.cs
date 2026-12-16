@@ -5,11 +5,9 @@ namespace UWUVCI.Core.Tests.N64;
 
 public class PictureClipTests
 {
-    private static RomHeader Header(string code, string title = "GAME") => new(1, 2, title, code);
-
     [Fact]
     public void Clip_AGameWithoutDataLosesTheUsualOverscanOnEverySide() =>
-        Assert.Equal(new PictureClip(16, 16, 16, 16), N64Profiles.Clip(null, Header("NXXE")));
+        Assert.Equal(new PictureClip(16, 16, 16, 16), PictureClip.ForCode("NXXE"));
 
     [Theory]
     [InlineData("NBKP", 0, 0, 0, 55)]     // published ini, matches the bar measured in Cemu
@@ -19,18 +17,18 @@ public class PictureClipTests
     [InlineData("NKTE", 0, 0, 0, 2)]      // Nintendo's own ini
     [InlineData("NYWE", 0, 0, 0, 0)]      // fills the frame: nothing to cut
     public void Clip_AKnownGameCutsOnlyItsOwnBorder(string code, int top, int bottom, int left, int right) =>
-        Assert.Equal(new PictureClip(top, bottom, left, right), N64Profiles.Clip(null, Header(code)));
+        Assert.Equal(new PictureClip(top, bottom, left, right), PictureClip.ForCode(code));
 
     [Fact]
     public void Clip_MajorasMaskKeepsItsCinematicBars() =>
         // The 64 line bars of the cutscenes are the game's own letterbox: cutting them would cut the gameplay picture.
-        Assert.Equal(new PictureClip(0, 0, 5, 0), N64Profiles.Clip(null, Header("NZSP")));
+        Assert.Equal(new PictureClip(0, 0, 5, 0), PictureClip.ForCode("NZSP"));
 
     [Fact]
     public void Clip_BanjoTooieKeepsItsOwnBorders()
     {
-        Assert.Equal(new PictureClip(0, 24, 0, 33), N64Profiles.Clip(null, Header("NB7E", "Banjo-Tooie (U)")));
-        Assert.Equal(new PictureClip(0, 0, 0, 33), N64Profiles.Clip(null, Header("NB7P", "Banjo-Tooie (E)")));
+        Assert.Equal(new PictureClip(0, 24, 0, 33), PictureClip.ForCode("NB7E"));
+        Assert.Equal(new PictureClip(0, 0, 0, 33), PictureClip.ForCode("NB7P"));
     }
 
     [Fact]

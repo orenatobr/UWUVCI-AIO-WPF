@@ -91,6 +91,11 @@ public static class VcIni
     public static string WithRenderKeys(string ini, IReadOnlyList<(string Key, string Value)> keys) =>
         WithKeys(ini, keys.Select(k => ("Render", k.Key, k.Value)).ToList());
 
+    /// <summary>True when the ini already cuts the picture with a Clip key above zero, so the layout must not cut it again.</summary>
+    public static bool SetsClip(string ini) =>
+        System.Text.RegularExpressions.Regex.IsMatch(ini, @"^[ \t]*Clip(Top|Bottom|Left|Right)[ \t]*=[ \t]*[1-9]",
+            System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     /// <summary>
     /// Sets keys in any section, for experiments with engine options that have no dedicated switch. A key that already exists in
     /// its section gets the new value (a duplicate would be ignored or win unpredictably), a missing key goes right after the

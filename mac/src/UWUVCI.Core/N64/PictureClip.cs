@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Reflection;
 using UWUVCI.Core.Injection;
 
 namespace UWUVCI.Core.N64;
@@ -13,39 +15,39 @@ namespace UWUVCI.Core.N64;
 /// <param name="Right">Columns cut on the right.</param>
 public readonly record struct PictureClip(int Top, int Bottom, int Left, int Right)
 {
-    /// <summary>
-    /// Cut for a game nobody has measured: the usual N64 overscan margin, which a TV of the time hid. Measured borders run
-    /// from 11 to 31 pixels, and games that fill the frame lose about 3% of each edge.
-    /// </summary>
-    public static readonly PictureClip Overscan = new(16, 16, 16, 16);
+    // n64-picture-clips.txt is also embedded by the Windows app, so both cut the same border.
+    private static readonly Lazy<(Dictionary<string, PictureClip> Clips, HashSet<string> ReadBack)> Table = new(Load);
 
-    // By game code. Measured values are the smallest border seen over several scenes in Cemu 2.6 (COMPATIBILITY.md); the
-    // others come from the inis published by UWUVCI (UWUVCI-IMAGES) and by Nintendo in the official releases.
-    private static readonly Dictionary<string, PictureClip> Known = new(StringComparer.Ordinal)
-    {
-        ["CFZE"] = new(15, 17, 23, 23),                                   // F-Zero X, measured
-        ["CLBE"] = new(6, 6, 8, 8), ["NLBP"] = new(6, 6, 8, 8),           // Mario Party 2
-        ["NMWE"] = new(6, 6, 8, 8), ["NMWJ"] = new(6, 6, 8, 8), ["NMWP"] = new(6, 6, 8, 8),
-        ["NBIE"] = new(0, 47, 0, 55), ["NBZE"] = new(0, 47, 0, 55),       // NFL Blitz
-        ["NFBE"] = new(0, 47, 0, 55), ["NSZE"] = new(0, 47, 0, 55),
-        ["NBKE"] = new(0, 47, 0, 55), ["NBKP"] = new(0, 0, 0, 55),        // Banjo-Kazooie
-        ["NBME"] = new(11, 13, 15, 17),                                   // Bomberman 64, measured
-        ["NDOP"] = new(14, 14, 11, 14),                                   // Donkey Kong 64 (EU), measured
-        ["NKTE"] = new(0, 0, 0, 2), ["NKTJ"] = new(0, 0, 0, 2),           // Mario Kart 64
-        ["NM8E"] = new(2, 0, 2, 2), ["NM8J"] = new(2, 0, 2, 2),           // Mario Tennis
-        ["NOBE"] = new(0, 3, 0, 5), ["NOBJ"] = new(0, 3, 4, 5),           // Ogre Battle 64
-        ["NSUE"] = new(28, 28, 36, 36),
-        ["NTEA"] = new(9, 0, 12, 4),                                      // 1080 Snowboarding
-        ["NYSE"] = new(4, 4, 4, 4), ["NYSJ"] = new(4, 4, 4, 4),           // Yoshi's Story
-        ["NYWE"] = default,                                               // Harvest Moon 64 fills the frame
-        // Majora's Mask: only the side cut. Its bars in cutscenes are the game's own letterbox.
-        ["NZSE"] = new(0, 0, 5, 0), ["NZSJ"] = new(0, 0, 5, 0), ["NZSP"] = new(0, 0, 5, 0),
-    };
-
-    /// <summary>The cut for a game code, or <see cref="Overscan"/> for one that is not in the table.</summary>
+    /// <summary>The cut for a game code; a code that is not in the table gets the usual overscan margin (the "*" line).</summary>
     /// <param name="gameCode">Four letter code of the ROM header, such as NBKP.</param>
-    public static PictureClip ForCode(string gameCode) => Known.GetValueOrDefault(gameCode, Overscan);
+    public static PictureClip ForCode(string gameCode) =>
+        Table.Value.Clips.TryGetValue(gameCode, out var clip) ? clip : Table.Value.Clips["*"];
+
+    /// <summary>
+    /// True for a game that reads the drawn picture back (the "640" line): the console gets that wrong at any canvas other than
+    /// 640 x 480, so it keeps the engine's own size.
+    /// </summary>
+    /// <param name="gameCode">Four letter code of the ROM header; the region letter does not matter.</param>
+    public static bool ReadsPictureBack(string gameCode) => gameCode.Length >= 3 && Table.Value.ReadBack.Contains(gameCode[..3]);
 
     /// <summary>The cut as shares of the picture for the frame layout, or null when nothing is cut.</summary>
     public FrameCrop? ToCrop() => this == default ? null : new FrameCrop(Right / 640f, Bottom / 480f, Left / 640f, Top / 480f);
+
+    private static (Dictionary<string, PictureClip>, HashSet<string>) Load()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("n64-picture-clips.txt")
+            ?? throw new InvalidOperationException("Embedded n64-picture-clips.txt is missing.");
+        using var reader = new StreamReader(stream);
+        var table = new Dictionary<string, PictureClip>(StringComparer.Ordinal);
+        var readBack = new HashSet<string>(StringComparer.Ordinal);
+        while (reader.ReadLine() is { } line)
+        {
+            var f = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (f.Length == 0 || f[0].StartsWith('#')) continue;
+            if (f[0] == "640") { readBack.UnionWith(f[1..]); continue; }
+            int Side(int i) => int.Parse(f[i], CultureInfo.InvariantCulture);
+            table.Add(f[0], new PictureClip(Side(1), Side(2), Side(3), Side(4)));
+        }
+        return (table, readBack);
+    }
 }

@@ -74,22 +74,6 @@ public static class N64Profiles
         return o;
     }
 
-    /// <summary>
-    /// The black border to cut so the picture fills the 4:3 frame, in 640 x 480 pixels (see <see cref="PictureClip"/>).
-    /// </summary>
-    public static PictureClip Clip(N64Game? game, RomHeader header)
-    {
-        var name = game?.Name ?? header.Title;
-        if (!IsBanjoTooie(name))
-            return PictureClip.ForCode(header.GameCode);
-        // Both pictures are drawn 5% short on the right; the US one also at the bottom (24 of 480 was the smallest cut that
-        // closed it). The community uses 55 on the right for Banjo-Kazooie, which cuts real picture on Banjo-Tooie.
-        return RegionLabel(name, header) == "EU" ? new PictureClip(0, 0, 0, 33) : new PictureClip(0, 24, 0, 33);
-    }
-
-    /// <summary>The part of the frame texture to drop in the layout (<see cref="Clip"/>), or null when the game needs none.</summary>
-    public static FrameCrop? FrameCrop(N64Game? game, RomHeader header) => Clip(game, header).ToCrop();
-
     /// <summary>The engine's own internal size, 640 x 480.</summary>
     public static readonly (int Width, int Height) StandardCanvas = (640, 480);
 
@@ -103,13 +87,13 @@ public static class N64Profiles
     public static readonly (int Width, int Height) MaxCanvas = (896, 672);
 
     /// <summary>
-    /// The internal size to write to the ini, or null for the engine's 640 x 480, which is the default for every game. A larger canvas is a
-    /// choice: the engine reads the frame back assuming 640 x 480 (the shadow silhouettes and the pause screen background come from it), so at
-    /// 864 x 648 the shadows are missing and the pause background is stretched (reported on a Wii U with 1.5.13).
+    /// The internal size to write to the ini, or null for the engine's 640 x 480. By default a game renders at 864 x 648, the
+    /// largest size that has run on a Wii U, unless it reads the drawn picture back (<see cref="PictureClip.ReadsPictureBack"/>):
+    /// there the console is only right at 640 x 480 (Banjo-Tooie lost its shadows and stretched its pause background).
     /// </summary>
     public static (int Width, int Height)? Canvas(N64Game? game, RomHeader header, (int Width, int Height)? requested)
     {
-        var size = requested ?? StandardCanvas;
+        var size = requested ?? (PictureClip.ReadsPictureBack(header.GameCode) ? StandardCanvas : SharpCanvas);
         return size == StandardCanvas ? null : size;
     }
 

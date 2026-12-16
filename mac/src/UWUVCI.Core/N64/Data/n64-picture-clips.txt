@@ -1,0 +1,58 @@
+# Black border of the N64 Virtual Console picture, in pixels of the 640 x 480 canvas: CODE TOP BOTTOM LEFT RIGHT.
+# Embedded by the macOS app (UWUVCI.Core) and by the Windows app. "*" is the cut for a game that is not listed: the
+# usual N64 overscan margin, which a TV of the time hid.
+# "measured" = smallest border seen over several scenes in Cemu 2.6 (mac/docs/COMPATIBILITY.md); the others come from
+# the inis published by UWUVCI (UWUVCI-IMAGES) and by Nintendo in the official releases.
+*    16 16 16 16
+# F-Zero X (measured)
+CFZE 15 17 23 23
+# Mario Party 2
+CLBE  6  6  8  8
+NLBP  6  6  8  8
+NMWE  6  6  8  8
+NMWJ  6  6  8  8
+NMWP  6  6  8  8
+# Banjo-Kazooie
+NBKE  0 47  0 55
+NBKP  0  0  0 55
+# Banjo-Tooie: the picture is drawn 5% short on the right, the US one also at the bottom
+NB7E  0 24  0 33
+NB7P  0  0  0 33
+NB7U  0  0  0 33
+# NFL Blitz
+NBIE  0 47  0 55
+NBZE  0 47  0 55
+NFBE  0 47  0 55
+NSZE  0 47  0 55
+# Bomberman 64 (measured)
+NBME 11 13 15 17
+# Donkey Kong 64 EU (measured; the top was not seen outside the dark intro and is taken equal to the bottom)
+NDOP 14 14 11 14
+# Mario Kart 64
+NKTE  0  0  0  2
+NKTJ  0  0  0  2
+# Mario Tennis
+NM8E  2  0  2  2
+NM8J  2  0  2  2
+# Ogre Battle 64
+NOBE  0  3  0  5
+NOBJ  0  3  4  5
+NSUE 28 28 36 36
+# 1080 Snowboarding
+NTEA  9  0 12  4
+# Yoshi's Story
+NYSE  4  4  4  4
+NYSJ  4  4  4  4
+# Harvest Moon 64 fills the frame (measured)
+NYWE  0  0  0  0
+# Majora's Mask: only the side cut. Its bars in cutscenes are the game's own letterbox.
+NZSE  0  0  5  0
+NZSJ  0  0  5  0
+NZSP  0  0  5  0
+
+# Games that read the drawn picture back (pause backgrounds, photos, shadows, in-game screens), by the first three
+# letters of the code. The console's read-back assumes 640 x 480, so they keep that canvas; every other game renders at
+# 864 x 648. NB7 Banjo-Tooie (seen broken on a Wii U), CZL NZL Ocarina of Time, NZS Majora's Mask, NPF Pokemon Snap,
+# NPO NP3 Pokemon Stadium 1 and 2, NMQ Paper Mario, NDO Donkey Kong 64, NFU Conker, NK4 Kirby 64, NKT Mario Kart 64,
+# NM8 Mario Tennis, NPD Perfect Dark, NJF Jet Force Gemini, NYS Yoshi's Story (Nintendo's own ini lowers its canvas).
+640 NB7 CZL NZL NZS NPF NPO NP3 NMQ NDO NFU NK4 NKT NM8 NPD NJF NYS

@@ -53,10 +53,11 @@ public static class N64Injector
         var configDir = Path.Combine(baseDir, "content", "config");
         Directory.CreateDirectory(configDir);
         var iniPath = Path.Combine(configDir, Path.GetFileName(slot) + ".ini");
+        string text;
         if (options.CustomIniPath is { } custom)
         {
             // A hand written ini often has LF endings, which the engine's parser reads only half of (see VcIni).
-            File.WriteAllText(iniPath, VcIni.ToEngineText(File.ReadAllText(custom)));
+            text = VcIni.ToEngineText(File.ReadAllText(custom));
         }
         else
         {
@@ -66,12 +67,14 @@ public static class N64Injector
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));
             if (options.CopyColorBuffer == false) render.Add(("CopyColorBuffer", "0"));
             ini = VcIni.WithRenderKeys(ini, render);
-            File.WriteAllText(iniPath, VcIni.WithKeys(ini, options.IniKeys ?? []));
+            text = VcIni.WithKeys(ini, options.IniKeys ?? []);
         }
+        File.WriteAllText(iniPath, text);
 
         if (engine is not null) File.WriteAllBytes(enginePath!, engine);
 
-        var crop = N64Profiles.FrameCrop(game, header);
+        // An ini that clips the picture itself frames it its own way; cutting the layout too would cut twice.
+        var crop = VcIni.SetsClip(text) ? null : PictureClip.ForCode(header.GameCode).ToCrop();
         var layout = Path.Combine(baseDir, "content", "FrameLayout.arc");
         if (options.WideScreen || options.DarkFilter || (crop is not null && File.Exists(layout)))
         {

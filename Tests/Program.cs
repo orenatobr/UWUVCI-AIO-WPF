@@ -40,7 +40,7 @@ namespace UWUVCI.RegressionTests
                         Run($"N64 widescreen={wide}, remove dark filter={dark}", () => TestN64(wide, dark));
                 Run("N64 malformed layouts fail without partial patches", TestMalformedLayouts);
                 Run("N64 injects cut the black border and render at 864 x 648", () => TestN64Picture("NXXE", null, 16, 16, true));
-                Run("N64 games that read the screen back keep 640 x 480", () => TestN64Picture("NZSP", null, 0, 0, false));
+                Run("N64 games that read the screen back keep 640 x 480", () => TestN64Picture("CZLE", null, 16, 16, false));
                 Run("N64 ini with its own clip is not cut twice", () => TestN64Picture("NXXE", "[Render]\r\nClipRight = 55\r\n", 0, 0, false));
                 Run("Quiz selects every topic and shuffles questions and answers", TestQuizRandomization);
                 Run("Incomplete quiz cannot pass", TestIncompleteQuiz);

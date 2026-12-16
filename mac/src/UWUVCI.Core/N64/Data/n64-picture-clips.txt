@@ -43,8 +43,11 @@ NTEA  9  0 12  4
 # Yoshi's Story
 NYSE  4  4  4  4
 NYSJ  4  4  4  4
-# Harvest Moon 64 fills the frame (measured)
+# Harvest Moon 64, Pokemon Snap, Donkey Kong 64 US and Excitebike 64 fill the frame (measured)
 NYWE  0  0  0  0
+NPFE  0  0  0  0
+NDOE  0  0  0  0
+NMXE  0  0  0  0
 # Majora's Mask: only the side cut. Its bars in cutscenes are the game's own letterbox.
 NZSE  0  0  5  0
 NZSJ  0  0  5  0

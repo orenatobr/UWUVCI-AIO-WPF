@@ -16,6 +16,9 @@ public class PictureClipTests
     [InlineData("CFZE", 15, 17, 23, 23)]
     [InlineData("NKTE", 0, 0, 0, 2)]      // Nintendo's own ini
     [InlineData("NYWE", 0, 0, 0, 0)]      // fills the frame: nothing to cut
+    [InlineData("NPFE", 0, 0, 0, 0)]
+    [InlineData("NDOE", 0, 0, 0, 0)]
+    [InlineData("NMXE", 0, 0, 0, 0)]
     public void Clip_AKnownGameCutsOnlyItsOwnBorder(string code, int top, int bottom, int left, int right) =>
         Assert.Equal(new PictureClip(top, bottom, left, right), PictureClip.ForCode(code));
 

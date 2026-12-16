@@ -1,6 +1,6 @@
 namespace UWUVCI.Core.Injection;
 
-/// <summary>Consoles the injector knows about.</summary>
+/// <summary>Consoles the injector knows about. Wii and GameCube are left to TeconMoon's injector on purpose.</summary>
 public enum GameConsole
 {
     /// <summary>Nintendo Entertainment System.</summary>
@@ -17,10 +17,6 @@ public enum GameConsole
     Tg16,
     /// <summary>MSX.</summary>
     Msx,
-    /// <summary>Wii.</summary>
-    Wii,
-    /// <summary>GameCube.</summary>
-    GameCube,
 }
 
 /// <summary>User choices for an N64 inject.</summary>

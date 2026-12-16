@@ -21,6 +21,14 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public void Consoles_NeverOfferWiiOrGameCube()
+    {
+        // Wii and GameCube injects are done with TeconMoon's injector, never here.
+        Assert.DoesNotContain(Enum.GetNames<GameConsole>(), n => n is "Wii" or "GameCube");
+        Assert.DoesNotContain(ConsoleItem.All(), c => c.Name is "Wii" or "GameCube");
+    }
+
+    [Fact]
     public void SelectConsole_IgnoresUnavailable()
     {
         using var f = new Fixture();

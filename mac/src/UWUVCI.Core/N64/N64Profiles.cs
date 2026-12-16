@@ -11,12 +11,6 @@ public static class N64Profiles
 {
     private const string BanjoInput = "[Input]\nStickModify = 2\n";
 
-    // The PAL picture of the VC engine is drawn 5% short of the frame (a black bar on the right). The community uses
-    // ClipRight = 55 for Banjo-Kazooie, but measured on Banjo-Tooie (EU) in Cemu that cuts about 3.7% of the real picture
-    // and stretches the rest; the bar is 5.0% of the width, and ClipRight = 33 removes exactly the bar (the picture then
-    // covers 100.1% of the frame and the whole scene is still there).
-    private const string BanjoEuRender = "\n[Render]\nClipRight = 33\n";
-
     // The US picture has the same 5% bar on the right and another one at the bottom. The engine honors only the first key
     // of [Render] (measured in Cemu with the US ROM: ClipRight first drops ClipBottom, and the reverse), so the two bars
     // are cropped in the frame layout instead (FrameCrop). ClipBottom 24 of 480 was the smallest that closed the bar.
@@ -73,7 +67,7 @@ public static class N64Profiles
             return o with
             {
                 EepromInitValue = 255, UseTimer = effective == FramePacing.Timer, RetraceByVsync = effective == FramePacing.Vsync, TrueBoot = true,
-                ExtraSections = o.Region == "EU" ? BanjoInput + BanjoEuRender : BanjoInput,
+                ExtraSections = BanjoInput,
             };
         }
         if (name.StartsWith("Conker's Bad Fur Day", StringComparison.OrdinalIgnoreCase))
@@ -83,6 +77,20 @@ public static class N64Profiles
         if (name.StartsWith("GoldenEye 007", StringComparison.OrdinalIgnoreCase))
             return o with { UseTimer = true, ExtraSections = name.Contains("(J)") ? GoldenEyeJp : null };
         return o;
+    }
+
+    /// <summary>
+    /// The black border to cut so the picture fills the 4:3 frame, in 640 x 480 pixels (see <see cref="PictureClip"/>).
+    /// Banjo-Tooie keeps its own treatment: the US picture is cropped in the frame layout (<see cref="FrameCrop"/>).
+    /// </summary>
+    public static PictureClip Clip(N64Game? game, RomHeader header)
+    {
+        var name = game?.Name ?? header.Title;
+        if (!IsBanjoTooie(name))
+            return PictureClip.ForCode(header.GameCode);
+        // The EU picture is drawn 5% short on the right. The community uses ClipRight = 55 for Banjo-Kazooie, but on
+        // Banjo-Tooie (EU) that cuts about 3.7% of the real picture; 33 removes exactly the bar.
+        return RegionLabel(name, header) == "EU" ? new PictureClip(0, 0, 0, 33) : default;
     }
 
     /// <summary>The part of the frame texture to drop in the layout, or null when the game needs none.</summary>

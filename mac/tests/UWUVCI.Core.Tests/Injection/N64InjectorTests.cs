@@ -68,6 +68,22 @@ public class N64InjectorTests
         Assert.Contains("CanvasHeight = 648", ini);
     }
 
+    [Theory]
+    [InlineData("NXXE", null, "ClipTop = 16", "ClipBottom = 16", "ClipLeft = 16", "ClipRight = 16")]
+    [InlineData("NXXE", 864, "ClipTop = 22", "ClipBottom = 22", "ClipLeft = 22", "ClipRight = 22")]
+    [InlineData("NBKP", null, "ClipRight = 55")]
+    public void Inject_CutsTheBlackBorderInCanvasPixels(string code, int? width, params string[] expected)
+    {
+        using var b = new TestBase();
+        var rom = Z64("GAME", 1, 2);
+        System.Text.Encoding.ASCII.GetBytes(code).CopyTo(rom, 0x3B);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, rom), new N64Options { Canvas = width is { } w ? (w, w * 3 / 4) : null });
+        var ini = File.ReadAllText(Directory.GetFiles(Path.Combine(b.Content, "config")).Single());
+        Assert.Contains("[Render]\r\n", ini);
+        foreach (var line in expected) Assert.Contains(line + "\r\n", ini);
+        Assert.Equal(expected.Length, ini.Split("Clip").Length - 1);
+    }
+
     [Fact]
     public void Inject_OtherGames_WriteNoCanvasByDefault()
     {

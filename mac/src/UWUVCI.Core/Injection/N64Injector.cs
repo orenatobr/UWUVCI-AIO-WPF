@@ -62,6 +62,9 @@ public static class N64Injector
         {
             var ini = VcIni.Build(N64Profiles.For(game, header, options.ExpansionPak, options.SaveType, options.Pacing));
             var render = new List<(string, string)>();
+            var clip = N64Profiles.Clip(game, header).ScaledTo(canvas ?? N64Profiles.StandardCanvas);
+            foreach (var (key, pixels) in new[] { ("ClipTop", clip.Top), ("ClipBottom", clip.Bottom), ("ClipLeft", clip.Left), ("ClipRight", clip.Right) })
+                if (pixels > 0) render.Add((key, pixels.ToString()));
             if (canvas is { } c) { render.Add(("CanvasWidth", c.Width.ToString())); render.Add(("CanvasHeight", c.Height.ToString())); }
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));
             if (options.CopyColorBuffer == false) render.Add(("CopyColorBuffer", "0"));

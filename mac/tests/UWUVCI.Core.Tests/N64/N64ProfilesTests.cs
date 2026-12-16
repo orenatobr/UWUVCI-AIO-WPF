@@ -119,9 +119,9 @@ public class N64ProfilesTests
     [Fact]
     public void BanjoTooieEu_ClipsTheRightEdgeSoThePictureFillsTheFrame()
     {
-        var o = N64Profiles.For(null, new RomHeader(1, 2, "Banjo-Tooie (E)", "NB7P"), null);
-        Assert.Contains("[Render]\nClipRight = 33", o.ExtraSections);   // the right 5% of the EU picture is black; 55 also cut real content
-        Assert.Contains("StickModify = 2", o.ExtraSections);   // the existing section is kept
+        var header = new RomHeader(1, 2, "Banjo-Tooie (E)", "NB7P");
+        Assert.Equal(new PictureClip(0, 0, 0, 33), N64Profiles.Clip(null, header));   // the right 5% of the EU picture is black; 55 also cut real content
+        Assert.Contains("StickModify = 2", N64Profiles.For(null, header, null).ExtraSections);
     }
 
     [Fact]

@@ -1,0 +1,29 @@
+name: Windows
+
+# The WPF app only builds with the Visual Studio MSBuild, so it is built and checked on Windows (see Tests/README.md).
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths: ["UWUVCI AIO WPF/**", "Tests/**", "UWUVCI AIO WPF.sln", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["UWUVCI AIO WPF/**", "Tests/**", "UWUVCI AIO WPF.sln", ".github/workflows/windows.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  wpf:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run the regression checks
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msbuild = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
+          & $msbuild '.\UWUVCI AIO WPF.sln' /restore /p:RestorePackagesConfig=true /p:Configuration=Release /v:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $msbuild .\Tests\UWUVCI.RegressionTests.csproj /p:Configuration=Release /v:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\Tests\bin\Release\UWUVCI.RegressionTests.exe .\Tests\artifacts
+          exit $LASTEXITCODE

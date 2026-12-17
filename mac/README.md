@@ -43,7 +43,7 @@ Picking a ROM also fills the **Name and images** step, every field of it:
 - **Images:** icon and TV boot screen from [UWUVCI-IMAGES](https://github.com/UWUVCI-PRIME/UWUVCI-IMAGES) by the game code in the ROM (falling back to another region). What it lacks, and the logo, come from [libretro-thumbnails](https://github.com/libretro-thumbnails/Nintendo_-_Nintendo_64) by name: box art cropped square for the icon, the title screen filling 16:9 for the TV. The GamePad gets the TV image.
 - **Nothing online:** an image with the game name is drawn, so no field is left empty.
 
-Of the 473 retail titles in the ROM database, libretro has box art and a title screen for 471 and a logo for 466. `src/UWUVCI.Mac/Data/libretro-n64.tsv` is a snapshot of its file names. Images are cached in `~/Library/Application Support/UWUVCI/images`. A name you typed or an image you chose is never replaced.
+Of the 473 retail titles in the ROM database, libretro has box art for 471, a picture for the TV (title screen, snapshot or box art) for 471 and a logo for 466. `src/UWUVCI.Mac/Data/libretro-n64.tsv` is a snapshot of its file names. Images are cached in `~/Library/Application Support/UWUVCI/images`. A name you typed or an image you chose is never replaced.
 
 ## Apple Silicon build
 

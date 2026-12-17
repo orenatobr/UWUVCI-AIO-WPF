@@ -16,7 +16,7 @@ namespace UWUVCI.Core.N64;
 public readonly record struct PictureClip(int Top, int Bottom, int Left, int Right)
 {
     // n64-picture-clips.txt is also embedded by the Windows app, so both cut the same border.
-    private static readonly Lazy<(Dictionary<string, PictureClip> Clips, HashSet<string> ReadBack)> Table = new(Load);
+    private static readonly Lazy<(Dictionary<string, PictureClip> Clips, HashSet<string> ReadBack, Dictionary<(uint, uint), (uint, uint)> Cheats)> Table = new(Load);
 
     /// <summary>The cut for a game code; a code that is not in the table gets the usual overscan margin (the "*" line).</summary>
     /// <param name="gameCode">Four letter code of the ROM header, such as NBKP.</param>
@@ -30,24 +30,36 @@ public readonly record struct PictureClip(int Top, int Bottom, int Left, int Rig
     /// <param name="gameCode">Four letter code of the ROM header; the region letter does not matter.</param>
     public static bool ReadsPictureBack(string gameCode) => gameCode.Length >= 3 && Table.Value.ReadBack.Contains(gameCode[..3]);
 
+    /// <summary>
+    /// The instruction that stops a game from drawing its own letterbox (a "cheat" line), or null. It is tied to the exact ROM
+    /// by its header checksums, so nothing is ever written into another game's memory.
+    /// </summary>
+    /// <param name="crc1">First header checksum.</param>
+    /// <param name="crc2">Second header checksum.</param>
+    public static (uint Address, uint Instruction)? LetterboxPatch(uint crc1, uint crc2) =>
+        Table.Value.Cheats.TryGetValue((crc1, crc2), out var patch) ? patch : null;
+
     /// <summary>The cut as shares of the picture for the frame layout, or null when nothing is cut.</summary>
     public FrameCrop? ToCrop() => this == default ? null : new FrameCrop(Right / 640f, Bottom / 480f, Left / 640f, Top / 480f);
 
-    private static (Dictionary<string, PictureClip>, HashSet<string>) Load()
+    private static (Dictionary<string, PictureClip>, HashSet<string>, Dictionary<(uint, uint), (uint, uint)>) Load()
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("n64-picture-clips.txt")
             ?? throw new InvalidOperationException("Embedded n64-picture-clips.txt is missing.");
         using var reader = new StreamReader(stream);
         var table = new Dictionary<string, PictureClip>(StringComparer.Ordinal);
         var readBack = new HashSet<string>(StringComparer.Ordinal);
+        var cheats = new Dictionary<(uint, uint), (uint, uint)>();
         while (reader.ReadLine() is { } line)
         {
             var f = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (f.Length == 0 || f[0].StartsWith('#')) continue;
             if (f[0] == "640") { readBack.UnionWith(f[1..]); continue; }
+            uint Hex(int i) => uint.Parse(f[i], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            if (f[0] == "cheat") { cheats.Add((Hex(1), Hex(2)), (Hex(3), Hex(4))); continue; }
             int Side(int i) => int.Parse(f[i], CultureInfo.InvariantCulture);
             table.Add(f[0], new PictureClip(Side(1), Side(2), Side(3), Side(4)));
         }
-        return (table, readBack);
+        return (table, readBack, cheats);
     }
 }

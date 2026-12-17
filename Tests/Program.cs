@@ -42,6 +42,7 @@ namespace UWUVCI.RegressionTests
                 Run("N64 injects cut the black border and render at 864 x 648", () => TestN64Picture("NXXE", null, 16, 16, true));
                 Run("N64 games that read the screen back keep 640 x 480", () => TestN64Picture("CZLE", null, 16, 16, false));
                 Run("N64 canvas keys already in the ini are replaced", TestN64CanvasReplacesKeys);
+                Run("N64 Majora's Mask (Europe) stops drawing its letterbox", TestN64LetterboxPatch);
                 Run("N64 ini with its own clip is not cut twice", () => TestN64Picture("NXXE", "[Render]\r\nClipRight = 55\r\n", 0, 0, false));
                 Run("Quiz selects every topic and shuffles questions and answers", TestQuizRandomization);
                 Run("Incomplete quiz cannot pass", TestIncompleteQuiz);
@@ -152,6 +153,27 @@ namespace UWUVCI.RegressionTests
             Check(page.GetField("pixp", all) == null, "The pixel perfect checkbox is still on the NES/SNES page.");
             Check(app.GetType("UWUVCI_AIO_WPF.MainViewModel", true).GetField("pixelperfect", all) == null,
                 "The pixel perfect option is still selectable.");
+        }
+
+        private static void TestN64LetterboxPatch()
+        {
+            string root = Path.Combine(artifacts, "mm-" + Guid.NewGuid().ToString("N"));
+            string content = Path.Combine(root, "content");
+            Directory.CreateDirectory(Path.Combine(content, "rom"));
+            Directory.CreateDirectory(Path.Combine(content, "config"));
+            var rom = new byte[0x100];
+            new byte[] { 0x0A, 0x5D, 0x8F, 0x83, 0x98, 0xC5, 0x37, 0x1A }.CopyTo(rom, 0x10);
+            Encoding.ASCII.GetBytes("NZSP").CopyTo(rom, 0x3B);
+            File.WriteAllBytes(Path.Combine(content, "rom", "Game.z64"), rom);
+            string iniPath = Path.Combine(content, "config", "Game.z64.ini");
+            File.WriteAllText(iniPath, "[RomOption]\r\n");
+            File.WriteAllBytes(Path.Combine(content, "FrameLayout.arc"), MakeFrameLayout());
+
+            N64Picture.Apply(root, false, false, false);
+
+            string ini = File.ReadAllText(iniPath);
+            foreach (string line in new[] { "[Cheat]", "Cheat0 = 2", "Cheat0_Addr = 0x80161ED4", "Cheat0_Value = 0xA3200001", "Cheat0_Bytes = 4" })
+                Check(ini.Contains(line + "\r\n"), "Missing in the ini: " + line);
         }
 
         private static void TestN64CanvasReplacesKeys()

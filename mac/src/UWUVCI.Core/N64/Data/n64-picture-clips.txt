@@ -49,7 +49,7 @@ NYWE  0  0  0  0
 NPFE  0  0  0  0
 NDOE  0  0  0  0
 NMXE  0  0  0  0
-# Majora's Mask: only the side cut. Its bars in cutscenes are the game's own letterbox.
+# Majora's Mask: only the side cut. Its cutscene bars are the game's own letterbox, turned off by a "cheat" line below.
 NZSE  0  0  5  0
 NZSJ  0  0  5  0
 NZSP  0  0  5  0
@@ -60,3 +60,9 @@ NZSP  0  0  5  0
 # NPO NP3 Pokemon Stadium 1 and 2, NMQ Paper Mario, NDO Donkey Kong 64, NFU Conker, NK4 Kirby 64, NKT Mario Kart 64,
 # NM8 Mario Tennis, NPD Perfect Dark, NJF Jet Force Gemini, NYS Yoshi's Story (Nintendo's own ini lowers its canvas).
 640 NB7 CZL NZL NZS NPF NPO NP3 NMQ NDO NFU NK4 NKT NM8 NPD NJF NYS
+
+# Letterbox the game draws itself: "cheat CRC1 CRC2 ADDRESS INSTRUCTION". The engine rewrites that instruction every frame
+# (Cheat type 2), only for the ROM with exactly these header checksums.
+# Majora's Mask (Europe) 1.1: ShrinkWindow_Update stores the letterbox height; "sb zero,1(t9)" keeps it at 0, so the game
+# renders the whole screen in cutscenes and while targeting (checked in mupen64plus and on the VC engine in Cemu).
+cheat 0A5D8F83 98C5371A 80161ED4 A3200001

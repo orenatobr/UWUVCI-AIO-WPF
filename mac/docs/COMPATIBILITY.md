@@ -455,7 +455,7 @@ value seen over several captures.
 | Donkey Kong 64 EU | ?, 14, 11, 14 (the top was only seen in the dark intro) | 0 on the three measured sides |
 | Mario Kart 64 US | 0 (Nintendo's ini has `ClipRight = 2`, which an inject used to drop) | 0, 0, 0, 0 |
 | F-Zero X US (official release, layout cut added) | 15 to 31, 17 to 31, 23, 23 | 0, 0, 0, 0 in races and title screens with a cut of 31, 31, 23, 23; split screen loses 16 lines of scenery, not of the HUD |
-| Majora's Mask EU (F-Zero X US) | 63, 63, 0, 0 | 63, 63, 0, 0: kept on purpose |
+| Majora's Mask EU (F-Zero X US) | 63, 63, 0, 0 | 0, 0, 0, 0: the game no longer draws its letterbox (see below) |
 | Donkey Kong 64 US, Harvest Moon 64, Pokemon Snap, Excitebike 64 | 0, 0, 0, 0 | listed as full frame, not cut |
 
 * **The cut is made in `FrameLayout.arc`**, by shrinking the texture rectangle of the `frame` pane, so what is left is stretched over the
@@ -465,9 +465,13 @@ value seen over several captures.
 * **The values per game** are in `src/UWUVCI.Core/N64/Data/n64-picture-clips.txt`, shared with the Windows app: measured here, or
   published by UWUVCI (UWUVCI-IMAGES `game.ini`) and by Nintendo's inis in the official releases. A game that is not listed loses 16
   pixels on each side, the usual overscan margin. A listed game keeps its bars only where the game itself draws them.
-* **Majora's Mask** draws the 64 line bars in cutscenes and on the title screen (the copyright line is drawn over the lower one). That is
-  the game's letterbox, so it stays. Gameplay could not be reached in Cemu (the forced START of `tools/graphicpack-forceinput` did not
-  leave the attract sequence), so the claim that normal play has no bars is not verified here.
+* **Majora's Mask** draws its own 64 line bars (32 of 240) in cutscenes, on the title screen and while targeting: two
+  `gDPFillRectangle` commands from its ShrinkWindow code, which also shrinks the 3D viewport. Cutting the layout would cut the HUD in
+  normal play, so the game is told not to draw them: `ShrinkWindow_Update` stores the height with `sb t8,1(t9)` at `0x80161ED4`, and a
+  `[Cheat]` rewrites it to `sb zero,1(t9)`. The whole screen is then rendered, so nothing is lost. Cheat **type 2** is needed: the
+  engine compares and rewrites it every frame, while type 1 is written once, before the game has loaded its code (no effect). Found by
+  comparing RDRAM in mupen64plus, checked there and on the VC engine in Cemu. It applies only to the Europe 1.1 ROM (by header
+  checksums); other versions keep their letterbox until their address is found with their ROM.
 * **864 x 648 is the default.** All nine bases boot with it in Cemu without an allocation failure, and it is the largest size that has
   run on a Wii U (896 x 672 leaves 61 KB of MEM1). Games known to read the drawn picture back keep 640 x 480 (the "640" line of the
   data file), because the console gets the read-back wrong at any other size. That list comes from what these games are known to do, not

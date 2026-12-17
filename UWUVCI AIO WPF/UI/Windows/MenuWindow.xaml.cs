@@ -200,7 +200,6 @@ namespace UWUVCI_AIO_WPF
             mvm.cd = false;
             mvm.regionfriijp = false;
             mvm.regionfriius = false;
-            mvm.pixelperfect = false;
             mvm.injected2 = false;
             mvm.Brightness = 80;
             mvm.PixelArtUpscaler = 0;

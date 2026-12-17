@@ -24,9 +24,7 @@ namespace UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Configurations
             Injection.ToolTip = "Changing the extension of a ROM may result in a faulty inject.\nWe will not give any support in such cases";
             sound.ToolTip += "\nWill be cut to 6 seconds of Length";
 
-            if (mvm.GameConfiguration.Console == GameConsoles.NES || mvm.GameConfiguration.Console == GameConsoles.SNES)
-                snesnes.Visibility = Visibility.Visible;
-            else if (mvm.GameConfiguration.Console == GameConsoles.NDS)
+            if (mvm.GameConfiguration.Console == GameConsoles.NDS)
             {
                 nds.Visibility = Visibility.Visible;
                 ndsLayout.Visibility = Visibility.Visible;
@@ -69,9 +67,7 @@ namespace UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Configurations
             Injection.ToolTip = "Changing the extension of a ROM may result in a faulty inject.\nWe will not give any support in such cases";
             sound.ToolTip += "\nWill be cut to 6 seconds of Length";
 
-            if (mvm.GameConfiguration.Console == GameConsoles.NES || mvm.GameConfiguration.Console == GameConsoles.SNES)
-                snesnes.Visibility = Visibility.Visible;
-            else if (mvm.GameConfiguration.Console == GameConsoles.NDS)
+            if (mvm.GameConfiguration.Console == GameConsoles.NDS)
                 nds.Visibility = Visibility.Visible;
         }
         public void imgpath(string icon, string tv)
@@ -267,9 +263,6 @@ namespace UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Configurations
             rp.Text = "";
             mvm.RomPath = "";
             mvm.RomSet = false;
-            if(mvm.GameConfiguration.Console == GameConsoles.NES || mvm.GameConfiguration.Console == GameConsoles.SNES)
-                pixp.IsChecked = mvm.pixelperfect;
-
             tv.Text = mvm.GameConfiguration.TGATv.ImgPath;
 
             if (tv.Text.Length > 0)
@@ -440,11 +433,6 @@ namespace UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Configurations
                 }
                 cm.Show();
             }
-        }
-
-        private void CheckBox_Click(object sender, RoutedEventArgs e)
-        {
-            mvm.pixelperfect = (bool)pixp.IsChecked;
         }
 
         private void gn_TextChanged(object sender, TextChangedEventArgs e)

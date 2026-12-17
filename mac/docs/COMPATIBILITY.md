@@ -473,6 +473,23 @@ value seen over several captures.
   data file), because the console gets the read-back wrong at any other size. That list comes from what these games are known to do, not
   from a console test of each one. Cemu drops the read-back copy, so a broken effect cannot be seen here: choose Original in the app
   (`--canvas 640x480`) if a pause screen looks wrong or a game runs slowly.
-* **Not covered.** The native not64 engine is unchanged (a capture of it came out black, so it was not measured). An F-Zero X ROM
+* **Not covered.** The native not64 engine is unchanged; one capture (Conker, Europe) fills the whole height, with 3 to 4 of 640 columns black at the sides. An F-Zero X ROM
   injected with the generic profile stops Cemu with a bus error at both sizes and also with the untouched layout, so it is not caused by
   this change; the official release with its own ini runs. Nothing here was tested on a Wii U.
+
+## The other Virtual Console systems, injected only by the Windows app (2026-12-17)
+
+**None of these was run or measured**: there is no base title, ROM or title key for them here, and no Windows machine. What follows is
+what outside sources say about the picture the official emulator already draws.
+
+| System | Default picture on a 16:9 TV | Source | Change made |
+| --- | --- | --- | --- |
+| NES, SNES | 4:3 at full height, black only at the sides | [ChangeAspectRatio](https://github.com/andot/ChangeAspectRatio) README and source | The Pixel Perfect option, which narrowed it to 16:15 or 8:7, was removed |
+| Game Boy Advance | 3:2 at full height (1620 x 1080), black only at the sides | [ConsoleMods, GBA video output](https://consolemods.org/wiki/GBA:Video_Output_Notes) | None. It is not 4:3, and on a 4:3 output it would have bars above and below |
+| Game Boy, Game Boy Color | Run by goomba inside the GBA picture: 160 x 144 in 240 x 160, so 8 lines of border above and below are expected | the two resolutions | None |
+| TurboGrafx-16 | 4:3 by default, other sizes in the Virtual Console menu | [Siliconera](https://www.siliconera.com/wii-us-turbografx-16-virtual-console-games-offer-screen-settings/) | None |
+| Nintendo DS | Two 4:3 screens placed in layouts with a background | the DS screen size | None |
+| MSX | Unknown | | None |
+
+To close this, one base title of each system (with its title key), a ROM for it and a Windows PC or a Wii U are needed. Capture the
+picture and count the black bands with `tools/black-bars.py`.

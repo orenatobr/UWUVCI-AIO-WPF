@@ -14,9 +14,6 @@
     </Page.Resources>
 
     <Grid DataContext="{StaticResource mvm}" Focusable="False">
-        <StackPanel Margin="10,20,244,436" Orientation="Horizontal" Name="snesnes" Visibility="Hidden">
-            <CheckBox Content="Enable Pixel Perfect Mode" ToolTip="May not work with every Base" Margin="0,0,0,26"  IsTabStop="False" Click="CheckBox_Click" Name="pixp"/>
-        </StackPanel>
         <StackPanel Margin="10,20,81,444" Orientation="Horizontal" Name="nds" Visibility="Hidden">
             <!-- Brightness -->
             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">

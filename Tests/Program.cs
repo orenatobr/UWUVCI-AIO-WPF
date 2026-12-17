@@ -52,6 +52,7 @@ namespace UWUVCI.RegressionTests
                 Run("QuizScreen replaces legacy flags and completion round-trips", TestQuizSettings);
                 Run("Bundled FAQ includes retirement guidance and stable references without video links", TestBundledFaq);
                 Run("Wii and GameCube injection is gone and points to TeconMoon", TestNoWiiOrGameCube);
+                Run("NES and SNES injects cannot leave the 4:3 picture", TestNoPixelPerfect);
                 Run("NDS brightness leaves RenderScale at 1", () => TestNdsJson(95, 0));
                 Run("NDS pixel-art scaling leaves RenderScale at 1", () => TestNdsJson(80, 2));
                 Run("NDS combined display changes leave RenderScale at 1", () => TestNdsJson(90, 3));
@@ -140,6 +141,17 @@ namespace UWUVCI.RegressionTests
                 Check(Math.Abs(Uv(1) - top / 480f) < 0.0001f && Math.Abs(Uv(2) - (1f - right / 640f)) < 0.0001f, "The border was not cut.");
             string ini = File.ReadAllText(iniPath);
             Check(ini.Contains("CanvasWidth = 864\r\n") == sharper, "Wrong render size.");
+        }
+
+        private static void TestNoPixelPerfect()
+        {
+            // The pixel perfect patch narrows the picture to 16:15 (NES) or 8:7 (SNES); every inject must stay 4:3.
+            Assembly app = typeof(Injection).Assembly;
+            const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+            Type page = app.GetType("UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Configurations.OtherConfigs", true);
+            Check(page.GetField("pixp", all) == null, "The pixel perfect checkbox is still on the NES/SNES page.");
+            Check(app.GetType("UWUVCI_AIO_WPF.MainViewModel", true).GetField("pixelperfect", all) == null,
+                "The pixel perfect option is still selectable.");
         }
 
         private static void TestN64CanvasReplacesKeys()

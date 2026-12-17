@@ -129,7 +129,7 @@ public sealed partial class MainViewModel : ObservableObject
             : Inject.HasRom ? "This game is not supported yet. Choose another ROM." : "Choose an N64 ROM to continue.",
         WizardStep.Base => Inject.IsBaseSatisfied ? "" : "Choose a base to continue.",
         WizardStep.Details => Inject.IsDetailsValid ? "" : "Enter a game name (and fix any image error) to continue.",
-        WizardStep.Options => Inject.IsOptionsValid ? "" : "Fix the custom ini to continue.",
+        WizardStep.Options => "",
         _ => !Inject.HasCommonKey ? "Add your Wii U common key in Settings to inject."
             : !Inject.IsOutputValid ? "Choose a valid output folder." : "",
     };
@@ -145,18 +145,15 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanGoNext))]
     private void Next()
     {
-        if (CanGoNext) Step = Skip(Step + 1, 1);
+        if (CanGoNext) Step++;
     }
 
     /// <summary>Moves to the previous page.</summary>
     [RelayCommand(CanExecute = nameof(CanGoBack))]
     private void Back()
     {
-        if (CanGoBack) Step = Skip(Step - 1, -1);
+        if (CanGoBack) Step--;
     }
-
-    /// <summary>Steps over the Base page when the native engine does not need it.</summary>
-    private WizardStep Skip(WizardStep s, int dir) => s == WizardStep.Base && Inject.IsNative ? s + dir : s;
 
     private bool CanGoBack => !IsFirstStep;
 
@@ -198,18 +195,6 @@ public sealed partial class MainViewModel : ObservableObject
         if (Inject.ResultPath is { } p) RevealAction(p);
     }
 
-    /// <summary>Reveals the SD card files folder of a native inject in Finder.</summary>
-    [RelayCommand]
-    private void ShowSdInFinder()
-    {
-        if (Inject.ResultSdPath is { } p) RevealAction(p);
-    }
-
-    /// <summary>What to do with the SD folder of a native inject.</summary>
-    public string SdInstruction =>
-        "Copy the contents of the SD folder to the root of your SD card (it holds not64/roms and not64/autoboot.txt). "
-        + "autoboot.txt starts this game on launch, so keep one game per SD card.";
-
     /// <summary>Starts a new job on the ROM page.</summary>
     [RelayCommand]
     private void InjectAnother()
@@ -232,7 +217,7 @@ public sealed partial class MainViewModel : ObservableObject
         WizardStep.Rom => Inject.IsRomValid,
         WizardStep.Base => Inject.IsBaseSatisfied,
         WizardStep.Details => Inject.IsDetailsValid,
-        WizardStep.Options => Inject.IsOptionsValid,
+        WizardStep.Options => true,
         WizardStep.Output => Inject.CanInject,
         _ => false,
     };
@@ -243,7 +228,6 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var item in Steps)
         {
             item.IsCurrent = item.Step == Step;
-            item.Note = item.Step == WizardStep.Base && Inject.IsNative ? "Not needed" : "";
             bool complete = IsComplete(item.Step);
             item.IsComplete = earlierDone && complete;
             item.IsEnabled = earlierDone;

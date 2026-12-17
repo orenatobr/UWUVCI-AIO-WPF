@@ -21,7 +21,7 @@ Only Nintendo 64 works today. NES, Super Nintendo, Game Boy Advance, Nintendo DS
 
 The flow is a single window with a step list: console, ROM, base, name and images, N64 options, output. You can drop a ROM or choose one, and a card shows what was detected (game, region, save type, controller accessory, Expansion Pak) with a read only preview of the ini that will be written. The base is chosen from a dropdown of the 11 N64 Virtual Console bases, as in the original UWUVCI. Choosing one downloads it automatically: the first time you type that base's title key (the app checks it against a stored hash and ships no keys), it is saved in `settings.json` and later picks download with no prompt. A base already downloaded under the app folder is reused at once. Downloads need the common key from Settings. A decrypted folder (`code`, `content`, `meta`) is still available below the dropdown as a secondary option. The Wii U common key is set once in Settings.
 
-The Options step also picks the engine. Nintendo Virtual Console (default) injects into a base title you supply. Native runs the not64 emulator: no base or title key is needed, the Base step is skipped, widescreen, dark filter, Expansion Pak and custom ini are hidden, and the finished screen shows two folders, the packed title and an SD folder to copy to the root of the SD card. The native path downloads the emulator template from the not64-wiiu GitHub release when you press Inject.
+The app always injects into the official Virtual Console emulator of a base title you supply. The Options step has widescreen, the dark filter, the resolution and the Expansion Pak; the ini (save hardware, controller accessory, per game fixes) comes from the game's profile.
 
 Settings are stored in `~/Library/Application Support/UWUVCI/settings.json` with file mode 600. The log is `~/Library/Logs/UWUVCI/uwuvci.log`. Keys are never written to the log.
 
@@ -30,7 +30,7 @@ Settings are stored in `~/Library/Application Support/UWUVCI/settings.json` with
 When you pick a ROM the app looks the game up in the [UWUVCI compatibility list](https://github.com/UWUVCI-PRIME/UWUVCI-Compatibility) (the Windows app does the same for every console):
 
 - **Works, or works with issues:** the documented base is selected for you. A base already on disk or with a saved title key is preferred among equally good ones. When the app cannot download the best documented base, it says which one it is.
-- **Every report says it does not work:** the game is refused ("not supported yet"). Reports for the ROM's region win; with none, the other regions decide. This also applies to the native engine, so Conker's Bad Fur Day and Jet Force Gemini can no longer be packed from the app (the `uwuvci-cli` commands are not gated).
+- **Every report says it does not work:** the game is refused ("not supported yet"). Reports for the ROM's region win; with none, the other regions decide. So Conker's Bad Fur Day and Jet Force Gemini cannot be packed from the app (the `uwuvci-cli` commands are not gated).
 - **Not in the list:** allowed, marked as untested.
 
 The app ships a snapshot of the list and reads the current one from GitHub at start, keeping the snapshot when offline. Windows matches games by file name, so keep the ROM's usual name.
@@ -83,24 +83,10 @@ Set `UWUVCI_SCREENSHOT_DIR` before `dotnet test` to keep the PNGs rendered by th
 - Headless Skia tests render each page in light and dark and fail if the XAML does not load. Screenshots are in `docs/screenshots`.
 - The app was launched with `dotnet run` on macOS and its window rendered.
 
-## End to end check
-
-`tests/UWUVCI.Mac.Tests/EndToEndTests.cs` drives the real view model and service with no fakes: it downloads the
-native template, injects a ROM you own, packs the title and checks the output (title files, SD folder, no ROM
-inside the title). It does nothing unless `UWUVCI_E2E_ROM` points at a ROM:
-
-```
-UWUVCI_E2E_ROM=/path/to/game.z64 dotnet test tests/UWUVCI.Mac.Tests --filter EndToEndTests
-```
-
-It passed with a Conker ROM. The packed title is encrypted, so it was not booted; the same title layout built
-unpacked by `uwuvci-cli native-layout` was booted in Cemu (see `docs/COMPATIBILITY.md`).
-
 ## What is not verified
 
-- A full Nintendo Virtual Console inject against a real base was not run, because it needs a base title and its key. The native engine was run end to end through the real view model and inject service with a real ROM (see below), but not by clicking through the window.
+- A full Nintendo Virtual Console inject from the window against a real base was not run by automation, because it needs a base title and its key.
 - Downloading a base from the Nintendo CDN was not run.
-- The native engine from the UI (template download, pack, SD folder) was not run end to end. The view model and service wiring are covered with a fake service, and the Core native path is covered by its own tests. `InjectService.InjectNativeAsync` has no automated test.
 - Drag and drop and the native file panels were not exercised by hand or by automation.
 - VoiceOver was not tried. Controls have automation names and keyboard focus styles, but that is not a substitute for testing.
 - Cancel takes effect at the next step boundary of the injector, not instantly.

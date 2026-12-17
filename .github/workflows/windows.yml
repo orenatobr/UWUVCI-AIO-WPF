@@ -4,9 +4,9 @@ name: Windows
 on:
   push:
     branches: [main, "feat/**"]
-    paths: ["UWUVCI AIO WPF/**", "Tests/**", "UWUVCI AIO WPF.sln", ".github/workflows/windows.yml", "mac/src/UWUVCI.Core/N64/Data/n64-picture-clips.txt"]
+    paths: ["UWUVCI AIO WPF/**", "Tests/**", "UWUVCI AIO WPF.sln", ".github/workflows/windows.yml", "mac/src/UWUVCI.Core/N64/Data/n64-picture-clips.txt", "mac/src/UWUVCI.Core/Compat/**"]
   pull_request:
-    paths: ["UWUVCI AIO WPF/**", "Tests/**", "UWUVCI AIO WPF.sln", ".github/workflows/windows.yml", "mac/src/UWUVCI.Core/N64/Data/n64-picture-clips.txt"]
+    paths: ["UWUVCI AIO WPF/**", "Tests/**", "UWUVCI AIO WPF.sln", ".github/workflows/windows.yml", "mac/src/UWUVCI.Core/N64/Data/n64-picture-clips.txt", "mac/src/UWUVCI.Core/Compat/**"]
 
 permissions:
   contents: read

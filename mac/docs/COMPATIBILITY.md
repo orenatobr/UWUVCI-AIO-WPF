@@ -454,7 +454,7 @@ value seen over several captures.
 | Bomberman 64 US | 11, 13, 15, 17 | 0, 0, 0, 0 |
 | Donkey Kong 64 EU | ?, 14, 11, 14 (the top was only seen in the dark intro) | 0 on the three measured sides |
 | Mario Kart 64 US | 0 (Nintendo's ini has `ClipRight = 2`, which an inject used to drop) | 0, 0, 0, 0 |
-| F-Zero X US (official release, layout cut added) | 15 to 31, 17 to 31, 23, 23 | 0 in most scenes; about 16 lines stay where the game draws a 31 line border |
+| F-Zero X US (official release, layout cut added) | 15 to 31, 17 to 31, 23, 23 | 0, 0, 0, 0 in races and title screens with a cut of 31, 31, 23, 23; split screen loses 16 lines of scenery, not of the HUD |
 | Majora's Mask EU (F-Zero X US) | 63, 63, 0, 0 | 63, 63, 0, 0: kept on purpose |
 | Donkey Kong 64 US, Harvest Moon 64, Pokemon Snap, Excitebike 64 | 0, 0, 0, 0 | listed as full frame, not cut |
 

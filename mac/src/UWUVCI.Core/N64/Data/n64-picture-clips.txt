@@ -4,8 +4,9 @@
 # "measured" = smallest border seen over several scenes in Cemu 2.6 (mac/docs/COMPATIBILITY.md); the others come from
 # the inis published by UWUVCI (UWUVCI-IMAGES) and by Nintendo in the official releases.
 *    16 16 16 16
-# F-Zero X (measured)
-CFZE 15 17 23 23
+# F-Zero X (measured). Races and title screens draw a 31 line border, split screen only 15 and 17; 31 leaves no bar in
+# any of them and the HUD stays inside it.
+CFZE 31 31 23 23
 # Mario Party 2
 CLBE  6  6  8  8
 NLBP  6  6  8  8

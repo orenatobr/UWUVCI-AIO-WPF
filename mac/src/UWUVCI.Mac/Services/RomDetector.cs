@@ -39,8 +39,10 @@ public sealed class RomDetection
         }
     }
 
-    /// <summary>Four character code from the ROM header, as found in the file.</summary>
-    public string GameCode => _header.GameCode;
+    /// <summary>What the artwork search needs to know about this ROM.</summary>
+    public ArtRequest ArtRequest => new(_header.GameCode, MenuName,
+        [System.IO.Path.GetFileNameWithoutExtension(Path), _game?.Name ?? "", _header.Title],
+        _header.RegionCode switch { 'E' => "USA", 'J' => "Japan", _ => "Europe" });
 
     /// <summary>True when the ROM checksums were found in the game database.</summary>
     public bool InDatabase => _game is not null;

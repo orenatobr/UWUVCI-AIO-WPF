@@ -10,10 +10,12 @@ public class AutoDetailsTests
 
     private static GameArtFiles Art(Fixture f, string folder) => new(
         f.Dir.File(Path.Combine(folder, "iconTex.png"), TestData.Png()),
-        f.Dir.File(Path.Combine(folder, "bootTvTex.png"), TestData.Png()));
+        f.Dir.File(Path.Combine(folder, "bootTvTex.png"), TestData.Png()),
+        f.Dir.File(Path.Combine(folder, "bootLogoTex.png"), TestData.Png()),
+        "Artwork from UWUVCI-IMAGES.");
 
     [Fact]
-    public void ChoosingARom_FillsNameAndArt()
+    public void ChoosingARom_FillsNameAndEveryImage()
     {
         using var f = new Fixture();
         f.Service.Art["NB7E"] = Task.FromResult(Art(f, "banjo"));
@@ -21,8 +23,11 @@ public class AutoDetailsTests
         Assert.Equal("Banjo-Tooie", f.Vm.GameName);
         Assert.True(f.Vm.Icon.HasImage);
         Assert.True(f.Vm.TvBoot.HasImage);
-        Assert.False(f.Vm.DrcBoot.HasImage);
+        Assert.Equal(f.Vm.TvBoot.Path, f.Vm.DrcBoot.Path);
+        Assert.True(f.Vm.Logo.HasImage);
         Assert.Contains("UWUVCI-IMAGES", f.Vm.ArtStatus);
+        Assert.Equal("Banjo-Tooie", f.Service.ArtRequests.Single().MenuName);
+        Assert.Contains("banjo", f.Service.ArtRequests.Single().Names);
     }
 
     [Fact]
@@ -40,6 +45,17 @@ public class AutoDetailsTests
     }
 
     [Fact]
+    public void AnOwnTvImage_IsAlsoTheGamePadImage()
+    {
+        using var f = new Fixture();
+        f.Service.Art["NB7E"] = Task.FromResult(Art(f, "banjo"));
+        f.Vm.SetRom(Banjo(f));
+        f.Vm.TvBoot.Set(f.Dir.File("mine.png", TestData.Png()));
+        // Empty means the injector copies the TV image.
+        Assert.False(f.Vm.DrcBoot.HasImage);
+    }
+
+    [Fact]
     public void AnotherRom_ReplacesWhatWasFilledIn()
     {
         using var f = new Fixture();
@@ -47,8 +63,7 @@ public class AutoDetailsTests
         f.Vm.SetRom(Banjo(f));
         f.Vm.SetRom(Other(f));
         Assert.Equal("My Homebrew", f.Vm.GameName);
-        Assert.False(f.Vm.Icon.HasImage);
-        Assert.False(f.Vm.TvBoot.HasImage);
+        Assert.All(f.Vm.ImageSlots, slot => Assert.False(slot.HasImage));
         Assert.Contains("No artwork", f.Vm.ArtStatus);
     }
 

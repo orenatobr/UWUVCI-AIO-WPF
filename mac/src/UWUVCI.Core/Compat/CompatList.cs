@@ -267,7 +267,8 @@ namespace UWUVCI.Core.Compat
         };
 
         /// <summary>Words of a name, sorted, so "Legend of Zelda, The - X" equals "The Legend of Zelda: X".</summary>
-        private static string Key(string name)
+        /// <summary>A title reduced to its words, so differently punctuated spellings of one game compare equal.</summary>
+        public static string Key(string name)
         {
             var sb = new StringBuilder();
             foreach (var c in name.Normalize(NormalizationForm.FormKD))

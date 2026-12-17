@@ -12,6 +12,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- File names of github.com/libretro-thumbnails/Nintendo_-_Nintendo_64, the fallback artwork. -->
+    <EmbeddedResource Include="Data\libretro-n64.tsv" LogicalName="libretro-n64.tsv" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="UWUVCI.Mac.Tests" />
   </ItemGroup>
 

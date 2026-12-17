@@ -16,7 +16,7 @@ public static class AppPaths
     /// <summary>Where downloaded and decrypted bases are kept.</summary>
     public static string BasesDir => Path.Combine(DataDir, "bases");
 
-    /// <summary>Where artwork from the community image repository is kept.</summary>
+    /// <summary>Where downloaded and drawn artwork is kept.</summary>
     public static string ImagesDir => Path.Combine(DataDir, "images");
 
     /// <summary>The diagnostic log.</summary>

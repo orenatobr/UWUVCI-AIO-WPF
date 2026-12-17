@@ -11,7 +11,6 @@ internal static class Pickers
 {
     public static readonly FilePickerFileType Roms = new("N64 ROM") { Patterns = ["*.z64", "*.v64", "*.n64"] };
     public static readonly FilePickerFileType Images = new("Image") { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp"] };
-    public static readonly FilePickerFileType Inis = new("Ini file") { Patterns = ["*.ini", "*.txt"] };
 
     /// <summary>Opens a file panel and returns the local path, or null when cancelled.</summary>
     public static async Task<string?> OpenFileAsync(Control from, string title, FilePickerFileType type)

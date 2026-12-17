@@ -10,41 +10,11 @@
     </StackPanel>
 
     <Border Classes="card">
-      <StackPanel Spacing="12">
-        <TextBlock Text="Engine" Classes="section" />
-        <RadioButton GroupName="Engine" IsChecked="{Binding Inject.IsNintendoVc}" AutomationProperties.Name="Nintendo Virtual Console engine">
-          <StackPanel Spacing="2">
-            <TextBlock Text="Nintendo Virtual Console" FontWeight="SemiBold" />
-            <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="560"
-                       Text="Uses the official N64 emulator from a base title you supply." />
-          </StackPanel>
-        </RadioButton>
-        <RadioButton GroupName="Engine" IsChecked="{Binding Inject.IsNative}" AutomationProperties.Name="Native engine">
-          <StackPanel Spacing="2">
-            <TextBlock Text="Native (not64)" FontWeight="SemiBold" />
-            <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="560"
-                       Text="Runs the not64 emulator. No Nintendo base or title key needed. Works for games the Virtual Console engine cannot run. Experimental: slower than full speed. The ROM is copied to your SD card, not packed into the title." />
-          </StackPanel>
-        </RadioButton>
-      </StackPanel>
-    </Border>
-
-    <Border Classes="card" IsVisible="{Binding Inject.IsNative}">
-      <TextBlock Classes="muted" TextWrapping="Wrap"
-                 Text="Widescreen, the dark filter, the Expansion Pak and a custom ini only apply to the Virtual Console engine, so they are hidden. The game name and images still apply." />
-    </Border>
-
-    <StackPanel Spacing="24" IsVisible="{Binding Inject.ShowVcOptions}">
-    <Border Classes="card">
       <StackPanel Spacing="16">
         <ToggleSwitch IsChecked="{Binding Inject.WideScreen}" OnContent="Widescreen (16:9)" OffContent="Widescreen (16:9)"
                       AutomationProperties.Name="Widescreen" />
         <ToggleSwitch IsChecked="{Binding Inject.DarkFilter}" OnContent="Remove dark filter" OffContent="Remove dark filter"
                       AutomationProperties.Name="Remove dark filter" />
-        <ToggleSwitch IsChecked="{Binding Inject.ShadowAlways}" OnContent="Banjo-Tooie (US) always draw shadow ellipses (experimental)" OffContent="Banjo-Tooie (US) always draw shadow ellipses (experimental)"
-                      AutomationProperties.Name="Banjo-Tooie shadow ellipse at every strip" />
-        <ToggleSwitch IsChecked="{Binding Inject.ShadowEllipses}" OnContent="Banjo-Tooie (US) shadow fallback" OffContent="Banjo-Tooie (US) shadow fallback"
-                      AutomationProperties.Name="Banjo-Tooie shadows as ellipses" />
       </StackPanel>
     </Border>
 
@@ -89,63 +59,5 @@
         </ListBox>
       </StackPanel>
     </Border>
-
-    <Border Classes="card">
-      <StackPanel Spacing="8">
-        <TextBlock Text="Banjo-Tooie frame pacing" Classes="section" />
-        <TextBlock Classes="muted" TextWrapping="Wrap"
-                   Text="Default and None run with neither timer nor vertical retrace, as the console builds of 1.5.11 did. Timer is faster in Cemu but is experimental on a console. Vsync is the community ini and was very slow on a Wii U." />
-        <ListBox ItemsSource="{Binding Inject.PacingChoices}" SelectedItem="{Binding Inject.PacingChoice}"
-                 AutomationProperties.Name="Banjo-Tooie frame pacing choice">
-          <ListBox.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" Spacing="8" />
-            </ItemsPanelTemplate>
-          </ListBox.ItemsPanel>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:PacingChoice">
-              <TextBlock Text="{Binding}" MinWidth="56" TextAlignment="Center" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </StackPanel>
-    </Border>
-
-    <Border Classes="card">
-      <StackPanel Spacing="8">
-        <TextBlock Text="Save hardware" Classes="section" />
-        <TextBlock Classes="muted"
-                   Text="Profile follows the game database and the published inis, which is what a Wii U needs. In Cemu, games that save to an EEPROM (Banjo-Tooie, for example) can stay on their first screen; SRAM or Flash lets them start, but their saves then are not EEPROM saves." />
-        <ListBox ItemsSource="{Binding Inject.SaveChoices}" SelectedItem="{Binding Inject.SaveChoice}"
-                 AutomationProperties.Name="Save hardware choice">
-          <ListBox.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" Spacing="8" />
-            </ItemsPanelTemplate>
-          </ListBox.ItemsPanel>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:SaveChoice">
-              <TextBlock Text="{Binding}" MinWidth="56" TextAlignment="Center" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </StackPanel>
-    </Border>
-
-    <Border Classes="card">
-      <StackPanel Spacing="8">
-        <TextBlock Text="Custom ini (optional)" Classes="section" />
-        <TextBlock Classes="muted" Text="A hand written ini replaces the automatic profile. Text file, up to 16 MiB." />
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Content="Choose ini..." Click="OnChoose" AutomationProperties.Name="Choose custom ini" />
-          <Button Content="Remove" Click="OnRemove" IsVisible="{Binding Inject.CustomIniPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </StackPanel>
-        <TextBlock Text="{Binding Inject.CustomIniPath}" TextTrimming="CharacterEllipsis"
-                   IsVisible="{Binding Inject.CustomIniPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Text="{Binding Inject.CustomIniError}" Classes="error"
-                   IsVisible="{Binding Inject.CustomIniError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      </StackPanel>
-    </Border>
-    </StackPanel>
   </StackPanel>
 </UserControl>

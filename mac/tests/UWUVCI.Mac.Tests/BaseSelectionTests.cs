@@ -198,12 +198,4 @@ public class BaseSelectionTests
         Assert.True(f.Vm.IsCustomBase);
     }
 
-    [Fact]
-    public void Native_StillSkipsTheBaseStep()
-    {
-        using var f = NewFixture();
-        f.Vm.Engine = InjectEngine.Native;
-        Assert.True(f.Vm.IsBaseSatisfied);
-        Assert.False(f.Vm.IsBaseRequired);
-    }
 }

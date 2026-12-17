@@ -13,7 +13,8 @@ checksum and from the community inis in UWUVCI-IMAGES. **It was never run here**
 title and its title key, which this project does not ship and which were not available on the machine that
 built it. So none of the five games has been verified on this path.
 
-**Native (not64) is an extra, experimental fallback, not the VC port.** It packs the not64-wiiu emulator as its
+**Native (not64) is an extra, experimental fallback, not the VC port.** The app does not offer it: only the
+`uwuvci-cli native-layout` and `native-pack` commands build it. It packs the not64-wiiu emulator as its
 own title and keeps the ROM on the SD card. It does not depend on the VC emulator, so it does not inherit the
 VC limits, but it is a different thing from what was asked and it was only used here because a VC test was not
 possible. Everything under "What was run" below is about this fallback.

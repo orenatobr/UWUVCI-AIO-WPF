@@ -32,19 +32,6 @@ public enum PakChoice
     Off,
 }
 
-/// <summary>Banjo-Tooie frame pacing: the profile (none), the timer, or the display's retrace.</summary>
-public enum PacingChoice
-{
-    /// <summary>Follow the game profile (neither timer nor retrace).</summary>
-    Default,
-    /// <summary>Neither timer nor retrace, explicitly.</summary>
-    None,
-    /// <summary>The timer: faster in Cemu, experimental on a console.</summary>
-    Timer,
-    /// <summary>The display's retrace, as the community ini: very slow on a Wii U.</summary>
-    Vsync,
-}
-
 /// <summary>Internal render size: what suits the game, the engine's own 640 x 480, or 864 x 648.</summary>
 public enum ResolutionChoice
 {
@@ -54,30 +41,6 @@ public enum ResolutionChoice
     Original,
     /// <summary>864 x 648 for every game, the largest size that has run on a Wii U.</summary>
     Sharp,
-}
-
-/// <summary>Save hardware choice: follow the game profile (what a Wii U needs) or force one, for example SRAM to test in Cemu.</summary>
-public enum SaveChoice
-{
-    /// <summary>Follow the game profile.</summary>
-    Profile,
-    /// <summary>Let the emulator decide.</summary>
-    Automatic,
-    /// <summary>Battery backed SRAM.</summary>
-    Sram,
-    /// <summary>Flash RAM.</summary>
-    Flash,
-    /// <summary>Serial EEPROM.</summary>
-    Eeprom,
-}
-
-/// <summary>Which emulator runs the game on the Wii U.</summary>
-public enum InjectEngine
-{
-    /// <summary>The official Virtual Console emulator inside a base title the user supplies.</summary>
-    NintendoVc,
-    /// <summary>The not64 emulator packed as its own title, with the ROM on the SD card.</summary>
-    Native,
 }
 
 /// <summary>One entry of the base dropdown. A null base is the "Choose a base..." placeholder.</summary>
@@ -92,7 +55,6 @@ public sealed record BaseOption(N64Base? Base)
 public sealed partial class InjectViewModel : ObservableObject
 {
     private const int MaxNameLength = 100;
-    private const int MaxIniPreviewChars = 8000;
 
     private readonly IInjectService _service;
     private readonly SettingsViewModel _settings;
@@ -101,7 +63,6 @@ public sealed partial class InjectViewModel : ObservableObject
     private readonly ILogger _log;
     private CancellationTokenSource? _cts;
     private RomDetection? _detection;
-    private string? _customIniText;
 
     /// <summary>Creates the view model.</summary>
     /// <param name="service">Runs injects and downloads.</param>
@@ -150,13 +111,6 @@ public sealed partial class InjectViewModel : ObservableObject
 
     /// <summary>Choices for the Expansion Pak control.</summary>
     public PakChoice[] PakChoices { get; } = Enum.GetValues<PakChoice>();
-
-    /// <summary>Save hardware choice.</summary>
-    [ObservableProperty]
-    private SaveChoice _saveChoice;
-
-    /// <summary>Choices for the save hardware control.</summary>
-    public SaveChoice[] SaveChoices { get; } = Enum.GetValues<SaveChoice>();
 
     /// <summary>The detected ROM, or null.</summary>
     public RomDetection? Detection => _detection;
@@ -229,29 +183,19 @@ public sealed partial class InjectViewModel : ObservableObject
         get
         {
             if (_detection is null) return "";
-            var p = _detection.Profile(PakValue, SaveValue);
+            var p = _detection.Profile(PakValue);
             return p.Rumble ? "Rumble Pak" : p.MemPack ? "Controller Pak" : "None";
         }
     }
 
     /// <summary>Whether the ini enables the Expansion Pak.</summary>
     public string RomExpansionPak => _detection is null ? ""
-        : _customIniText is not null ? "Defined by your ini"
-        : _detection.Profile(PakValue, SaveValue).ExpansionPak ? "Enabled (experimental)" : "Not enabled";
+        : _detection.Profile(PakValue).ExpansionPak ? "Enabled (experimental)" : "Not enabled";
 
     /// <summary>The ini that will be written, read only.</summary>
-    public string IniPreview => _customIniText ?? _detection?.BuildIni(PakValue, SaveValue) ?? "";
+    public string IniPreview => _detection?.BuildIni(PakValue) ?? "";
 
     private bool? PakValue => PakChoice switch { PakChoice.On => true, PakChoice.Off => false, _ => null };
-
-    private UWUVCI.Core.N64.BackupType? SaveValue => SaveChoice switch
-    {
-        SaveChoice.Automatic => UWUVCI.Core.N64.BackupType.Auto,
-        SaveChoice.Sram => UWUVCI.Core.N64.BackupType.Sram,
-        SaveChoice.Flash => UWUVCI.Core.N64.BackupType.Flash,
-        SaveChoice.Eeprom => UWUVCI.Core.N64.BackupType.Eeprom,
-        _ => null,
-    };
 
     /// <summary>Detects an N64 ROM and fills the detection card.</summary>
     public void SetRom(string? path)
@@ -263,7 +207,7 @@ public sealed partial class InjectViewModel : ObservableObject
                 : null;
         Revalidate();
         // A folder the user picked stays; otherwise select the documented base for them.
-        if (IsRomValid && !IsNative && !IsCustomBase && Recommended() is { } option) _ = ChooseBaseAsync(option);
+        if (IsRomValid && !IsCustomBase && Recommended() is { } option) _ = ChooseBaseAsync(option);
         _ = FillDetailsAsync();
     }
 
@@ -326,37 +270,6 @@ public sealed partial class InjectViewModel : ObservableObject
 
     partial void OnPakChoiceChanged(PakChoice value) => Revalidate();
 
-    partial void OnSaveChoiceChanged(SaveChoice value) => Revalidate();
-
-    // ---- Engine ----
-
-    /// <summary>Which engine runs the game.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNative), nameof(IsNintendoVc), nameof(IsBaseRequired), nameof(ShowVcOptions))]
-    private InjectEngine _engine;
-
-    /// <summary>True for the native (not64) engine. Setting true selects it; false is ignored (radio group).</summary>
-    public bool IsNative
-    {
-        get => Engine == InjectEngine.Native;
-        set { if (value) Engine = InjectEngine.Native; }
-    }
-
-    /// <summary>True for the Nintendo Virtual Console engine. Setting true selects it; false is ignored.</summary>
-    public bool IsNintendoVc
-    {
-        get => Engine == InjectEngine.NintendoVc;
-        set { if (value) Engine = InjectEngine.NintendoVc; }
-    }
-
-    /// <summary>The Virtual Console engine needs a base title, the native one does not.</summary>
-    public bool IsBaseRequired => !IsNative;
-
-    /// <summary>Widescreen, dark filter, Expansion Pak and custom ini only exist in the VC engine.</summary>
-    public bool ShowVcOptions => !IsNative;
-
-    partial void OnEngineChanged(InjectEngine value) => Revalidate();
-
     // ---- Base ----
 
     /// <summary>Canonical path of the decrypted base, or empty.</summary>
@@ -385,8 +298,8 @@ public sealed partial class InjectViewModel : ObservableObject
     /// <summary>True when the base folder is usable.</summary>
     public bool IsBaseValid => BaseDir.Length > 0;
 
-    /// <summary>True when the base step is satisfied: a valid base, or none needed.</summary>
-    public bool IsBaseSatisfied => IsNative || IsBaseValid;
+    /// <summary>True when the base step is satisfied.</summary>
+    public bool IsBaseSatisfied => IsBaseValid;
 
     /// <summary>The selected known base, or null.</summary>
     public N64Base? SelectedBase => SelectedOption.Base;
@@ -595,69 +508,12 @@ public sealed partial class InjectViewModel : ObservableObject
     [ObservableProperty]
     private bool _darkFilter;
 
-    /// <summary>Banjo-Tooie (US): draw shadows as ellipses where the console's silhouette texture is empty (on by default; it does nothing for other games).</summary>
-    [ObservableProperty]
-    private bool _shadowEllipses = true;
-
-    /// <summary>Banjo-Tooie (US): draw the shadow ellipse over every strip when the canvas is not 640 x 480 (off by default: that code path has run only in Cemu). Off keeps the engine's own draw.</summary>
-    [ObservableProperty]
-    private bool _shadowAlways;
-
     /// <summary>Internal render size of the Virtual Console engine.</summary>
     [ObservableProperty]
     private ResolutionChoice _resolutionChoice;
 
     /// <summary>Choices for the resolution control.</summary>
     public ResolutionChoice[] ResolutionChoices { get; } = Enum.GetValues<ResolutionChoice>();
-
-    /// <summary>Banjo-Tooie frame pacing. Other games ignore it.</summary>
-    [ObservableProperty]
-    private PacingChoice _pacingChoice;
-
-    /// <summary>Choices for the frame pacing control.</summary>
-    public PacingChoice[] PacingChoices { get; } = Enum.GetValues<PacingChoice>();
-
-    /// <summary>Chosen custom ini, or null.</summary>
-    [ObservableProperty]
-    private string? _customIniPath;
-
-    /// <summary>Why the custom ini was refused, or null.</summary>
-    [ObservableProperty]
-    private string? _customIniError;
-
-    /// <summary>True when the options are acceptable.</summary>
-    public bool IsOptionsValid => IsNative || CustomIniError is null;
-
-    /// <summary>Validates a custom ini (text, up to 16 MiB). Null removes it.</summary>
-    public void SetCustomIni(string? path)
-    {
-        _customIniText = null;
-        CustomIniPath = null;
-        CustomIniError = null;
-        if (path is not null)
-        {
-            var r = InputGuard.CheckFile(path, InputGuard.MaxSmallFileBytes, [".ini", ".txt"]);
-            if (!r.IsValid)
-            {
-                CustomIniError = r.Error;
-            }
-            else
-            {
-                try
-                {
-                    var text = File.ReadAllText(r.Path!);
-                    if (text.Contains('\0')) throw new InvalidDataException();
-                    _customIniText = text.Length > MaxIniPreviewChars ? text[..MaxIniPreviewChars] + "\n..." : text;
-                    CustomIniPath = r.Path;
-                }
-                catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
-                {
-                    CustomIniError = "That file is not a readable text ini.";
-                }
-            }
-        }
-        Revalidate();
-    }
 
     // ---- Output ----
 
@@ -706,14 +562,6 @@ public sealed partial class InjectViewModel : ObservableObject
     [ObservableProperty]
     private string? _resultPath;
 
-    /// <summary>The SD card files folder of a native inject, or null.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSdResult))]
-    private string? _resultSdPath;
-
-    /// <summary>True when the finished job has an SD folder to copy.</summary>
-    public bool HasSdResult => ResultSdPath is not null;
-
     /// <summary>True while injecting.</summary>
     public bool IsRunning => Phase == InjectPhase.Running;
 
@@ -722,7 +570,7 @@ public sealed partial class InjectViewModel : ObservableObject
 
     /// <summary>True when every input is valid and nothing is running.</summary>
     public bool CanInject =>
-        Phase == InjectPhase.Editing && IsRomValid && IsBaseSatisfied && IsDetailsValid && IsOptionsValid
+        Phase == InjectPhase.Editing && IsRomValid && IsBaseSatisfied && IsDetailsValid
         && IsOutputValid && HasCommonKey && !IsDownloading;
 
     partial void OnPhaseChanged(InjectPhase value) => Revalidate();
@@ -741,19 +589,8 @@ public sealed partial class InjectViewModel : ObservableObject
         try
         {
             _log.LogInformation("Inject started: {Game}", GameName);
-            if (IsNative)
-            {
-                var layout = await _service.InjectNativeAsync(BuildRequest(), output, commonKey, NewProgress(), cts.Token)
-                    .ConfigureAwait(true);
-                ResultPath = layout.TitleDir;
-                ResultSdPath = layout.SdDir;
-            }
-            else
-            {
-                ResultPath = await _service.InjectAsync(BuildRequest(), output, commonKey, NewProgress(), cts.Token)
-                    .ConfigureAwait(true);
-                ResultSdPath = null;
-            }
+            ResultPath = await _service.InjectAsync(BuildRequest(), output, commonKey, NewProgress(), cts.Token)
+                .ConfigureAwait(true);
             Percent = 100;
             ProgressMessage = "Done";
             Phase = InjectPhase.Done;
@@ -793,15 +630,9 @@ public sealed partial class InjectViewModel : ObservableObject
         foreach (var s in ImageSlots) s.Clear();
         WideScreen = false;
         DarkFilter = false;
-        ShadowEllipses = true;
-        PacingChoice = PacingChoice.Default;
         ResolutionChoice = ResolutionChoice.Auto;
-        ShadowAlways = false;
         PakChoice = PakChoice.Auto;
-        SaveChoice = SaveChoice.Profile;
-        SetCustomIni(null);
         ResultPath = null;
-        ResultSdPath = null;
         ErrorMessage = null;
         Percent = 0;
         ProgressMessage = "";
@@ -809,19 +640,13 @@ public sealed partial class InjectViewModel : ObservableObject
         Revalidate();
     }
 
-    private InjectRequest BuildRequest() => new(GameConsole.N64, _detection!.Path, IsNative ? "" : BaseDir, GameName.Trim())
+    private InjectRequest BuildRequest() => new(GameConsole.N64, _detection!.Path, BaseDir, GameName.Trim())
     {
-        // The VC-only options patch the frame layout and ini; the native engine ignores them.
-        N64 = IsNative ? new N64Options() : new N64Options
+        N64 = new N64Options
         {
-            CustomIniPath = CustomIniPath,
             ExpansionPak = PakValue,
-            SaveType = SaveValue,
             WideScreen = WideScreen,
             DarkFilter = DarkFilter,
-            ShadowEllipses = ShadowEllipses ? null : false,
-            Pacing = PacingChoice switch { PacingChoice.None => UWUVCI.Core.N64.FramePacing.None, PacingChoice.Timer => UWUVCI.Core.N64.FramePacing.Timer, PacingChoice.Vsync => UWUVCI.Core.N64.FramePacing.Vsync, _ => UWUVCI.Core.N64.FramePacing.Auto },
-            ShadowAlways = ShadowAlways,
             Canvas = ResolutionChoice switch { ResolutionChoice.Original => UWUVCI.Core.N64.N64Profiles.StandardCanvas, ResolutionChoice.Sharp => UWUVCI.Core.N64.N64Profiles.SharpCanvas, _ => null },
         },
         IconPath = Icon.Path,
@@ -864,7 +689,7 @@ public sealed partial class InjectViewModel : ObservableObject
             nameof(Detection), nameof(IsRomValid), nameof(HasRom), nameof(CompatSummary), nameof(RomFileName), nameof(RomName),
             nameof(RomInDatabase), nameof(RomRegion), nameof(RomSave), nameof(RomControllers),
             nameof(RomExpansionPak), nameof(IniPreview), nameof(IsBaseValid), nameof(IsBaseSatisfied), nameof(GameNameError),
-            nameof(IsDetailsValid), nameof(IsOptionsValid), nameof(OutputError), nameof(IsOutputValid),
+            nameof(IsDetailsValid), nameof(OutputError), nameof(IsOutputValid),
             nameof(HasCommonKey), nameof(CanInject), nameof(SelectedBase), nameof(IsCustomBase), nameof(ShowKeyField),
             nameof(ShowDownload), nameof(DownloadButtonText), nameof(ShowCommonKeyHint), nameof(BaseKeyError),
         })

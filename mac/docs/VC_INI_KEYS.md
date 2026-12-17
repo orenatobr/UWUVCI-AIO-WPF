@@ -41,7 +41,8 @@ The engine contains a real RSP emulator and display list parsers for F3DEX1, S2D
 ## Clip keys
 
 `[Render] ClipTop`, `ClipBottom`, `ClipLeft` and `ClipRight` cut that many canvas pixels and stretch the rest (scale them with the canvas).
-The 2015 engine of the Donkey Kong 64 base (SVN 1680) ignores them, so the injector cuts the frame layout instead (see COMPATIBILITY.md).
+In Cemu the 2015 engine of the Donkey Kong 64 base (SVN 1680) ignored them, so the injector cuts the frame layout instead (see
+COMPATIBILITY.md).
 
 ## Canvas size limit (MEM1)
 

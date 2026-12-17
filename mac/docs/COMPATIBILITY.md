@@ -459,8 +459,8 @@ value seen over several captures.
 | Donkey Kong 64 US, Harvest Moon 64, Pokemon Snap, Excitebike 64 | 0, 0, 0, 0 | listed as full frame, not cut |
 
 * **The cut is made in `FrameLayout.arc`**, by shrinking the texture rectangle of the `frame` pane, so what is left is stretched over the
-  4:3 frame. The `[Render]` Clip keys were tried first: they work on the 2016 engines, but the 2015 engine of the Donkey Kong 64 base
-  ignores them, and they count canvas pixels. All nine bases on disk have the same pane. A layout that cannot take the cut keeps its
+  4:3 frame. The `[Render]` Clip keys were tried first: in Cemu they work on the 2016 engines, but the 2015 engine of the Donkey Kong 64
+  base ignored them there, and they count canvas pixels. All nine bases on disk have the same pane. A layout that cannot take the cut keeps its
   bars and the inject still succeeds. An ini that sets a Clip key above zero frames the picture itself and is not cut again.
 * **The values per game** are in `src/UWUVCI.Core/N64/Data/n64-picture-clips.txt`, shared with the Windows app: measured here, or
   published by UWUVCI (UWUVCI-IMAGES `game.ini`) and by Nintendo's inis in the official releases. A game that is not listed loses 16

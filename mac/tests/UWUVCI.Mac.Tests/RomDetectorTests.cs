@@ -13,7 +13,7 @@ public class RomDetectorTests
         Assert.NotNull(d);
         Assert.Contains("Banjo-Tooie", d!.Name);
         Assert.True(d.InDatabase);
-        Assert.Contains("TrueBoot = 1", d.BuildIni(null));
+        Assert.Contains("TrueBoot = 1", d.BuildIni());
     }
 
     [Fact]
@@ -23,16 +23,6 @@ public class RomDetectorTests
         var d = RomDetector.Detect(t.File("x.z64", TestData.Rom(7, 8, "MY HOMEBREW")), out _);
         Assert.Equal("MY HOMEBREW", d!.Name);
         Assert.False(d.InDatabase);
-    }
-
-    [Fact]
-    public void Detect_ExpansionPakOverride_ChangesIni()
-    {
-        using var t = new TempDir();
-        var d = RomDetector.Detect(t.File("x.z64", TestData.Rom(7, 8)), out _)!;
-        Assert.DoesNotContain("RamSize", d.BuildIni(null));
-        Assert.Contains("RamSize", d.BuildIni(true));
-        Assert.True(d.Profile(true).ExpansionPak);
     }
 
     [Fact]

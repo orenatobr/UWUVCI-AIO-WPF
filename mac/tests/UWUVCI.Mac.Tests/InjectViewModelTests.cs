@@ -10,7 +10,6 @@ public class InjectViewModelTests
         using var f = new Fixture();
         Assert.False(f.Vm.CanInject);
         Assert.False(f.Vm.InjectCommand.CanExecute(null));
-        Assert.Equal(PakChoice.Auto, f.Vm.PakChoice);
         Assert.Equal(InjectPhase.Editing, f.Vm.Phase);
     }
 
@@ -22,8 +21,8 @@ public class InjectViewModelTests
         Assert.True(f.Vm.IsRomValid);
         Assert.Null(f.Vm.RomError);
         Assert.Contains("Banjo-Tooie", f.Vm.RomName);
-        Assert.Equal("Not enabled", f.Vm.RomExpansionPak);
-        Assert.Contains("Rumble", f.Vm.RomControllers);
+        Assert.Equal("On (8 MB)", f.Vm.RomExpansionPak);
+        Assert.Equal("Rumble Pak", f.Vm.RomControllers);
         Assert.Contains("EEPROM", f.Vm.RomSave);
         Assert.Contains("[RomOption]", f.Vm.IniPreview);
         Assert.Equal("United States", f.Vm.RomRegion);
@@ -50,14 +49,18 @@ public class InjectViewModelTests
         Assert.Equal("", f.Vm.IniPreview);
     }
 
-    [Fact]
-    public void PakChoice_On_UpdatesPreviewAndStatus()
+    [Theory]
+    [InlineData(0x3E5055B6u, 0x2E92DA52u, "NKTE", "Controller Pak", "On (8 MB)")]        // Mario Kart 64
+    [InlineData(0xEC58EABFu, 0xAD7C7169u, "NDOE", "Rumble Pak", "On (8 MB)")]            // Donkey Kong 64
+    [InlineData(0xB30ED978u, 0x3003C9F9u, "CFZE", "Rumble Pak", "Off: this game runs with 4 MB")] // F-Zero X
+    [InlineData(0x62269B3Du, 0xFE11B1E8u, "NGRE", "Controller Pak, where this game saves (one accessory at a time, so no Rumble)", "On (8 MB)")]
+    [InlineData(0x7F43E701u, 0x536328D1u, "NGRP", "Rumble Pak (one accessory at a time, so no Controller Pak)", "On (8 MB)")]
+    public void SetRom_ShowsTheAccessoryAndExpansionPakChosen(uint crc1, uint crc2, string code, string accessory, string pak)
     {
         using var f = new Fixture();
-        f.Vm.SetRom(f.Dir.File("bt.z64", TestData.BanjoTooie()));
-        f.Vm.PakChoice = PakChoice.On;
-        Assert.Contains("RamSize = 0x800000", f.Vm.IniPreview);
-        Assert.Equal("Enabled (experimental)", f.Vm.RomExpansionPak);
+        f.Vm.SetRom(f.Dir.File("g.z64", TestData.Rom(crc1, crc2, "G", code)));
+        Assert.Equal(accessory, f.Vm.RomControllers);
+        Assert.Equal(pak, f.Vm.RomExpansionPak);
     }
 
     [Fact]
@@ -192,7 +195,6 @@ public class InjectViewModelTests
         f.MakeValid();
         f.Vm.WideScreen = true;
         f.Vm.DarkFilter = true;
-        f.Vm.PakChoice = PakChoice.Off;
         f.Vm.Icon.Set(f.Dir.File("i.png", TestData.Png()));
 
         await f.Vm.InjectCommand.ExecuteAsync(null);
@@ -202,7 +204,7 @@ public class InjectViewModelTests
         Assert.Equal("Banjo|Tooie", r.GameName);
         Assert.True(r.N64.WideScreen);
         Assert.True(r.N64.DarkFilter);
-        Assert.False(r.N64.ExpansionPak);
+        Assert.Null(r.N64.ExpansionPak); // decided from the game
         Assert.NotNull(r.IconPath);
         Assert.Null(r.LogoPath);
         Assert.Equal(TestData.ValidKey, f.Service.CommonKeyUsed);
@@ -210,19 +212,6 @@ public class InjectViewModelTests
         Assert.EndsWith("[WUP][N64] Result", f.Vm.ResultPath);
         Assert.Equal(100, f.Vm.Percent);
         Assert.Equal("Done", f.Vm.ProgressMessage);
-    }
-
-    [Theory]
-    [InlineData(PakChoice.Auto, null)]
-    [InlineData(PakChoice.On, true)]
-    [InlineData(PakChoice.Off, false)]
-    public async Task Inject_MapsPakChoice(PakChoice choice, bool? expected)
-    {
-        using var f = new Fixture();
-        f.MakeValid();
-        f.Vm.PakChoice = choice;
-        await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.Equal(expected, f.Service.Request!.N64.ExpansionPak);
     }
 
     [Fact]

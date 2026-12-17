@@ -30,8 +30,11 @@ public sealed record VcIniOptions(string GameName, string Region)
     public bool UseTimer { get; init; }
     /// <summary>Boot through the real IPL path.</summary>
     public bool TrueBoot { get; init; }
-    /// <summary>Emulate the 4 MB Expansion Pak (8 MB total RDRAM).</summary>
-    public bool ExpansionPak { get; init; }
+    /// <summary>
+    /// The 4 MB Expansion Pak (8 MB total RDRAM): true and false are written as <c>RamSize</c>, null leaves the engine's default,
+    /// which is on.
+    /// </summary>
+    public bool? ExpansionPak { get; init; }
     /// <summary>Plug a Rumble Pak.</summary>
     public bool Rumble { get; init; }
     /// <summary>Plug a Controller Pak, written as the engine's <c>MemPak</c> key (ignored when <see cref="Rumble"/> is set).</summary>
@@ -73,7 +76,7 @@ public static class VcIni
         if (o.RetraceByVsync) sb.Append("RetraceByVsync = 1\n");
         if (o.UseTimer) sb.Append("UseTimer = 1\n");
         if (o.TrueBoot) sb.Append("TrueBoot = 1\n");
-        if (o.ExpansionPak) sb.Append("RamSize = 0x800000\n");
+        if (o.ExpansionPak is { } pak) sb.Append(pak ? "RamSize = 0x800000\n" : "RamSize = 0x400000\n");
         if (o.Rumble) sb.Append("Rumble = 1\n");
         else if (o.MemPack) sb.Append("MemPak = 1\n");
         if (!string.IsNullOrEmpty(o.ExtraSections))

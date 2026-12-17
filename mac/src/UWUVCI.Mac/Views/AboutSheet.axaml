@@ -25,8 +25,8 @@
             <TextBlock Classes="muted" Text="In ~/Library/Application Support/UWUVCI/settings.json, readable only by your user. It is never written to the log." />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="What does the Expansion Pak option do?" Classes="label" />
-            <TextBlock Classes="muted" Text="It adds a RAM size line to the game ini. It is off by default because no published ini uses it and its effect is unconfirmed. Turn it on only to experiment with games that fail without it." />
+            <TextBlock Text="What about the Expansion Pak, Rumble Pak and Controller Pak?" Classes="label" />
+            <TextBlock Classes="muted" Text="They are chosen from the game. The Expansion Pak is on, except for the few games whose published inis run with 4 MB. A controller holds one accessory, so a game that supports both gets the Rumble Pak, or the Controller Pak when it can only save there." />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Where is the log?" Classes="label" />

@@ -21,7 +21,7 @@ Only Nintendo 64 works today. NES, Super Nintendo, Game Boy Advance, Nintendo DS
 
 The flow is a single window with a step list: console, ROM, base, name and images, N64 options, output. You can drop a ROM or choose one, and a card shows what was detected (game, region, save type, controller accessory, Expansion Pak) with a read only preview of the ini that will be written. The base is chosen from a dropdown of the 11 N64 Virtual Console bases, as in the original UWUVCI. Choosing one downloads it automatically: the first time you type that base's title key (the app checks it against a stored hash and ships no keys), it is saved in `settings.json` and later picks download with no prompt. A base already downloaded under the app folder is reused at once. Downloads need the common key from Settings. A decrypted folder (`code`, `content`, `meta`) is still available below the dropdown as a secondary option. The Wii U common key is set once in Settings.
 
-The app always injects into the official Virtual Console emulator of a base title you supply. The Options step has widescreen, the dark filter, the resolution and the Expansion Pak; the ini (save hardware, controller accessory, per game fixes) comes from the game's profile.
+The app always injects into the official Virtual Console emulator of a base title you supply. The Options step has widescreen, the dark filter and the resolution; the ini (save hardware, controller accessory, per game fixes) comes from the game's profile.
 
 Settings are stored in `~/Library/Application Support/UWUVCI/settings.json` with file mode 600. The log is `~/Library/Logs/UWUVCI/uwuvci.log`. Keys are never written to the log.
 
@@ -34,6 +34,13 @@ When you pick a ROM the app looks the game up in the [UWUVCI compatibility list]
 - **Not in the list:** allowed, marked as untested.
 
 The app ships a snapshot of the list and reads the current one from GitHub at start, keeping the snapshot when offline. Windows matches games by file name, so keep the ROM's usual name.
+
+## Accessories and the Expansion Pak
+
+Both are chosen from the game, with nothing to set.
+
+- **Controller accessory:** the emulator plugs one per controller, as the hardware does (Rumble before Controller Pak, and Rumble when the ini asks for neither). A game that supports only the Controller Pak gets it, and so does one that supports both but has no cartridge save. Otherwise a game with Rumble support gets the Rumble Pak. Both at once is not possible.
+- **Expansion Pak:** the emulator gives every game 8 MB. The ini turns it off only for the games whose published inis do (F-Zero X, Doom 64, Castlevania Legacy of Darkness and a few more). `uwuvci-cli --pak on|off` overrides it.
 
 ## Name and images
 

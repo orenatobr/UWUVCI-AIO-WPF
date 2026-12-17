@@ -36,17 +36,24 @@ public static class N64Profiles
                 SaveKind.Flash => o with { BackupType = BackupType.Flash, BackupSize = null },
                 _ => o,
             };
-            // Games without cartridge saves keep progress on a Controller Pak, so it has to be plugged in.
-            bool saveOnPak = game.Save == SaveKind.None && game.MemPak;
-            o = o with { Rumble = game.Rumble && !saveOnPak, MemPack = saveOnPak };
+            // The engine plugs one accessory per controller, as the hardware does: Rumble before Controller Pak, and Rumble when the
+            // ini asks for neither. So the Controller Pak has to be asked for, and it wins only when the game has no Rumble Pak
+            // support or keeps its progress on the pak (no cartridge save).
+            bool controllerPak = game.MemPak && (!game.Rumble || game.Save == SaveKind.None);
+            o = o with { Rumble = game.Rumble && !controllerPak, MemPack = controllerPak };
         }
 
         o = Tune(name, o, pacing);
         if (saveOverride is { } save)
             o = o with { BackupType = save, BackupSize = save == BackupType.Eeprom ? o.BackupSize ?? (game?.Save == SaveKind.Eeprom16K ? "2048" : "512") : null };
-        // No published ini sets RamSize, so the Expansion Pak stays off unless the user asks for it.
-        return o with { ExpansionPak = pakOverride ?? false };
+        // The engine gives every game 8 MB, the Expansion Pak, unless the ini says otherwise (RamSize defaults to 0x800000).
+        bool fourMegabytes = game is not null && header.GameCode.Length == 4 && FourMegabyteGames.Contains(header.GameCode[..3]);
+        return o with { ExpansionPak = pakOverride ?? (fourMegabytes ? false : null) };
     }
+
+    // Game codes, without the region letter, whose published inis (Nintendo's and UWUVCI-IMAGES') set RamSize = 0x400000.
+    // F-Zero X is CFZ, Castlevania Legacy of Darkness ND4 and Doom 64 NDM.
+    private static readonly HashSet<string> FourMegabyteGames = ["CFZ", "N3H", "NAM", "NCZ", "ND4", "NDM", "NJP", "NKR"];
 
     private static VcIniOptions Tune(string name, VcIniOptions o, FramePacing pacing)
     {

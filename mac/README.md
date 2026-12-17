@@ -35,6 +35,15 @@ When you pick a ROM the app looks the game up in the [UWUVCI compatibility list]
 
 The app ships a snapshot of the list and reads the current one from GitHub at start, keeping the snapshot when offline. Windows matches games by file name, so keep the ROM's usual name.
 
+## Name and images
+
+Picking a ROM also fills the **Name and images** step:
+
+- **Name:** from the ROM database (or the file name for an unknown ROM), without dump tags, with the subtitle on the second line.
+- **Icon and TV boot screen:** downloaded from [UWUVCI-IMAGES](https://github.com/UWUVCI-PRIME/UWUVCI-IMAGES) by the game code in the ROM, falling back to another region of the same game, and cached in `~/Library/Application Support/UWUVCI/images`. The GamePad uses the TV image. The repository has no logos, and some games have no images at all.
+
+A name you typed or an image you chose is never replaced.
+
 ## Apple Silicon build
 
 `scripts/package-macos.sh <version>` publishes a self-contained osx-arm64 build with ReadyToRun and

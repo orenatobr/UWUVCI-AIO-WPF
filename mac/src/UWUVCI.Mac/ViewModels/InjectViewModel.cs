@@ -263,6 +263,51 @@ public sealed partial class InjectViewModel : ObservableObject
         Revalidate();
         // A folder the user picked stays; otherwise select the documented base for them.
         if (IsRomValid && !IsNative && !IsCustomBase && Recommended() is { } option) _ = ChooseBaseAsync(option);
+        _ = FillDetailsAsync();
+    }
+
+    // What this class filled in, so the next ROM can replace it and leave the user's own choices alone.
+    private string? _autoName;
+    private string? _autoIcon;
+    private string? _autoTvBoot;
+
+    /// <summary>Fills the name from the ROM, then the artwork when it arrives.</summary>
+    private async Task FillDetailsAsync()
+    {
+        var detection = _detection;
+        if (Icon.Path == _autoIcon) Icon.Clear();
+        if (TvBoot.Path == _autoTvBoot) TvBoot.Clear();
+        _autoIcon = _autoTvBoot = null;
+        ArtStatus = "";
+        if (GameName.Length == 0 || GameName == _autoName) GameName = _autoName = IsRomValid ? detection!.MenuName : "";
+        if (detection is null || !IsRomValid) return;
+
+        ArtStatus = "Looking for artwork in UWUVCI-IMAGES...";
+        var art = new GameArtFiles(null, null);
+        try
+        {
+            art = await _service.FetchArtAsync(detection.GameCode, CancellationToken.None).ConfigureAwait(true);
+        }
+        catch (Exception e)
+        {
+            // Artwork is optional: nothing here may stop an inject.
+            _log.LogWarning("Artwork fetch failed: {Type}", e.GetType().Name);
+        }
+        // Another ROM was chosen while this one was downloading.
+        if (!ReferenceEquals(detection, _detection)) return;
+
+        _autoIcon = Fill(Icon, art.Icon);
+        _autoTvBoot = Fill(TvBoot, art.TvBoot);
+        ArtStatus = art.Icon is null
+            ? "No artwork found for this game. You can choose your own images."
+            : "Artwork from UWUVCI-IMAGES. You can replace or remove it.";
+    }
+
+    private static string? Fill(ImageSlot slot, string? file)
+    {
+        if (file is null || slot.HasImage) return null;
+        slot.Set(file);
+        return slot.Path;
     }
 
     partial void OnPakChoiceChanged(PakChoice value) => Revalidate();
@@ -494,6 +539,10 @@ public sealed partial class InjectViewModel : ObservableObject
     [ObservableProperty]
     private string _gameName = "";
 
+    /// <summary>What happened to the automatic artwork, or empty.</summary>
+    [ObservableProperty]
+    private string _artStatus = "";
+
     /// <summary>Menu icon.</summary>
     public ImageSlot Icon { get; }
 
@@ -724,6 +773,8 @@ public sealed partial class InjectViewModel : ObservableObject
         _detection = null;
         RomError = null;
         GameName = "";
+        ArtStatus = "";
+        _autoName = _autoIcon = _autoTvBoot = null;
         foreach (var s in ImageSlots) s.Clear();
         WideScreen = false;
         DarkFilter = false;

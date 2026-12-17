@@ -24,6 +24,10 @@ internal sealed class FakeInjectService : IInjectService
     public Action<string>? OnDownload { get; set; }
     public int DownloadCount { get; private set; }
     public TaskCompletionSource? DownloadGate { get; set; }
+    public Dictionary<string, Task<GameArtFiles>> Art { get; } = [];
+
+    public Task<GameArtFiles> FetchArtAsync(string gameCode, CancellationToken ct) =>
+        Art.TryGetValue(gameCode, out var art) ? art : Task.FromResult(new GameArtFiles(null, null));
 
     public async Task<string> InjectAsync(InjectRequest request, string outputRoot, string commonKey,
         IProgress<InjectProgress> progress, CancellationToken ct)

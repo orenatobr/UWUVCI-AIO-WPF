@@ -20,6 +20,9 @@
       </StackPanel>
     </Border>
 
+    <TextBlock Text="{Binding Inject.ArtStatus}" Classes="muted"
+               IsVisible="{Binding Inject.ArtStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
     <ItemsControl ItemsSource="{Binding Inject.ImageSlots}" AutomationProperties.Name="Images">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>

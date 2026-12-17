@@ -10,6 +10,7 @@ internal sealed class TempDir : IDisposable
     public string File(string name, byte[] bytes)
     {
         var p = System.IO.Path.Combine(Path, name);
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(p)!);
         System.IO.File.WriteAllBytes(p, bytes);
         return p;
     }

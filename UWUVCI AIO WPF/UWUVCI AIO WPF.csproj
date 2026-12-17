@@ -296,9 +296,6 @@
     <Compile Include="UI\Windows\EnterKey.xaml.cs">
       <DependentUpon>EnterKey.xaml</DependentUpon>
     </Compile>
-    <Compile Include="UI\Windows\ImageCreator - Kopieren - Kopieren %282%29.xaml.cs">
-      <DependentUpon>ImageCreator - Kopieren - Kopieren %282%29.xaml</DependentUpon>
-    </Compile>
     <Compile Include="UI\Windows\ImageCreator - Kopieren - Kopieren.xaml.cs">
       <DependentUpon>ImageCreator - Kopieren - Kopieren.xaml</DependentUpon>
     </Compile>
@@ -400,10 +397,6 @@
     <Page Include="UI\Windows\EnterKey.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="UI\Windows\ImageCreator - Kopieren - Kopieren %282%29.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
     </Page>
     <Page Include="UI\Windows\ImageCreator - Kopieren - Kopieren.xaml">
       <Generator>MSBuild:Compile</Generator>
@@ -558,10 +551,6 @@
     <Resource Include="UI\Images\n64colorlessalt5.png" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="UI\Images\NGC.png" />
-    <Resource Include="UI\Images\Wii.png" />
-  </ItemGroup>
-  <ItemGroup>
     <Resource Include="UI\Images\bgtv.png" />
   </ItemGroup>
   <ItemGroup>
@@ -594,9 +583,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\GBC.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Resources\GCN.png" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\MSX.png" />
@@ -635,34 +621,10 @@
     <None Include="Resources\Icon.png" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Resources\WII.png" />
-  </ItemGroup>
-  <ItemGroup>
     <None Include="Resources\mario.mp3" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Resources\WiiIcon.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Resources\Wii2.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Resources\WIIWARE.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Resources\homebrew3.png" />
-  </ItemGroup>
-  <ItemGroup>
     <None Include="Resources\HBICON.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Resources\GCN ICON2.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Resources\wii3New.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Resources\GCN ICON3.png" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\NDS Alt1.png" />
@@ -741,7 +703,6 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="UI\Images\u.png" />
-    <Resource Include="UI\Images\vwii.png" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="UI\Images\bg maybe wpf3.png" />

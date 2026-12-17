@@ -28,7 +28,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
         Bitmap b;
         string console = "other";
         bool drc = false;
-        private string backupcons;
         private bool _disposed;
 
         public ImageCreator(string name)
@@ -376,47 +375,14 @@ namespace UWUVCI_AIO_WPF.UI.Windows
 
         private void pal_Click(object sender, RoutedEventArgs e)
         {
-            if (console != "WII" && backupcons != "WII")
-            {
-                bi.Frame = pal.IsChecked == true ? Properties.Resources.SNES_PAL : Properties.Resources.SNES_USA;
-            }
-            else
-            {
-                console = "WII";
-                switchs(Visibility.Hidden);
-
-                bi.Frame = pal.IsChecked == true ? Properties.Resources.WII : Properties.Resources.WIIWARE;
-            }
-
+            bi.Frame = pal.IsChecked == true ? Properties.Resources.SNES_PAL : Properties.Resources.SNES_USA;
             b = bi.Create(console);
             Image.Source = BitmapToImageSource(b);
         }
 
         private void RadioButton_Click(object sender, RoutedEventArgs e)
         {
-            if (console != "WII" && backupcons != "WII")
-            {
-                backupcons = console;
-                bi.Frame = Properties.Resources.SFAM;
-            }
-            else
-            {
-                backupcons = "WII";
-                if (altwii.IsChecked == false)
-                {
-                    console = "WII";
-                    switchs(Visibility.Hidden);
-                    bi.Frame = Properties.Resources.homebrew3;
-                }
-                else
-                {
-                    switchs(Visibility.Visible);
-                    console = "other";
-                    bi.Frame = Properties.Resources.wii3New;
-                }
-
-            }
-
+            bi.Frame = Properties.Resources.SFAM;
             b = bi.Create(console);
             Image.Source = BitmapToImageSource(b);
         }
@@ -433,39 +399,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
             ReleaseYearLabel.IsEnabled = RLEn.IsChecked == true;
 
             DrawImage();
-        }
-
-        private void switchs(Visibility v)
-        {
-            GameName1.Visibility = v;
-            GameName2.Visibility = v;
-
-            ReleaseYear.Visibility = v;
-
-            Players.Visibility = v;
-
-            if (v == Visibility.Hidden)
-            {
-                bi.NameLine1 = "";
-                bi.NameLine2 = "";
-                bi.Released = 0;
-                bi.Players = 0;
-            }
-            else
-            {
-                bi.NameLine1 = GameName1.Text;
-                bi.NameLine2 = GameName2.Text;
-                if (!string.IsNullOrEmpty(ReleaseYear.Text))
-                {
-                    bi.Released = Convert.ToInt32(ReleaseYear.Text);
-                }
-                if (!string.IsNullOrEmpty(Players.Text))
-                {
-                    bi.Players = Convert.ToInt32(Players.Text);
-                }
-
-            }
-
         }
     }
 }

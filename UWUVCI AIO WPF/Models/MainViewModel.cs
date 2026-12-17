@@ -1612,9 +1612,6 @@ namespace UWUVCI_AIO_WPF
             if (!File.Exists(path + "msx"))
                 ret.Add(path + "msx");
 
-            if (!File.Exists(path + "wii"))
-                ret.Add(path + "wii");
-
             return ret;
         }
         public static void DownloadBase(string name, MainViewModel mvm)

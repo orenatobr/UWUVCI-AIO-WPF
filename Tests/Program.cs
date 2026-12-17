@@ -404,6 +404,12 @@ namespace UWUVCI.RegressionTests
                 catch (TargetInvocationException ex) when (ex.InnerException is NotSupportedException) { message = ex.InnerException.Message; }
                 Check(message.Contains("TeconMoon"), console + " must be refused with a pointer to TeconMoon.");
             }
+
+            Check(!MainViewModel.GetMissingVCBs().Any(file => file.EndsWith("wii", StringComparison.OrdinalIgnoreCase)),
+                "The Wii base list is still downloaded.");
+            foreach (PropertyInfo resource in app.GetType("UWUVCI_AIO_WPF.Properties.Resources", true)
+                .GetProperties(BindingFlags.NonPublic | BindingFlags.Static))
+                Check(!Regex.IsMatch(resource.Name, "^(Wii|GCN)|^homebrew3$", RegexOptions.IgnoreCase), "Wii or GameCube art is still embedded: " + resource.Name);
         }
 
         private static void TestNdsJson(int brightness, int pixelArt)

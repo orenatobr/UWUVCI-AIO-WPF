@@ -41,6 +41,7 @@ namespace UWUVCI.RegressionTests
                 Run("N64 malformed layouts fail without partial patches", TestMalformedLayouts);
                 Run("N64 injects cut the black border and render at 864 x 648", () => TestN64Picture("NXXE", null, 16, 16, true));
                 Run("N64 games that read the screen back keep 640 x 480", () => TestN64Picture("CZLE", null, 16, 16, false));
+                Run("N64 canvas keys already in the ini are replaced", TestN64CanvasReplacesKeys);
                 Run("N64 ini with its own clip is not cut twice", () => TestN64Picture("NXXE", "[Render]\r\nClipRight = 55\r\n", 0, 0, false));
                 Run("Quiz selects every topic and shuffles questions and answers", TestQuizRandomization);
                 Run("Incomplete quiz cannot pass", TestIncompleteQuiz);
@@ -139,6 +140,15 @@ namespace UWUVCI.RegressionTests
                 Check(Math.Abs(Uv(1) - top / 480f) < 0.0001f && Math.Abs(Uv(2) - (1f - right / 640f)) < 0.0001f, "The border was not cut.");
             string ini = File.ReadAllText(iniPath);
             Check(ini.Contains("CanvasWidth = 864\r\n") == sharper, "Wrong render size.");
+        }
+
+        private static void TestN64CanvasReplacesKeys()
+        {
+            string ini = N64Picture.WithCanvas("[render] \r\nCanvasWidth = 640\r\nZClip = 1\r\n[Sound]\r\nResample = 32000\r\n");
+            Check(ini.Split(new[] { "CanvasWidth" }, StringSplitOptions.None).Length == 2, "CanvasWidth must appear once.");
+            Check(ini.ToLower().Split(new[] { "[render]" }, StringSplitOptions.None).Length == 2, "There must be one Render section.");
+            Check(ini.Contains("CanvasWidth = 864\r\n") && ini.Contains("CanvasHeight = 648\r\n") && ini.Contains("ZClip = 1\r\n"),
+                "The canvas was not set or another key was lost.");
         }
 
         private static void TestMalformedLayouts()

@@ -37,11 +37,7 @@ namespace UWUVCI_AIO_WPF.Classes
             string ini = File.Exists(iniPath) ? File.ReadAllText(iniPath) : "";
             if (!customIni && !Table.Value.Item2.Contains(gameCode.Substring(0, 3)))
             {
-                // The engine reads only half of an LF file, so the whole ini is written with CRLF.
-                string text = ini.Replace("\r\n", "\n").TrimEnd('\n');
-                const string canvas = "[Render]\nCanvasWidth = 864\nCanvasHeight = 648";
-                text = text.Contains("[Render]") ? text.Replace("[Render]", canvas) : (text + "\n\n" + canvas).TrimStart('\n');
-                File.WriteAllText(iniPath, text.Replace("\n", "\r\n") + "\r\n");
+                File.WriteAllText(iniPath, WithCanvas(ini));
             }
 
             // An ini that clips the picture itself frames it its own way; cutting the layout too would cut twice.
@@ -65,6 +61,24 @@ namespace UWUVCI_AIO_WPF.Classes
                 N64FrameLayoutPatcher.Apply(archive, widescreen, removeDarkFilter);
             }
             File.WriteAllBytes(layout, archive);
+        }
+
+        /// <summary>The ini with the 864 x 648 canvas in its Render section, replacing keys that are already there.</summary>
+        /// <param name="ini">Ini text with any line ending.</param>
+        /// <returns>The new text with CRLF endings; the engine reads only half of an LF file.</returns>
+        public static string WithCanvas(string ini)
+        {
+            var lines = ini.Replace("\r\n", "\n").TrimEnd('\n').Split('\n').ToList();
+            lines.RemoveAll(l => Regex.IsMatch(l, @"^\s*Canvas(Width|Height)\s*=", RegexOptions.IgnoreCase));
+            int section = lines.FindIndex(l => l.Trim().Equals("[Render]", StringComparison.OrdinalIgnoreCase));
+            if (section < 0)
+            {
+                lines.Add("");
+                lines.Add("[Render]");
+                section = lines.Count - 1;
+            }
+            lines.InsertRange(section + 1, new[] { "CanvasWidth = 864", "CanvasHeight = 648" });
+            return string.Join("\r\n", lines).TrimStart('\r', '\n') + "\r\n";
         }
 
         private static Tuple<Dictionary<string, PictureClip>, HashSet<string>> Load()

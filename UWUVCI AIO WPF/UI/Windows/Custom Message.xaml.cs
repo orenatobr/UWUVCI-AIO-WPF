@@ -154,8 +154,7 @@ namespace UWUVCI_AIO_WPF.UI.Windows
         private void nc_Click(object sender, RoutedEventArgs e)
         {
             Close();
-            // false: no Nintendont files on the SD card, GameCube is left to TeconMoon's injector.
-            SDSetup sd = new SDSetup(false, path);
+            SDSetup sd = new SDSetup(path);
             try
             {
                 sd.Owner = (FindResource("mvm") as MainViewModel).mw;

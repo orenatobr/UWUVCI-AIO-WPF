@@ -246,6 +246,37 @@
     <Compile Include="Classes\BootImage.cs" />
     <Compile Include="Classes\N64FrameLayoutPatcher.cs" />
     <Compile Include="Classes\N64Picture.cs" />
+    <Compile Include="..\mac\src\UWUVCI.Core\Compat\CompatList.cs">
+      <Link>Classes\CompatList.cs</Link>
+    </Compile>
+    <EmbeddedResource Include="..\mac\src\UWUVCI.Core\Compat\Data\N64Compat.json">
+      <Link>Resources\N64Compat.json</Link>
+      <LogicalName>N64Compat.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\mac\src\UWUVCI.Core\Compat\Data\GBACompat.json">
+      <Link>Resources\GBACompat.json</Link>
+      <LogicalName>GBACompat.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\mac\src\UWUVCI.Core\Compat\Data\NDSCompat.json">
+      <Link>Resources\NDSCompat.json</Link>
+      <LogicalName>NDSCompat.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\mac\src\UWUVCI.Core\Compat\Data\NESCompat.json">
+      <Link>Resources\NESCompat.json</Link>
+      <LogicalName>NESCompat.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\mac\src\UWUVCI.Core\Compat\Data\SNESCompat.json">
+      <Link>Resources\SNESCompat.json</Link>
+      <LogicalName>SNESCompat.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\mac\src\UWUVCI.Core\Compat\Data\TG16Compat.json">
+      <Link>Resources\TG16Compat.json</Link>
+      <LogicalName>TG16Compat.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\mac\src\UWUVCI.Core\Compat\Data\MSXCompat.json">
+      <Link>Resources\MSXCompat.json</Link>
+      <LogicalName>MSXCompat.json</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\mac\src\UWUVCI.Core\N64\Data\n64-picture-clips.txt">
       <Link>Resources\n64-picture-clips.txt</Link>
       <LogicalName>n64-picture-clips.txt</LogicalName>

@@ -33,6 +33,10 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
 
+        <TextBlock Text="{Binding Inject.CompatSummary}" TextWrapping="Wrap"
+                   IsVisible="{Binding Inject.CompatSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   AutomationProperties.Name="Compatibility" />
+
         <StackPanel Spacing="8" IsVisible="{Binding Inject.ShowKeyField}">
           <TextBlock Text="Title key (32 hex characters)" Classes="label" />
           <TextBox Text="{Binding Inject.BaseKeyInput}" PasswordChar="•" MaxLength="32" Width="460"

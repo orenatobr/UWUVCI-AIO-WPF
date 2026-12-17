@@ -14,8 +14,8 @@ namespace UWUVCI_AIO_WPF.Classes
     /// </summary>
     internal static class N64Picture
     {
-        private static readonly Lazy<Tuple<Dictionary<string, PictureClip>, HashSet<string>>> Table =
-            new Lazy<Tuple<Dictionary<string, PictureClip>, HashSet<string>>>(Load);
+        private static readonly Lazy<Tuple<Dictionary<string, PictureClip>, HashSet<string>, Dictionary<string, string>>> Table =
+            new Lazy<Tuple<Dictionary<string, PictureClip>, HashSet<string>, Dictionary<string, string>>>(Load);
 
         /// <summary>Applies layout and ini changes to a base that already holds the ROM and its ini.</summary>
         /// <param name="baseDir">Folder of the base, with content inside.</param>
@@ -25,19 +25,23 @@ namespace UWUVCI_AIO_WPF.Classes
         public static void Apply(string baseDir, bool customIni, bool widescreen, bool removeDarkFilter)
         {
             string rom = Directory.GetFiles(Path.Combine(baseDir, "content", "rom"))[0];
-            var code = new byte[4];
+            var header = new byte[0x40];
             using (var stream = File.OpenRead(rom))
-            {
-                stream.Seek(0x3B, SeekOrigin.Begin);
-                stream.Read(code, 0, code.Length);
-            }
-            string gameCode = Encoding.ASCII.GetString(code);
+                stream.Read(header, 0, header.Length);
+            string gameCode = Encoding.ASCII.GetString(header, 0x3B, 4);
+            string checksums = BitConverter.ToString(header, 0x10, 8).Replace("-", "");
 
             string iniPath = Path.Combine(baseDir, "content", "config", Path.GetFileName(rom) + ".ini");
             string ini = File.Exists(iniPath) ? File.ReadAllText(iniPath) : "";
-            if (!customIni && !Table.Value.Item2.Contains(gameCode.Substring(0, 3)))
+            if (!customIni)
             {
-                File.WriteAllText(iniPath, WithCanvas(ini));
+                string text = ini;
+                if (!Table.Value.Item2.Contains(gameCode.Substring(0, 3)))
+                    text = WithCanvas(text);
+                if (Table.Value.Item3.TryGetValue(checksums, out string cheat))
+                    text = text.Replace("\r\n", "\n").TrimEnd('\n').Replace("\n", "\r\n") + "\r\n\r\n" + cheat;
+                if (text != ini)
+                    File.WriteAllText(iniPath, text);
             }
 
             // An ini that clips the picture itself frames it its own way; cutting the layout too would cut twice.
@@ -81,10 +85,11 @@ namespace UWUVCI_AIO_WPF.Classes
             return string.Join("\r\n", lines).TrimStart('\r', '\n') + "\r\n";
         }
 
-        private static Tuple<Dictionary<string, PictureClip>, HashSet<string>> Load()
+        private static Tuple<Dictionary<string, PictureClip>, HashSet<string>, Dictionary<string, string>> Load()
         {
             var clips = new Dictionary<string, PictureClip>(StringComparer.Ordinal);
             var readBack = new HashSet<string>(StringComparer.Ordinal);
+            var cheats = new Dictionary<string, string>(StringComparer.Ordinal);
             using (var stream = typeof(N64Picture).Assembly.GetManifestResourceStream("n64-picture-clips.txt"))
             using (var reader = new StreamReader(stream ?? throw new InvalidOperationException("n64-picture-clips.txt is missing.")))
             {
@@ -99,11 +104,18 @@ namespace UWUVCI_AIO_WPF.Classes
                         readBack.UnionWith(f.Skip(1));
                         continue;
                     }
+                    if (f[0] == "cheat")
+                    {
+                        // Type 2 is compared and rewritten every frame; type 1 is written before the game has loaded its code.
+                        cheats.Add(f[1] + f[2], "[Cheat]\r\nCheat0 = 2\r\nCheat0_Addr = 0x" + f[3] +
+                            "\r\nCheat0_Value = 0x" + f[4] + "\r\nCheat0_Bytes = 4\r\n");
+                        continue;
+                    }
                     int[] n = f.Skip(1).Select(v => int.Parse(v, CultureInfo.InvariantCulture)).ToArray();
                     clips.Add(f[0], new PictureClip(n[0], n[1], n[2], n[3]));
                 }
             }
-            return Tuple.Create(clips, readBack);
+            return Tuple.Create(clips, readBack, cheats);
         }
     }
 }

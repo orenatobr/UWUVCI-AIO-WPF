@@ -111,6 +111,18 @@ public class N64InjectorTests
     }
 
     [Theory]
+    [InlineData(0x0A5D8F83u, 0x98C5371Au, true)]    // Majora's Mask, Europe 1.1
+    [InlineData(0x0A5D8F83u, 0x98C5371Bu, false)]   // any other ROM: nothing is written into its memory
+    public void Inject_MajorasMaskEurope_StopsTheGameFromDrawingItsLetterbox(uint crc1, uint crc2, bool patched)
+    {
+        using var b = new TestBase();
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64("ZELDA MAJORA'S MASK", crc1, crc2)), new N64Options());
+        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
+        foreach (var line in new[] { "[Cheat]", "Cheat0 = 2", "Cheat0_Addr = 0x80161ED4", "Cheat0_Value = 0xA3200001", "Cheat0_Bytes = 4" })
+            Assert.Equal(patched, ini.Contains(line + "\r\n"));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Inject_ALayoutThatCannotBeCroppedStillInjects(bool widescreen)

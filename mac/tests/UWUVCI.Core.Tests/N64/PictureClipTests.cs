@@ -13,7 +13,7 @@ public class PictureClipTests
     [InlineData("NBKP", 0, 0, 0, 55)]     // published ini, matches the bar measured in Cemu
     [InlineData("NBKE", 0, 47, 0, 55)]
     [InlineData("NBME", 11, 13, 15, 17)]  // measured on the official release
-    [InlineData("CFZE", 15, 17, 23, 23)]
+    [InlineData("CFZE", 31, 31, 23, 23)]  // the widest border any scene draws; the HUD stays inside it
     [InlineData("NKTE", 0, 0, 0, 2)]      // Nintendo's own ini
     [InlineData("NYWE", 0, 0, 0, 0)]      // fills the frame: nothing to cut
     [InlineData("NPFE", 0, 0, 0, 0)]

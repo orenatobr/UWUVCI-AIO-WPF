@@ -50,11 +50,11 @@ public sealed class RomDetection
     /// <summary>The database entry, if any.</summary>
     public N64Game? Game => _game;
 
-    /// <summary>Ini options for the given Expansion Pak choice (null follows the game profile).</summary>
-    public VcIniOptions Profile(bool? expansionPak, BackupType? save = null) => N64Profiles.For(_game, _header, expansionPak, save);
+    /// <summary>The ini options chosen for this game.</summary>
+    public VcIniOptions Profile() => N64Profiles.For(_game, _header, null);
 
-    /// <summary>The ini text that would be written for the given Expansion Pak choice.</summary>
-    public string BuildIni(bool? expansionPak, BackupType? save = null) => VcIni.Build(Profile(expansionPak, save));
+    /// <summary>The ini text that will be written.</summary>
+    public string BuildIni() => VcIni.Build(Profile());
 }
 
 /// <summary>Reads an N64 ROM header and looks the game up.</summary>

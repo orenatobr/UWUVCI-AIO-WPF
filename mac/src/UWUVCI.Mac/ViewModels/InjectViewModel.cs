@@ -21,17 +21,6 @@ public enum InjectPhase
     Done,
 }
 
-/// <summary>Expansion Pak choice: follow the game profile, force on or force off.</summary>
-public enum PakChoice
-{
-    /// <summary>Follow the game profile.</summary>
-    Auto,
-    /// <summary>Force the Expansion Pak on.</summary>
-    On,
-    /// <summary>Force the Expansion Pak off.</summary>
-    Off,
-}
-
 /// <summary>Internal render size: what suits the game, the engine's own 640 x 480, or 864 x 648.</summary>
 public enum ResolutionChoice
 {
@@ -105,13 +94,6 @@ public sealed partial class InjectViewModel : ObservableObject
     [ObservableProperty]
     private bool _isIniPreviewOpen;
 
-    /// <summary>Expansion Pak choice.</summary>
-    [ObservableProperty]
-    private PakChoice _pakChoice;
-
-    /// <summary>Choices for the Expansion Pak control.</summary>
-    public PakChoice[] PakChoices { get; } = Enum.GetValues<PakChoice>();
-
     /// <summary>The detected ROM, or null.</summary>
     public RomDetection? Detection => _detection;
 
@@ -158,7 +140,7 @@ public sealed partial class InjectViewModel : ObservableObject
     public bool RomInDatabase => _detection?.InDatabase ?? false;
 
     /// <summary>Region in words.</summary>
-    public string RomRegion => _detection is null ? "" : _detection.Profile(null).Region switch
+    public string RomRegion => _detection is null ? "" : _detection.Profile().Region switch
     {
         "US" => "United States",
         "JP" => "Japan",
@@ -177,25 +159,27 @@ public sealed partial class InjectViewModel : ObservableObject
         _ => "",
     };
 
-    /// <summary>Which controller accessory the ini plugs in.</summary>
+    /// <summary>Which controller accessory the emulator will plug in.</summary>
     public string RomControllers
     {
         get
         {
             if (_detection is null) return "";
-            var p = _detection.Profile(PakValue);
-            return p.Rumble ? "Rumble Pak" : p.MemPack ? "Controller Pak" : "None";
+            var p = _detection.Profile();
+            var both = _detection.Game is { Rumble: true, MemPak: true };
+            if (p.MemPack) return both ? "Controller Pak, where this game saves (one accessory at a time, so no Rumble)" : "Controller Pak";
+            if (p.Rumble) return both ? "Rumble Pak (one accessory at a time, so no Controller Pak)" : "Rumble Pak";
+            // With neither key in the ini the emulator still plugs a Rumble Pak.
+            return _detection.Game is null ? "Rumble Pak, the emulator's default" : "Not used by this game";
         }
     }
 
-    /// <summary>Whether the ini enables the Expansion Pak.</summary>
+    /// <summary>Whether the game runs with the Expansion Pak.</summary>
     public string RomExpansionPak => _detection is null ? ""
-        : _detection.Profile(PakValue).ExpansionPak ? "Enabled (experimental)" : "Not enabled";
+        : _detection.Profile().ExpansionPak == false ? "Off: this game runs with 4 MB" : "On (8 MB)";
 
     /// <summary>The ini that will be written, read only.</summary>
-    public string IniPreview => _detection?.BuildIni(PakValue) ?? "";
-
-    private bool? PakValue => PakChoice switch { PakChoice.On => true, PakChoice.Off => false, _ => null };
+    public string IniPreview => _detection?.BuildIni() ?? "";
 
     /// <summary>Detects an N64 ROM and fills the detection card.</summary>
     public void SetRom(string? path)
@@ -267,8 +251,6 @@ public sealed partial class InjectViewModel : ObservableObject
             && _autoImages.TryGetValue(DrcBoot, out var drc) && DrcBoot.Path == drc)
             DrcBoot.Clear();
     }
-
-    partial void OnPakChoiceChanged(PakChoice value) => Revalidate();
 
     // ---- Base ----
 
@@ -631,7 +613,6 @@ public sealed partial class InjectViewModel : ObservableObject
         WideScreen = false;
         DarkFilter = false;
         ResolutionChoice = ResolutionChoice.Auto;
-        PakChoice = PakChoice.Auto;
         ResultPath = null;
         ErrorMessage = null;
         Percent = 0;
@@ -644,7 +625,6 @@ public sealed partial class InjectViewModel : ObservableObject
     {
         N64 = new N64Options
         {
-            ExpansionPak = PakValue,
             WideScreen = WideScreen,
             DarkFilter = DarkFilter,
             Canvas = ResolutionChoice switch { ResolutionChoice.Original => UWUVCI.Core.N64.N64Profiles.StandardCanvas, ResolutionChoice.Sharp => UWUVCI.Core.N64.N64Profiles.SharpCanvas, _ => null },

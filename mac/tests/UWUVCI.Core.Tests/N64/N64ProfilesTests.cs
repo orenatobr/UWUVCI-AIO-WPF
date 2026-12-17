@@ -161,14 +161,14 @@ public class N64ProfilesTests
     }
 
     [Fact]
-    public void Conker_UsesEepromTimerVsync_PakOffByDefault()
+    public void Conker_UsesEepromTimerVsync_AndTheDefaultRam()
     {
         var o = ProfileFor(0x30C7AC50, 0x7704072D);
         Assert.Equal(BackupType.Eeprom, o.BackupType);
         Assert.Equal("2048", o.BackupSize);
         Assert.True(o.RetraceByVsync);
         Assert.True(o.UseTimer);
-        Assert.False(o.ExpansionPak);
+        Assert.Null(o.ExpansionPak);
         Assert.Equal("US", o.Region);
     }
 
@@ -179,7 +179,7 @@ public class N64ProfilesTests
         Assert.Equal(BackupType.Flash, o.BackupType);
         Assert.Null(o.BackupSize);
         Assert.True(o.UseTimer);
-        Assert.False(o.ExpansionPak);
+        Assert.Null(o.ExpansionPak);
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public class N64ProfilesTests
         Assert.Equal("512", o.BackupSize);
         Assert.True(o.UseTimer);
         Assert.Null(o.ExtraSections);
-        Assert.False(o.ExpansionPak);
+        Assert.Null(o.ExpansionPak);
     }
 
     [Fact]
@@ -206,7 +206,7 @@ public class N64ProfilesTests
         var o = ProfileFor(0x49088A11, 0x6494957E);
         Assert.True(o.MemPack);
         Assert.False(o.Rumble);
-        Assert.False(o.ExpansionPak);
+        Assert.Null(o.ExpansionPak);
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public class N64ProfilesTests
     {
         var o = ProfileFor(0x2F70F10D, 0x5C4187FF);
         Assert.True(o.MemPack);
-        Assert.False(o.ExpansionPak);
+        Assert.Null(o.ExpansionPak);
     }
 
     [Fact]
@@ -231,6 +231,6 @@ public class N64ProfilesTests
         Assert.Equal("MY HOMEBREW", o.GameName);
         Assert.Equal("US", o.Region);
         Assert.Equal(BackupType.Auto, o.BackupType);
-        Assert.False(o.ExpansionPak);
+        Assert.Null(o.ExpansionPak);
     }
 }

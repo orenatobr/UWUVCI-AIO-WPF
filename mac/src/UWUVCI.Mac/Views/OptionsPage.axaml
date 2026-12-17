@@ -38,26 +38,5 @@
         </ListBox>
       </StackPanel>
     </Border>
-
-    <Border Classes="card">
-      <StackPanel Spacing="8">
-        <TextBlock Text="Expansion Pak (experimental)" Classes="section" />
-        <TextBlock Classes="muted"
-                   Text="Auto and Off leave it out, which is what every published ini does. On adds the 4 MB Expansion Pak to the ini. Nobody has confirmed that this helps, so try it only for games that fail without it." />
-        <ListBox ItemsSource="{Binding Inject.PakChoices}" SelectedItem="{Binding Inject.PakChoice}"
-                 AutomationProperties.Name="Expansion Pak choice">
-          <ListBox.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" Spacing="8" />
-            </ItemsPanelTemplate>
-          </ListBox.ItemsPanel>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:PakChoice">
-              <TextBlock Text="{Binding}" MinWidth="56" TextAlignment="Center" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </StackPanel>
-    </Border>
   </StackPanel>
 </UserControl>

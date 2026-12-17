@@ -129,6 +129,7 @@ public sealed partial class InjectViewModel : ObservableObject
         DrcBoot = new ImageSlot("GamePad boot screen", "854 x 480, defaults to the TV image");
         Logo = new ImageSlot("Logo", "170 x 42");
         foreach (var slot in ImageSlots) slot.Changed += (_, _) => Revalidate();
+        TvBoot.Changed += (_, _) => OnTvBootChanged();
         _outputDir = settings.OutputDir;
         settings.PropertyChanged += OnSettingsChanged;
     }
@@ -263,6 +264,64 @@ public sealed partial class InjectViewModel : ObservableObject
         Revalidate();
         // A folder the user picked stays; otherwise select the documented base for them.
         if (IsRomValid && !IsNative && !IsCustomBase && Recommended() is { } option) _ = ChooseBaseAsync(option);
+        _ = FillDetailsAsync();
+    }
+
+    // What this class filled in, so the next ROM can replace it and leave the user's own choices alone.
+    private string? _autoName;
+    private readonly Dictionary<ImageSlot, string> _autoImages = [];
+
+    /// <summary>Fills the name from the ROM, then the images when they arrive.</summary>
+    private async Task FillDetailsAsync()
+    {
+        var detection = _detection;
+        ForgetAutoImages();
+        ArtStatus = "";
+        if (GameName.Length == 0 || GameName == _autoName) GameName = _autoName = IsRomValid ? detection!.MenuName : "";
+        if (detection is null || !IsRomValid) return;
+
+        ArtStatus = "Looking for artwork...";
+        var art = new GameArtFiles(null, null, null, "No artwork could be prepared. You can choose your own images.");
+        try
+        {
+            art = await _service.FetchArtAsync(detection.ArtRequest, CancellationToken.None).ConfigureAwait(true);
+        }
+        catch (Exception e)
+        {
+            // Artwork is optional: nothing here may stop an inject.
+            _log.LogWarning("Artwork fetch failed: {Type}", e.GetType().Name);
+        }
+        // Another ROM was chosen while this one was downloading.
+        if (!ReferenceEquals(detection, _detection)) return;
+
+        Fill(Icon, art.Icon);
+        Fill(TvBoot, art.TvBoot);
+        // Only beside our own TV image: an empty GamePad slot already follows the user's.
+        if (_autoImages.ContainsKey(TvBoot)) Fill(DrcBoot, art.TvBoot);
+        Fill(Logo, art.Logo);
+        ArtStatus = art.Note;
+    }
+
+    private void Fill(ImageSlot slot, string? file)
+    {
+        if (file is null || slot.HasImage) return;
+        slot.Set(file);
+        if (slot.Path is { } path) _autoImages[slot] = path;
+    }
+
+    private void ForgetAutoImages()
+    {
+        foreach (var (slot, path) in _autoImages.ToArray())
+            if (slot.Path == path) slot.Clear();
+        _autoImages.Clear();
+    }
+
+    // A TV image of the user's own must also reach the GamePad.
+    private void OnTvBootChanged()
+    {
+        if (_autoImages.TryGetValue(TvBoot, out var tv) && TvBoot.Path != tv
+            && _autoImages.TryGetValue(DrcBoot, out var drc) && DrcBoot.Path == drc)
+            DrcBoot.Clear();
     }
 
     partial void OnPakChoiceChanged(PakChoice value) => Revalidate();
@@ -494,6 +553,10 @@ public sealed partial class InjectViewModel : ObservableObject
     [ObservableProperty]
     private string _gameName = "";
 
+    /// <summary>What happened to the automatic artwork, or empty.</summary>
+    [ObservableProperty]
+    private string _artStatus = "";
+
     /// <summary>Menu icon.</summary>
     public ImageSlot Icon { get; }
 
@@ -724,6 +787,9 @@ public sealed partial class InjectViewModel : ObservableObject
         _detection = null;
         RomError = null;
         GameName = "";
+        ArtStatus = "";
+        _autoName = null;
+        _autoImages.Clear();
         foreach (var s in ImageSlots) s.Clear();
         WideScreen = false;
         DarkFilter = false;

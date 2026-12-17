@@ -17,6 +17,9 @@ public interface IInjectService
     Task<NativeLayout> InjectNativeAsync(InjectRequest request, string outputRoot, string commonKey,
         IProgress<InjectProgress> progress, CancellationToken ct);
 
+    /// <summary>Gets the menu images of a game, from the cache, the image repositories or drawn from its name.</summary>
+    Task<GameArtFiles> FetchArtAsync(ArtRequest request, CancellationToken ct);
+
     /// <summary>Downloads and decrypts a base into <paramref name="destDir"/>.</summary>
     Task DownloadBaseAsync(string titleId, string titleKey, string commonKey, string destDir,
         IProgress<InjectProgress> progress, CancellationToken ct);
@@ -25,6 +28,16 @@ public interface IInjectService
 /// <summary><see cref="IInjectService"/> backed by <see cref="WupInjector"/> and <see cref="BaseProvider"/>.</summary>
 public sealed class InjectService : IInjectService
 {
+    private static readonly HttpClient ArtClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(10),
+        MaxResponseContentBufferSize = InputGuard.MaxSmallFileBytes,
+    };
+
+    /// <inheritdoc />
+    public Task<GameArtFiles> FetchArtAsync(ArtRequest request, CancellationToken ct) =>
+        GameArt.FetchAsync(ArtClient, AppPaths.ImagesDir, request, ct);
+
     /// <inheritdoc />
     public Task<string> InjectAsync(InjectRequest request, string outputRoot, string commonKey,
         IProgress<InjectProgress> progress, CancellationToken ct) =>

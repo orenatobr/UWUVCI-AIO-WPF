@@ -16,6 +16,9 @@ public static class AppPaths
     /// <summary>Where downloaded and decrypted bases are kept.</summary>
     public static string BasesDir => Path.Combine(DataDir, "bases");
 
+    /// <summary>Where downloaded and drawn artwork is kept.</summary>
+    public static string ImagesDir => Path.Combine(DataDir, "images");
+
     /// <summary>The diagnostic log.</summary>
     public static string LogFile => Path.Combine(Home, "Library", "Logs", "UWUVCI", "uwuvci.log");
 

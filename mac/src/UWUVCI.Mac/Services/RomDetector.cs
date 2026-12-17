@@ -29,6 +29,21 @@ public sealed class RomDetection
     /// <summary>Game name from the database, or the header title for unknown ROMs.</summary>
     public string Name => _game?.Name ?? _header.Title;
 
+    /// <summary>The name to show in the Wii U menu. Unknown ROMs go by their file name.</summary>
+    public string MenuName
+    {
+        get
+        {
+            var name = GameArt.MenuName(_game?.Name ?? System.IO.Path.GetFileNameWithoutExtension(Path));
+            return name.Length > 0 ? name : GameArt.MenuName(_header.Title);
+        }
+    }
+
+    /// <summary>What the artwork search needs to know about this ROM.</summary>
+    public ArtRequest ArtRequest => new(_header.GameCode, MenuName,
+        [System.IO.Path.GetFileNameWithoutExtension(Path), _game?.Name ?? "", _header.Title],
+        _header.RegionCode switch { 'E' => "USA", 'J' => "Japan", _ => "Europe" });
+
     /// <summary>True when the ROM checksums were found in the game database.</summary>
     public bool InDatabase => _game is not null;
 

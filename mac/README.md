@@ -17,7 +17,7 @@ It downloads the latest release, checks its SHA-256, installs `UWUVCI.app` into 
 
 ## Scope
 
-Only Nintendo 64 works today. The other consoles are listed in the picker but disabled, because Core does not implement them yet. Each card has a small line art icon (a pad, handheld or keyboard silhouette drawn as vector geometry, no logos) in its own accent colour.
+Only Nintendo 64 works today. NES, Super Nintendo, Game Boy Advance, Nintendo DS, TurboGrafx-16 and MSX are listed in the picker but disabled, because Core does not implement them yet. Wii and GameCube are left out on purpose: inject those with TeconMoon's injector. Each card has a small line art icon (a pad, handheld or keyboard silhouette drawn as vector geometry, no logos) in its own accent colour.
 
 The flow is a single window with a step list: console, ROM, base, name and images, N64 options, output. You can drop a ROM or choose one, and a card shows what was detected (game, region, save type, controller accessory, Expansion Pak) with a read only preview of the ini that will be written. The base is chosen from a dropdown of the 11 N64 Virtual Console bases, as in the original UWUVCI. Choosing one downloads it automatically: the first time you type that base's title key (the app checks it against a stored hash and ships no keys), it is saved in `settings.json` and later picks download with no prompt. A base already downloaded under the app folder is reused at once. Downloads need the common key from Settings. A decrypted folder (`code`, `content`, `meta`) is still available below the dropdown as a secondary option. The Wii U common key is set once in Settings.
 
@@ -34,6 +34,12 @@ each, one M series Mac). The bundle grows from 109 MB to 128 MB. Packing and ima
 arm64 with no Rosetta, Wine or Java.
 
 Scope of the optimization: that is all. Packing a 53 MB base takes about 1.5 s on an M1 Pro, so there is no hot path worth parallelizing, and no Metal or Accelerate work was done because the app does no GPU or numeric work. The Wii U title itself is produced by the same steps as on Windows, so performance on the console does not depend on the Mac.
+
+## Picture and resolution
+
+An N64 inject on the Virtual Console engine fills the whole 4:3 frame: the black border each game draws is cut in the frame layout.
+It renders at 864 x 648, except games known to read the screen back (Zelda, Pokemon Snap, Donkey Kong 64, Banjo-Tooie and others), which
+keep 640 x 480. The Options step can force either size. Values and measurements are in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## Command line
 

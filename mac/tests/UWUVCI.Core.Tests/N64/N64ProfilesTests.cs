@@ -66,6 +66,19 @@ public class N64ProfilesTests
     }
 
     [Fact]
+    public void Canvas_IsSharperByDefault() =>
+        Assert.Equal((864, 648), N64Profiles.Canvas(null, new RomHeader(1, 2, "GAME", "NXXE"), null));
+
+    [Theory]
+    [InlineData("CZLE")]   // Ocarina of Time: the pause background is the drawn picture
+    [InlineData("NZSP")]   // Majora's Mask, the same
+    [InlineData("NPFE")]   // Pokemon Snap reads its photos back
+    [InlineData("NDOE")]   // Donkey Kong 64
+    [InlineData("NYSE")]   // Yoshi's Story: Nintendo's own ini lowers the canvas
+    public void Canvas_StaysAtTheEngineSizeForGamesThatReadThePictureBack(string code) =>
+        Assert.Null(N64Profiles.Canvas(null, new RomHeader(1, 2, "GAME", code), null));
+
+    [Fact]
     public void Canvas_AnExplicitSizeIsKept()
     {
         var g = N64GameDatabase.Find(0xC2E9AA9A, 0x475D70AA)!;
@@ -119,9 +132,10 @@ public class N64ProfilesTests
     [Fact]
     public void BanjoTooieEu_ClipsTheRightEdgeSoThePictureFillsTheFrame()
     {
-        var o = N64Profiles.For(null, new RomHeader(1, 2, "Banjo-Tooie (E)", "NB7P"), null);
-        Assert.Contains("[Render]\nClipRight = 33", o.ExtraSections);   // the right 5% of the EU picture is black; 55 also cut real content
-        Assert.Contains("StickModify = 2", o.ExtraSections);   // the existing section is kept
+        var header = new RomHeader(1, 2, "Banjo-Tooie (E)", "NB7P");
+        Assert.Equal(new PictureClip(0, 0, 0, 33), PictureClip.ForCode(header.GameCode));   // the right 5% of the EU picture is black; 55 also cut real content
+        Assert.Contains("StickModify = 2", N64Profiles.For(null, header, null).ExtraSections);
+        Assert.Equal(33f / 640f, PictureClip.ForCode(header.GameCode).ToCrop()!.Value.Right, 5);
     }
 
     [Fact]
@@ -131,24 +145,19 @@ public class N64ProfilesTests
         // The engine honors only the first key of [Render] (measured in Cemu: ClipRight first drops ClipBottom and the reverse),
         // so the two 5% bars of the US picture are cropped in the layout instead.
         Assert.DoesNotContain("[Render]", N64Profiles.For(null, header, null).ExtraSections);
-        var crop = N64Profiles.FrameCrop(null, header);
+        var crop = PictureClip.ForCode(header.GameCode).ToCrop();
         Assert.NotNull(crop);
         Assert.Equal(33f / 640f, crop!.Value.Right, 5);
         Assert.Equal(24f / 480f, crop.Value.Bottom, 5);
     }
 
     [Fact]
-    public void BanjoTooieEu_KeepsTheIniClipAndHasNoLayoutCrop()
+    public void BanjoTooieEu_CropsOnlyTheRightBarInTheLayout()
     {
         var header = new RomHeader(1, 2, "Banjo-Tooie (E)", "NB7P");
-        Assert.Null(N64Profiles.FrameCrop(null, header));   // the EU picture is cut at the bottom, not short of it
-        Assert.DoesNotContain("ClipBottom", N64Profiles.For(null, header, null).ExtraSections);
-    }
-
-    [Fact]
-    public void OtherGames_HaveNoLayoutCrop()
-    {
-        Assert.Null(N64Profiles.FrameCrop(null, new RomHeader(1, 2, "SOME GAME", "NXXE")));
+        var crop = PictureClip.ForCode(header.GameCode).ToCrop()!.Value;
+        Assert.Equal((33f / 640f, 0f, 0f, 0f), (crop.Right, crop.Bottom, crop.Left, crop.Top));   // the EU picture is cut at the bottom, not short of it
+        Assert.DoesNotContain("[Render]", N64Profiles.For(null, header, null).ExtraSections);
     }
 
     [Fact]

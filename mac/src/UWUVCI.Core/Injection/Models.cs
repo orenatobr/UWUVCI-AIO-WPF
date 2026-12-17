@@ -1,6 +1,6 @@
 namespace UWUVCI.Core.Injection;
 
-/// <summary>Consoles the injector knows about.</summary>
+/// <summary>Consoles the injector knows about. Wii and GameCube are left to TeconMoon's injector on purpose.</summary>
 public enum GameConsole
 {
     /// <summary>Nintendo Entertainment System.</summary>
@@ -17,10 +17,6 @@ public enum GameConsole
     Tg16,
     /// <summary>MSX.</summary>
     Msx,
-    /// <summary>Wii.</summary>
-    Wii,
-    /// <summary>GameCube.</summary>
-    GameCube,
 }
 
 /// <summary>User choices for an N64 inject.</summary>
@@ -49,9 +45,10 @@ public sealed record N64Options
     /// <summary>Keeps the engine patch that samples both texture tiles (default true). False is for speed tests only: the texture mask glitch comes back.</summary>
     public bool SampleBothTextures { get; init; } = true;
     /// <summary>
-    /// Internal render size of the engine ([Render] CanvasWidth and CanvasHeight). Null or 640 x 480 is the engine's own size. A larger one loses the shadows and
-    /// stretches the pause background (the read-back assumes 640 x 480). The largest the engine can
-    /// allocate is 896 x 672 (MEM1, see VC_INI_KEYS.md).
+    /// Internal render size of the engine ([Render] CanvasWidth and CanvasHeight). Null lets the game decide: 864 x 648, or the
+    /// engine's own 640 x 480 for a game that reads the drawn picture back (see <see cref="UWUVCI.Core.N64.PictureClip.ReadsPictureBack"/>),
+    /// because at any other size the console gets that read-back wrong. The largest the engine can allocate is 896 x 672 (MEM1,
+    /// see VC_INI_KEYS.md).
     /// </summary>
     public (int Width, int Height)? Canvas { get; init; }
     /// <summary>Draw the shadow ellipse even when the strip texture has data (implies the patch). Opt in; shadows are missing at a canvas other than 640 x 480 without it.</summary>

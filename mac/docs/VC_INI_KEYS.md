@@ -38,6 +38,12 @@ The engine contains a real RSP emulator and display list parsers for F3DEX1, S2D
 * Same picture as with no extra key: WaitOnlyFirst, WaitDelay, SIDelay, TimeIntDelay, TLBMissEnable, BootPCChange, FrameTickHack, AIIntPerFrame, NoCntPak, RSPAMultiCoreWait (value 1).
 * `RIntAfterGTask`, `GTaskDelay`, `RDPDelay`, `RDPInt` and `Skip` (value 1) change the behavior: the loading puzzle piece appears, but Cemu then presents about 0 frames per second and the picture does not progress in 5 minutes. These keys likely take other values than 1; the right values are not known.
 
+## Clip keys
+
+`[Render] ClipTop`, `ClipBottom`, `ClipLeft` and `ClipRight` cut that many canvas pixels and stretch the rest (scale them with the canvas).
+In Cemu the 2015 engine of the Donkey Kong 64 base (SVN 1680) ignored them, so the injector cuts the frame layout instead (see
+COMPATIBILITY.md).
+
 ## Canvas size limit (MEM1)
 
 `[Render] CanvasWidth` and `CanvasHeight` set the internal render size (default 640 x 480). The engine takes its color and depth

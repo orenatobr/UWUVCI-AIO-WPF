@@ -21,7 +21,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
 
     partial class SDSetup : Window, IDisposable
     {
-        bool gc = false;
         string path = "";
         ManagementEventWatcher watcher = new ManagementEventWatcher();
         ManagementEventWatcher watcher2 = new ManagementEventWatcher();
@@ -47,17 +46,13 @@ namespace UWUVCI_AIO_WPF.UI.Windows
                
             }
         }
-        public SDSetup(bool gamecube, string injectlocation)
+        public SDSetup(string injectlocation)
         {
             InitializeComponent();
-            gc = gamecube;
             path = injectlocation;
-            if (!gamecube)
-            {
-                setup.Content = "Copy to SD";
-                tbTitleBar.Text = "Copy to SD";
-            }
-        
+            setup.Content = "Copy to SD";
+            tbTitleBar.Text = "Copy to SD";
+
             Task.Run(() => checkfornewinput());
             Task.Run(() => checkfornewoutput());
             
@@ -257,9 +252,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
             {
                 try
                 {
-                    if (gc) 
-                        SetupNintendont();
-
                     CopyInject();
                 }
                 catch (Exception ex)
@@ -287,59 +279,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
                     setup.Content = "Close";
                 }
             });
-        }
-
-        private void SetupNintendont()
-        {
-            try
-            {
-                var mvm = FindResource("mvm") as MainViewModel;
-                Dispatcher.Invoke(() => mvm.msg = "Downloading Nintendont...");
-                Logger.Log("Starting SetupNintendont...");
-
-                string tempPath = @"bin\tempsd";
-
-                if (Directory.Exists(tempPath)) 
-                    Directory.Delete(tempPath, true);
-
-                Directory.CreateDirectory(tempPath);
-
-                string zipPath = Path.Combine(tempPath, "nintendont.zip");
-
-                using (var client = new WebClient())
-                {
-                    Logger.Log("Downloading Nintendont...");
-                    client.DownloadFile("https://dl.dropbox.com/s/3swnsatmautzlk4/Nintendont.zip?dl=1", zipPath);
-                }
-
-                Logger.Log("Extracting Nintendont...");
-                ZipFile.ExtractToDirectory(zipPath, tempPath);
-
-                string nintendontPath = Path.Combine(driveletter, "apps", "nintendont");
-
-                if (Directory.Exists(nintendontPath))
-                    Directory.Delete(nintendontPath, true);
-
-                Directory.CreateDirectory(nintendontPath);
-
-                using (var client = new WebClient())
-                {
-                    Logger.Log("Downloading Nintendont files...");
-                    client.DownloadFile("https://raw.githubusercontent.com/GaryOderNichts/Nintendont/master/loader/loader.dol", Path.Combine(nintendontPath, "boot.dol"));
-                    client.DownloadFile("https://raw.githubusercontent.com/GaryOderNichts/Nintendont/master/nintendont/meta.xml", Path.Combine(nintendontPath, "meta.xml"));
-                    client.DownloadFile("https://raw.githubusercontent.com/GaryOderNichts/Nintendont/master/nintendont/icon.png", Path.Combine(nintendontPath, "icon.png"));
-                }
-
-                Logger.Log("Copying Nintendont codes...");
-                CopyDirectory(Path.Combine(tempPath, "nintendont", "codes"), Path.Combine(driveletter, "codes"));
-
-                Directory.Delete(tempPath, true);
-                Logger.Log("SetupNintendont completed.");
-            }
-            catch (Exception ex)
-            {
-                Logger.Log($"Error in SetupNintendont: {ex.Message}");
-            }
         }
 
         private void CopyInject()

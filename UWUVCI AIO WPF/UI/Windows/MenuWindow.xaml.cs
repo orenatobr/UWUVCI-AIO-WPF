@@ -50,14 +50,6 @@ namespace UWUVCI_AIO_WPF
             }
         }
 
-        internal void is32()
-        {
-            Wii.DataContext = this;
-            Wii.IsEnabled = false;
-            GC.DataContext = this;
-            GC.IsEnabled = false;
-        }
-
         static MemoryStream sound = new MemoryStream(Properties.Resources.mario);
         static MemoryStream ms = new MemoryStream(StreamToBytes(sound));
         static WaveStream ws = new Mp3FileReader(ms);
@@ -199,15 +191,11 @@ namespace UWUVCI_AIO_WPF
             mvm.bcf = null;
             mvm.BootSound = null;
             mvm.setThing(null);
-            mvm.gc2rom = null;
             mvm.Index = -1;
             mvm.donttrim = false;
-            mvm.NKITFLAG = false;
             mvm.prodcode = "";
             mvm.foldername = "";
             mvm.jppatch = false;
-            mvm.GC = false;
-            mvm.test = GameConsoles.WII;
             mvm.regionfrii = false;
             mvm.cd = false;
             mvm.regionfriijp = false;
@@ -215,9 +203,6 @@ namespace UWUVCI_AIO_WPF
             mvm.pixelperfect = false;
             mvm.injected2 = false;
             mvm.Brightness = 80;
-            mvm.RemoveDeflicker = false;
-            mvm.RemoveDithering = false;
-            mvm.HalfVFilter = false;
             mvm.PixelArtUpscaler = 0;
             mvm.DSLayout = false;
 
@@ -225,7 +210,6 @@ namespace UWUVCI_AIO_WPF
             mvm.isDoneMW();
             DestroyFrame();
             mvm.saveconf = null;
-            mvm.GC = false;
         }
 
         private void UpdateUIForSelectedIndex(MainViewModel mvm, int selectedIndex)
@@ -240,8 +224,6 @@ namespace UWUVCI_AIO_WPF
                 4 => "UWUVCI AIO - NES VC INJECT",
                 5 => "UWUVCI AIO - TurboGrafX-16 VC INJECT",
                 6 => "UWUVCI AIO - MSX VC INJECT",
-                7 => "UWUVCI AIO - Wii VC INJECT",
-                8 => "UWUVCI AIO - GC VC INJECT",
                 _ => tbTitleBar.Text
             };
 
@@ -256,14 +238,14 @@ namespace UWUVCI_AIO_WPF
                 4 => GameConsoles.NES,
                 5 => GameConsoles.TG16,
                 6 => GameConsoles.MSX,
-                7 => GameConsoles.WII,
-                8 => GameConsoles.GCN,
-                _ => GameConsoles.WII
+                _ => (GameConsoles?)null
             };
 
+            if (console == null) return;
+
             mvm.GameConfiguration = new GameConfig();
-            mvm.test = console;
-            load_frame.Content = new INJECTFRAME(console);
+            mvm.test = console.Value;
+            load_frame.Content = new INJECTFRAME(console.Value);
         }
 
         public void paths(bool remove)
@@ -356,32 +338,6 @@ namespace UWUVCI_AIO_WPF
 
             tbTitleBar.Text = "UWUVCI AIO - Settings";
             load_frame.Content = new SettingsFrame(this);
-        }
-
-        private void vwiiMode_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                var p = new Process();
-                var fileName = Application.ResourceAssembly.Location;
-                foreach (var file in Directory.GetFiles(Directory.GetCurrentDirectory(), "*.exe"))
-                {
-                    if (Path.GetFileName(file).ToLower().Contains("vwii"))
-                    {
-                        fileName = file;
-                        break;
-                    }
-                }
-
-                p.StartInfo.FileName = fileName;
-                p.Start();
-
-                Environment.Exit(0);
-            }
-            catch
-            {
-                // Exception handling logic can be added here
-            }
         }
     }
 }

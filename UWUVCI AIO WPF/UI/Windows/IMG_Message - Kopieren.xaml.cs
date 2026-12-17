@@ -138,16 +138,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
                 case GameBaseClassLibrary.GameConsoles.GBA:
                     (mvm.Thing as GBA).clearImages(a);
                     break;
-                case GameBaseClassLibrary.GameConsoles.WII:
-                    if (mvm.test == GameBaseClassLibrary.GameConsoles.GCN)
-                    {
-                        (mvm.Thing as GCConfig).clearImages(a);
-                    }
-                    else
-                    {
-                        (mvm.Thing as WiiConfig).clearImages(a);
-                    }
-                    break;
                 case GameBaseClassLibrary.GameConsoles.N64:
                     (mvm.Thing as N64Config).clearImages(a);
                     break;

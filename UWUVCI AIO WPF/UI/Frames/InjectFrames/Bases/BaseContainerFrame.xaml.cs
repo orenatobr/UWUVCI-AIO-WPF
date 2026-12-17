@@ -22,7 +22,7 @@ namespace UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Bases
             
             mvm.GameConfiguration.Console = console;
             
-            this.console = console == GameConsoles.GCN ? GameConsoles.WII : console;
+            this.console = console;
 
             mvm.GetBases(this.console);
             mvm.bcf = this;

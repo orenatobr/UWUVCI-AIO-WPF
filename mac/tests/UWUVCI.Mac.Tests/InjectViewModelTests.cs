@@ -213,19 +213,17 @@ public class InjectViewModelTests
         Assert.Equal(UWUVCI.Core.N64.FramePacing.Timer, f.Service.Request!.N64.Pacing);
     }
 
-    [Fact]
-    public async Task Inject_SharperPictureIsOptIn()
+    [Theory]
+    [InlineData(ResolutionChoice.Auto, null)]        // the game decides
+    [InlineData(ResolutionChoice.Original, 640)]
+    [InlineData(ResolutionChoice.Sharp, 864)]
+    public async Task Inject_ResolutionFollowsTheGameUnlessChosen(ResolutionChoice choice, int? width)
     {
         using var f = new Fixture();
         f.MakeValid();
+        f.Vm.ResolutionChoice = choice;
         await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.Null(f.Service.Request!.N64.Canvas);   // the engine's 640 x 480
-
-        f.Vm.Reset();
-        f.MakeValid();
-        f.Vm.SharperPicture = true;
-        await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.Equal((864, 648), f.Service.Request!.N64.Canvas);
+        Assert.Equal(width, f.Service.Request!.N64.Canvas?.Width);
     }
 
     [Fact]

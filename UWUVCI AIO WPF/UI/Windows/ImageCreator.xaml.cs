@@ -86,31 +86,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
                     bit = new Bitmap(Properties.Resources.GBA);
                     this.console = "GBA";
                     break;
-                case GameConsoles.WII:
-                    bit = new Bitmap(Properties.Resources.WII);
-                    this.console = "WII";
-                    GameName1.Visibility = Visibility.Hidden;
-                    GameName2.Visibility = Visibility.Hidden;
-                    ReleaseYearLabel.Visibility = Visibility.Hidden;
-                    RLDi.Visibility = Visibility.Hidden;
-                    RLEn.Visibility = Visibility.Hidden;
-                    ReleaseYear.Visibility = Visibility.Hidden;
-
-                    PLDi.Visibility = Visibility.Hidden;
-                    PLEn.Visibility = Visibility.Hidden;
-                    Players.Visibility = Visibility.Hidden;
-
-                    PlayerLabel.Visibility = Visibility.Hidden;
-                    snesonly.Visibility = Visibility.Visible;
-                    pal.Content = "Wii";
-                    sntsc.Content = "WiiWare";
-                    sfc.Content = "Homebrew";
-                    altwii.Visibility = Visibility.Visible;
-                    backupcons = "WII";
-                    break;
-                case GameConsoles.GCN:
-                    bit = new Bitmap(Properties.Resources.GCN);
-                    break;
                 case GameConsoles.MSX:
                     bit = new Bitmap(Properties.Resources.MSX);
                     break;

@@ -4,13 +4,33 @@ using System.Text;
 
 namespace UWUVCI_AIO_WPF.Classes
 {
+    /// <summary>Black border of the engine's picture, in pixels of its 640 x 480 canvas.</summary>
+    internal readonly struct PictureClip
+    {
+        public PictureClip(int top, int bottom, int left, int right)
+        {
+            Top = top; Bottom = bottom; Left = left; Right = right;
+        }
+
+        public int Top { get; }
+        public int Bottom { get; }
+        public int Left { get; }
+        public int Right { get; }
+        public bool IsEmpty => Top == 0 && Bottom == 0 && Left == 0 && Right == 0;
+    }
+
     internal static class N64FrameLayoutPatcher
     {
-        public static void Apply(byte[] archive, bool widescreen, bool removeDarkFilter)
+        // The four (s, t) pairs of a picture pane follow its pane header, vertex colors and material index.
+        private const int FrameUv = 0x68;
+        private const int FrameUvEnd = FrameUv + 32;
+
+        public static void Apply(byte[] archive, bool widescreen, bool removeDarkFilter, PictureClip clip = default)
         {
             if (archive == null)
                 throw new ArgumentNullException(nameof(archive));
-            if (!widescreen && !removeDarkFilter)
+            bool resize = widescreen || removeDarkFilter;
+            if (!resize && clip.IsEmpty)
                 return;
 
             RequireRange(archive, 0, 0x40);
@@ -57,7 +77,7 @@ namespace UWUVCI_AIO_WPF.Classes
 
                     if (name == "frame")
                     {
-                        if (sectionSize < 0x50)
+                        if (sectionSize < (clip.IsEmpty ? 0x50 : FrameUvEnd))
                             throw new InvalidDataException("The N64 frame pane is too short to patch.");
                         frameOffset = offset;
                     }
@@ -76,12 +96,24 @@ namespace UWUVCI_AIO_WPF.Classes
                 throw new InvalidDataException("The N64 base's frame layout is missing its frame or dark-filter pane.");
 
             // Validate both panes before changing any bytes; Wii U floats are big-endian.
-            WriteUInt32(archive, frameOffset + 0x2C, 0);
-            WriteUInt32(archive, frameOffset + 0x30, 0);
-            WriteUInt32(archive, frameOffset + 0x44, 0x3F800000);
-            WriteUInt32(archive, frameOffset + 0x48, 0x3F800000);
-            WriteUInt32(archive, frameOffset + 0x4C, widescreen ? 0x44F00000u : 0x44B40000u);
-            archive[maskOffset + 0x08] = removeDarkFilter ? (byte)0 : (byte)1;
+            if (resize)
+            {
+                WriteUInt32(archive, frameOffset + 0x2C, 0);
+                WriteUInt32(archive, frameOffset + 0x30, 0);
+                WriteUInt32(archive, frameOffset + 0x44, 0x3F800000);
+                WriteUInt32(archive, frameOffset + 0x48, 0x3F800000);
+                WriteUInt32(archive, frameOffset + 0x4C, widescreen ? 0x44F00000u : 0x44B40000u);
+                archive[maskOffset + 0x08] = removeDarkFilter ? (byte)0 : (byte)1;
+            }
+
+            if (!clip.IsEmpty)
+            {
+                // The pane's texture rectangle: top left, top right, bottom left, bottom right, each as (s, t).
+                float left = clip.Left / 640f, top = clip.Top / 480f, right = 1f - clip.Right / 640f, bottom = 1f - clip.Bottom / 480f;
+                float[] uv = { left, top, right, top, left, bottom, right, bottom };
+                for (int i = 0; i < uv.Length; i++)
+                    WriteUInt32(archive, frameOffset + FrameUv + i * 4, BitConverter.ToUInt32(BitConverter.GetBytes(uv[i]), 0));
+            }
         }
 
         private static bool HasTag(byte[] data, int offset, string tag)

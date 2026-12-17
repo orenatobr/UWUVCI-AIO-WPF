@@ -60,7 +60,7 @@ namespace UWUVCI_AIO_WPF.UI.Windows
                     btnClose.Content = "No";
                 }
             }
-            if(title.Equals("Image Warning") || message.ToLower().Contains("dsi") ||message.ToLower().Contains("gcz") || message.ToLower().Contains("co-processor"))
+            if(title.Equals("Image Warning") || message.ToLower().Contains("dsi") || message.ToLower().Contains("co-processor"))
             {
                 dont.Visibility = Visibility.Visible;
             }
@@ -85,10 +85,7 @@ namespace UWUVCI_AIO_WPF.UI.Windows
             }
 
             InitializeComponent();
-            if (!message.Contains("Nintendont"))
-            {
-                nc.Visibility = Visibility.Hidden;
-            }
+            nc.Visibility = Visibility.Hidden;
             if (message.Contains("If you want the inject to be put on your SD now"))
             {
                 if(message.Contains("Copy to SD"))
@@ -157,9 +154,7 @@ namespace UWUVCI_AIO_WPF.UI.Windows
         private void nc_Click(object sender, RoutedEventArgs e)
         {
             Close();
-            var containNintendont = Message.Content.ToString().ToLower().Contains("nintendont");
-
-            SDSetup sd = new SDSetup(containNintendont ? true : false, path);
+            SDSetup sd = new SDSetup(path);
             try
             {
                 sd.Owner = (FindResource("mvm") as MainViewModel).mw;

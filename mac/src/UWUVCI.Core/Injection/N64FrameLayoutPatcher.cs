@@ -4,10 +4,12 @@ using System.Text;
 
 namespace UWUVCI.Core.Injection
 {
-    /// <summary>Fractions of the frame texture to drop from the right and the bottom (0 to 0.5 each).</summary>
+    /// <summary>Fractions of the frame texture to drop from each side (0 to 0.5 each); what is left fills the frame.</summary>
     /// <param name="Right">Share of the width that is black on the right.</param>
     /// <param name="Bottom">Share of the height that is black at the bottom.</param>
-    public readonly record struct FrameCrop(float Right, float Bottom);
+    /// <param name="Left">Share of the width that is black on the left.</param>
+    /// <param name="Top">Share of the height that is black at the top.</param>
+    public readonly record struct FrameCrop(float Right, float Bottom, float Left = 0f, float Top = 0f);
 
     /// <summary>Patches the FrameLayout.arc of an N64 base for widescreen and the dark filter.</summary>
     public static class N64FrameLayoutPatcher
@@ -24,7 +26,8 @@ namespace UWUVCI.Core.Injection
             bool resize = widescreen || removeDarkFilter;
             if (!resize && crop is null)
                 return;
-            if (crop is { } c && !(c.Right >= 0f && c.Right < 0.5f && c.Bottom >= 0f && c.Bottom < 0.5f))
+            static bool Share(float v) => v >= 0f && v < 0.5f;
+            if (crop is { } c && !(Share(c.Right) && Share(c.Bottom) && Share(c.Left) && Share(c.Top)))
                 throw new ArgumentOutOfRangeException(nameof(crop), "The crop must be between 0 and 0.5 on each side.");
 
             RequireRange(archive, 0, 0x40);
@@ -103,11 +106,10 @@ namespace UWUVCI.Core.Injection
             if (crop is { } cut)
             {
                 // The pane's texture rectangle is (0,0) (1,0) (0,1) (1,1) as top left, top right, bottom left, bottom right.
-                uint right = BitConverter.SingleToUInt32Bits(1f - cut.Right), bottom = BitConverter.SingleToUInt32Bits(1f - cut.Bottom);
-                WriteUInt32(archive, frameOffset + FrameUv + 8, right);        // top right s
-                WriteUInt32(archive, frameOffset + FrameUv + 20, bottom);      // bottom left t
-                WriteUInt32(archive, frameOffset + FrameUv + 24, right);       // bottom right s
-                WriteUInt32(archive, frameOffset + FrameUv + 28, bottom);      // bottom right t
+                float right = 1f - cut.Right, bottom = 1f - cut.Bottom;
+                float[] uv = [cut.Left, cut.Top, right, cut.Top, cut.Left, bottom, right, bottom];
+                for (int i = 0; i < uv.Length; i++)
+                    WriteUInt32(archive, frameOffset + FrameUv + i * 4, BitConverter.SingleToUInt32Bits(uv[i]));
             }
         }
 

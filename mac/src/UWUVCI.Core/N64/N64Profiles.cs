@@ -11,17 +11,6 @@ public static class N64Profiles
 {
     private const string BanjoInput = "[Input]\nStickModify = 2\n";
 
-    // The PAL picture of the VC engine is drawn 5% short of the frame (a black bar on the right). The community uses
-    // ClipRight = 55 for Banjo-Kazooie, but measured on Banjo-Tooie (EU) in Cemu that cuts about 3.7% of the real picture
-    // and stretches the rest; the bar is 5.0% of the width, and ClipRight = 33 removes exactly the bar (the picture then
-    // covers 100.1% of the frame and the whole scene is still there).
-    private const string BanjoEuRender = "\n[Render]\nClipRight = 33\n";
-
-    // The US picture has the same 5% bar on the right and another one at the bottom. The engine honors only the first key
-    // of [Render] (measured in Cemu with the US ROM: ClipRight first drops ClipBottom, and the reverse), so the two bars
-    // are cropped in the frame layout instead (FrameCrop). ClipBottom 24 of 480 was the smallest that closed the bar.
-    private static readonly FrameCrop BanjoUsFrameCrop = new(33f / 640f, 24f / 480f);
-
     private const string GoldenEyeJp =
         "[BreakBlockInst]\nCount = 1\nAddress0 = 0x7f0d0eeC\nInst0 = 0x24420004\nJmpPC0= 0x7f0d0ee8\nType0 = 1\n\n" +
         "[Render]\nFogVertexAlpha = 0\n";
@@ -73,7 +62,7 @@ public static class N64Profiles
             return o with
             {
                 EepromInitValue = 255, UseTimer = effective == FramePacing.Timer, RetraceByVsync = effective == FramePacing.Vsync, TrueBoot = true,
-                ExtraSections = o.Region == "EU" ? BanjoInput + BanjoEuRender : BanjoInput,
+                ExtraSections = BanjoInput,
             };
         }
         if (name.StartsWith("Conker's Bad Fur Day", StringComparison.OrdinalIgnoreCase))
@@ -83,15 +72,6 @@ public static class N64Profiles
         if (name.StartsWith("GoldenEye 007", StringComparison.OrdinalIgnoreCase))
             return o with { UseTimer = true, ExtraSections = name.Contains("(J)") ? GoldenEyeJp : null };
         return o;
-    }
-
-    /// <summary>The part of the frame texture to drop in the layout, or null when the game needs none.</summary>
-    public static FrameCrop? FrameCrop(N64Game? game, RomHeader header)
-    {
-        var name = game?.Name ?? header.Title;
-        if (!IsBanjoTooie(name))
-            return null;
-        return RegionLabel(name, header) == "EU" ? null : BanjoUsFrameCrop;
     }
 
     /// <summary>The engine's own internal size, 640 x 480.</summary>
@@ -107,13 +87,13 @@ public static class N64Profiles
     public static readonly (int Width, int Height) MaxCanvas = (896, 672);
 
     /// <summary>
-    /// The internal size to write to the ini, or null for the engine's 640 x 480, which is the default for every game. A larger canvas is a
-    /// choice: the engine reads the frame back assuming 640 x 480 (the shadow silhouettes and the pause screen background come from it), so at
-    /// 864 x 648 the shadows are missing and the pause background is stretched (reported on a Wii U with 1.5.13).
+    /// The internal size to write to the ini, or null for the engine's 640 x 480. By default a game renders at 864 x 648, the
+    /// largest size that has run on a Wii U, unless it reads the drawn picture back (<see cref="PictureClip.ReadsPictureBack"/>):
+    /// there the console is only right at 640 x 480 (Banjo-Tooie lost its shadows and stretched its pause background).
     /// </summary>
     public static (int Width, int Height)? Canvas(N64Game? game, RomHeader header, (int Width, int Height)? requested)
     {
-        var size = requested ?? StandardCanvas;
+        var size = requested ?? (PictureClip.ReadsPictureBack(header.GameCode) ? StandardCanvas : SharpCanvas);
         return size == StandardCanvas ? null : size;
     }
 

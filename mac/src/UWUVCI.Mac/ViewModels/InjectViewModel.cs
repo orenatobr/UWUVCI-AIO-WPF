@@ -44,6 +44,17 @@ public enum PacingChoice
     Vsync,
 }
 
+/// <summary>Internal render size: what suits the game, the engine's own 640 x 480, or 864 x 648.</summary>
+public enum ResolutionChoice
+{
+    /// <summary>864 x 648, or 640 x 480 for a game that reads the screen back.</summary>
+    Auto,
+    /// <summary>640 x 480, the engine's own size.</summary>
+    Original,
+    /// <summary>864 x 648 for every game, the largest size that has run on a Wii U.</summary>
+    Sharp,
+}
+
 /// <summary>Save hardware choice: follow the game profile (what a Wii U needs) or force one, for example SRAM to test in Cemu.</summary>
 public enum SaveChoice
 {
@@ -496,9 +507,12 @@ public sealed partial class InjectViewModel : ObservableObject
     [ObservableProperty]
     private bool _shadowAlways;
 
-    /// <summary>Banjo-Tooie (US): render at 864 x 648 instead of the engine's 640 x 480 (off by default: the shadows are missing and the pause background is stretched). Other games ignore it.</summary>
+    /// <summary>Internal render size of the Virtual Console engine.</summary>
     [ObservableProperty]
-    private bool _sharperPicture;
+    private ResolutionChoice _resolutionChoice;
+
+    /// <summary>Choices for the resolution control.</summary>
+    public ResolutionChoice[] ResolutionChoices { get; } = Enum.GetValues<ResolutionChoice>();
 
     /// <summary>Banjo-Tooie frame pacing. Other games ignore it.</summary>
     [ObservableProperty]
@@ -682,7 +696,7 @@ public sealed partial class InjectViewModel : ObservableObject
         DarkFilter = false;
         ShadowEllipses = true;
         PacingChoice = PacingChoice.Default;
-        SharperPicture = false;
+        ResolutionChoice = ResolutionChoice.Auto;
         ShadowAlways = false;
         PakChoice = PakChoice.Auto;
         SaveChoice = SaveChoice.Profile;
@@ -709,7 +723,7 @@ public sealed partial class InjectViewModel : ObservableObject
             ShadowEllipses = ShadowEllipses ? null : false,
             Pacing = PacingChoice switch { PacingChoice.None => UWUVCI.Core.N64.FramePacing.None, PacingChoice.Timer => UWUVCI.Core.N64.FramePacing.Timer, PacingChoice.Vsync => UWUVCI.Core.N64.FramePacing.Vsync, _ => UWUVCI.Core.N64.FramePacing.Auto },
             ShadowAlways = ShadowAlways,
-            Canvas = SharperPicture ? UWUVCI.Core.N64.N64Profiles.SharpCanvas : null,
+            Canvas = ResolutionChoice switch { ResolutionChoice.Original => UWUVCI.Core.N64.N64Profiles.StandardCanvas, ResolutionChoice.Sharp => UWUVCI.Core.N64.N64Profiles.SharpCanvas, _ => null },
         },
         IconPath = Icon.Path,
         TvBootPath = TvBoot.Path,

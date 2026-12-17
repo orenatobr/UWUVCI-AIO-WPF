@@ -279,20 +279,6 @@ namespace UWUVCI_AIO_WPF
                 Directory.Delete(@"bin\createdIMG", true);
         }
 
-        private List<GameBases> lWii = new List<GameBases>();
-
-        public void IsIsoNkit()
-        {
-            using var fs = new FileStream(RomPath, FileMode.Open, FileAccess.Read);
-            byte[] procode = new byte[4];
-            fs.Seek(0x200, SeekOrigin.Begin);
-            fs.Read(procode, 0, 4);
-            var s = ByteArrayToString(procode);
-
-            fs.Close();
-            NKITFLAG = s.ToLower().Contains("nkit");
-        }
-
         public bool CheckTime(DateTime creationTime)
         {
             DateTime curr = DateTime.Now;
@@ -301,12 +287,6 @@ namespace UWUVCI_AIO_WPF
             return (curr - creationTime).TotalMinutes >= 0 && (curr - creationTime).TotalMinutes <= 62;
         }
 
-
-        public List<GameBases> LWII
-        {
-            get { return lWii; }
-            set { lWii = value; OnPropertyChanged(); }
-        }
 
         private List<GameBases> ltemp = new List<GameBases>();
 
@@ -319,17 +299,6 @@ namespace UWUVCI_AIO_WPF
 
         public bool BaseDownloaded { get; set; } = false;
 
-        private bool removeDeflicker = false;
-
-        public bool RemoveDeflicker
-        {
-            get { return removeDeflicker; }
-            set
-            {
-                removeDeflicker = value;
-                OnPropertyChanged();
-            }
-        }
 
         private int brightness = 80;
         private int pixelArtUpscaler = 0;
@@ -373,27 +342,7 @@ namespace UWUVCI_AIO_WPF
                 OnPropertyChanged();
             }
         }
-        private bool removeDithering = false;
-        public bool RemoveDithering
-        {
-            get { return removeDithering; }
-            set
-            {
-                removeDithering = value;
-                OnPropertyChanged();
-            }
-        }
 
-        private bool halfVFilter = false;
-        public bool HalfVFilter
-        {
-            get { return halfVFilter; }
-            set
-            {
-                halfVFilter = value;
-                OnPropertyChanged();
-            }
-        }
 
         private bool canInject = false;
 
@@ -421,15 +370,12 @@ namespace UWUVCI_AIO_WPF
 
         public int Index = -1;
         public bool LR = false;
-        public bool GC = false;
         public bool debug = false;
         public string doing = "";
         public bool Patch = false;
         public bool toPal = false;
         public string GctPath = "";
         private string Msg;
-
-        private string Gc2rom = "";
 
         public string gctPath
         {
@@ -441,15 +387,6 @@ namespace UWUVCI_AIO_WPF
             }
         }
 
-        public string gc2rom
-        {
-            get { return Gc2rom; }
-            set
-            {
-                Gc2rom = value;
-                OnPropertyChanged();
-            }
-        }
 
         public string foldername = "";
 
@@ -488,7 +425,6 @@ namespace UWUVCI_AIO_WPF
             }
         }
 
-        public bool NKITFLAG { get; set; } = false;
 
         public MainWindow mw;
         private CustomBaseFrame cb = null;
@@ -804,7 +740,6 @@ namespace UWUVCI_AIO_WPF
                 ReadIniIntoConfig();
             }
             GameConfig backup = GameConfiguration;
-            if (test == GameConsoles.GCN) backup.Console = GameConsoles.GCN;
             if (GameConfiguration.TGADrc.ImgBin != null && GameConfiguration.TGADrc.ImgBin.Length > 0) backup.TGADrc.ImgPath = "Added via Config";
             if (GameConfiguration.TGATv.ImgBin != null && GameConfiguration.TGATv.ImgBin.Length > 0) backup.TGATv.ImgPath = "Added via Config";
             if (GameConfiguration.TGALog.ImgBin != null && GameConfiguration.TGALog.ImgBin.Length > 0) backup.TGALog.ImgPath = "Added via Config";
@@ -851,33 +786,6 @@ namespace UWUVCI_AIO_WPF
                 GameConfiguration.N64Stuff.INIBin = null;
                 GameConfiguration.N64Stuff.INIPath = incp;
             }
-            /*if (GameConfiguration.Console == GameConsoles.N64)
-            {
-                (thing as N64Config).reset();
-            }
-            else if (gameConfiguration.Console == GameConsoles.TG16)
-            {
-                (thing as TurboGrafX).reset();
-            }
-            else if (gameConfiguration.Console == GameConsoles.WII && test != GameConsoles.GCN)
-            {
-                (thing as WiiConfig).reset();
-            }
-            else if (test == GameConsoles.GCN)
-            {
-                (thing as GCConfig).reset();
-            }
-            else
-            {
-                try
-                {
-                    (thing as OtherConfigs).reset();
-                }
-                catch (Exception e)
-                {
-                    (thing as GCConfig).reset();
-                }
-            }*/
         }
         public void ImportConfig(string configPath)
         {
@@ -912,28 +820,13 @@ namespace UWUVCI_AIO_WPF
             {
                 (thing as TurboGrafX).getInfoFromConfig();
             }
-            else if (gameConfiguration.Console == GameConsoles.WII && test != GameConsoles.GCN)
-            {
-                (thing as WiiConfig).getInfoFromConfig();
-            }
-            else if (test == GameConsoles.GCN)
-            {
-                (thing as GCConfig).getInfoFromConfig();
-            }
             else if (gameConfiguration.Console == GameConsoles.GBA)
             {
                 (thing as GBA).getInfoFromConfig();
             }
             else
             {
-                try
-                {
-                    (thing as OtherConfigs).getInfoFromConfig();
-                }
-                catch (Exception)
-                {
-                    (thing as GCConfig).getInfoFromConfig();
-                }
+                (thing as OtherConfigs).getInfoFromConfig();
             }
         }
         public void ReadBootSoundIntoConfig()
@@ -1030,9 +923,6 @@ namespace UWUVCI_AIO_WPF
         {
             string consoleName =  GameConfiguration.Console.ToString();
 
-            if (GC)
-                consoleName = GameConsoles.GCN.ToString();
-
             ValidatePathsStillExist();
             if (loadiine)
                 Injection.Loadiine(GameConfiguration.GameName, consoleName);
@@ -1059,15 +949,6 @@ namespace UWUVCI_AIO_WPF
                 Progress = 0;
                 string extra = "";
                 string names = "Copy to SD";
-                if (GameConfiguration.Console == GameConsoles.WII) extra = "\n Some games cannot reboot into the WiiU Menu. Shut down via the GamePad. \n If Stuck in a BlackScreen, you need to unplug your WiiU.";
-                if (GameConfiguration.Console == GameConsoles.WII && romPath.ToLower().Contains(".wad")) extra += "\n Make sure that the chosen WAD is installed in your vWii!";
-                if (GC)
-                {
-                    extra = "\n Make sure to have Nintendon't + config on your SD.\n You can add them by pressing the \"SD Setup\" button or using the \"Start Nintendont Config Tool\" button under Settings. ";
-                    names = "SD Setup";
-                }
-                gc2rom = "";
-
                 Custom_Message cm = new Custom_Message("Injection Complete", $" You need CFW (ex: haxchi, mocha, tiramisu, or aroma) to run and install this inject! \n It's recommended to install onto USB to avoid brick risks.{extra}\n To Open the Location of the Inject press Open Folder.\n If you want the inject to be put on your SD now, press {names}. ", JsonSettingsManager.Settings.OutPath); try
                 {
                     cm.Owner = mw;
@@ -1081,9 +962,7 @@ namespace UWUVCI_AIO_WPF
             RomPath = null;
             Injected = false;
             GameConfiguration.CBasePath = null;
-            GC = false;
             bootsound = "";
-            NKITFLAG = false;
             CBasePath = null;
             prodcode = "";
             ClearImage();
@@ -1145,24 +1024,6 @@ namespace UWUVCI_AIO_WPF
                     (thing as OtherConfigs).logIMG.Visibility = System.Windows.Visibility.Hidden;
                     (thing as OtherConfigs).Injection.IsEnabled = false;
                     break;
-                case GameConsoles.WII:
-                    if (test == GameConsoles.GCN)
-                    {
-                        (thing as GCConfig).icoIMG.Visibility = System.Windows.Visibility.Hidden;
-                        (thing as GCConfig).tvIMG.Visibility = System.Windows.Visibility.Hidden;
-                        (thing as GCConfig).drcIMG.Visibility = System.Windows.Visibility.Hidden;
-                        (thing as GCConfig).logIMG.Visibility = System.Windows.Visibility.Hidden;
-                        (thing as GCConfig).Injection.IsEnabled = false;
-                    }
-                    else
-                    {
-                        (thing as WiiConfig).icoIMG.Visibility = System.Windows.Visibility.Hidden;
-                        (thing as WiiConfig).tvIMG.Visibility = System.Windows.Visibility.Hidden;
-                        (thing as WiiConfig).drcIMG.Visibility = System.Windows.Visibility.Hidden;
-                        (thing as WiiConfig).logIMG.Visibility = System.Windows.Visibility.Hidden;
-                        (thing as WiiConfig).Injection.IsEnabled = false;
-                    }
-                    break;
             }
         }
 
@@ -1204,9 +1065,6 @@ namespace UWUVCI_AIO_WPF
                 {
                     Injected = true;
                     injected2 = true;
-                    if (GameConfiguration.Console == GameConsoles.WII || GameConfiguration.Console == GameConsoles.GCN)
-                        injected2 = false;
-
                 }
                 else { Injected = false; injected2 = false; }
             });
@@ -1445,7 +1303,7 @@ namespace UWUVCI_AIO_WPF
         {
             if (CheckForInternetConnection())
             {
-                string[] bases = { "bases.vcbnds", "bases.vcbn64", "bases.vcbgba", "bases.vcbsnes", "bases.vcbnes", "bases.vcbtg16", "bases.vcbmsx", "bases.vcbwii" };
+                string[] bases = { "bases.vcbnds", "bases.vcbn64", "bases.vcbgba", "bases.vcbsnes", "bases.vcbnes", "bases.vcbtg16", "bases.vcbmsx" };
                 Task.Run(() => {
                     Progress = 0;
                     double l = 100 / bases.Length;
@@ -1462,7 +1320,6 @@ namespace UWUVCI_AIO_WPF
                         if (s.Contains("gba")) g = GameConsoles.GBA;
                         if (s.Contains("tg16")) g = GameConsoles.TG16;
                         if (s.Contains("msx")) g = GameConsoles.MSX;
-                        if (s.Contains("wii")) g = GameConsoles.WII;
                         UpdateKeyFile(VCBTool.ReadBasesFromVCB($@"bin/bases/{s}"), g);
                         Progress += Convert.ToInt32(l);
                     }
@@ -1548,7 +1405,7 @@ namespace UWUVCI_AIO_WPF
         {
             return checkSysKey(JsonSettingsManager.Settings.SysKey);
         }
-        public bool GetConsoleOfConfig(string configPath, GameConsoles console)
+        public GameConsoles? GetConsoleOfConfig(string configPath)
         {
             FileInfo fn = new FileInfo(configPath);
             if (fn.Extension.Contains("uwuvci"))
@@ -1557,10 +1414,9 @@ namespace UWUVCI_AIO_WPF
                 GZipStream decompressedConfigStream = new GZipStream(inputConfigStream, CompressionMode.Decompress);
                 IFormatter formatter = new BinaryFormatter();
                 GameConfig check = (GameConfig)formatter.Deserialize(decompressedConfigStream);
-                if (check.Console == console) return true;
-
+                return check.Console;
             }
-            return false;
+            return null;
         }
         public void selectConfig(GameConsoles console)
         {
@@ -1573,7 +1429,8 @@ namespace UWUVCI_AIO_WPF
                 if (res == DialogResult.OK)
                 {
                     ret = dialog.FileName;
-                    if (GetConsoleOfConfig(ret, console))
+                    GameConsoles? found = GetConsoleOfConfig(ret);
+                    if (found == console)
                     {
                         ImportConfig(ret);
                         Custom_Message cm = new Custom_Message("Import Complete", " Importing of Config completed. \n Please reselect a Base!");
@@ -1586,7 +1443,10 @@ namespace UWUVCI_AIO_WPF
                     }
                     else
                     {
-                        Custom_Message cm = new Custom_Message("Import Failed", $" The config you are trying to import is not made for {console.ToString()} Injections. \n Please choose a config made for these kind of Injections or choose a different kind of Injection");
+                        string reason = found == GameConsoles.WII || found == GameConsoles.GCN
+                            ? Injection.UseTeconMoon
+                            : $"The config you are trying to import is not made for {console} Injections. \n Please choose a config made for these kind of Injections or choose a different kind of Injection";
+                        Custom_Message cm = new Custom_Message("Import Failed", " " + reason);
                         try
                         {
                             cm.Owner = mw;
@@ -1660,10 +1520,6 @@ namespace UWUVCI_AIO_WPF
                     {
                         dialog.Filter = "BootSound Files (*.mp3; *.wav; *.btsnd) | *.mp3;*.wav;*.btsnd";
                     }
-                    else if (GC)
-                    {
-                        dialog.Filter = "GCN ROM (*.iso; *.gcm) | *.iso; *.gcm";
-                    }
                     else
                     {
                         switch (GameConfiguration.Console)
@@ -1689,17 +1545,6 @@ namespace UWUVCI_AIO_WPF
                             case GameConsoles.MSX:
                                 dialog.Filter = "MSX/MSX2 ROM (*.ROM) | *.ROM";
                                 break;
-                            case GameConsoles.WII:
-                                if (test == GameConsoles.GCN)
-                                    dialog.Filter = "GC ROM (*.iso; *.gcm; *.nkit.iso; *.nkit.gcz) | *.iso; *.gcm; *.nkit.iso; *.nkit.gcz";
-                                else
-                                    dialog.Filter = "All Supported Types (*.*) | *.iso; *.wbfs; *.nkit.gcz; *.nkit.iso; *.dol; *.wad|Wii ROM (*.iso; *.wbfs; *.nkit.gcz; *.nkit.iso) | *.iso; *.wbfs; *.nkit.gcz; *.nkit.iso|Wii Homebrew (*.dol) | *.dol|Wii Channel (*.wad) | *.wad";
-                                    // dialog.Filter = "Wii ROM (*.iso; *.wbfs; *.nkit.gcz; *.nkit.iso) | *.iso; *.wbfs; *.nkit.gcz; *.nkit.iso|Wii Homebrew (*.dol) | *.dol|Wii Channel (*.wad) | *.wad";
-
-                                break;
-                            case GameConsoles.GCN:
-                                dialog.Filter = "GC ROM (*.iso; *.gcm; *.nkit.iso; *.nkit.gcz) | *.iso; *.gcm; *.nkit.iso; *.nkit.gcz";
-                                break;
                         }
                     }
 
@@ -1715,20 +1560,6 @@ namespace UWUVCI_AIO_WPF
                 DialogResult res = dialog.ShowDialog();
                 if (res == DialogResult.OK)
                 {
-                    if (dialog.FileName.ToLower().Contains(".gcz"))
-                    {
-                        Custom_Message cm1 = new Custom_Message("Information", " Using a GameCube GCZ Nkit for a Wii Inject or vice versa will break things. \n You will not be able to grab the BootImages or GameName using this type of ROM. ");
-                        try
-                        {
-                            cm1.Owner = mw;
-                        }
-                        catch (Exception)
-                        {
-
-                        }
-                        if (!JsonSettingsManager.Settings.gczw)
-                            cm1.ShowDialog();
-                    }
                     ret = dialog.FileName;
                 }
                 else
@@ -2096,7 +1927,7 @@ namespace UWUVCI_AIO_WPF
             string nameWithoutRegion = name.Substring(0, name.Length - 3);
             string region = name.Substring(name.Length - 2);
 
-            return LNDS.Concat(LN64).Concat(LNES).Concat(LSNES).Concat(LGBA).Concat(LTG16).Concat(LMSX).Concat(LWII)
+            return LNDS.Concat(LN64).Concat(LNES).Concat(LSNES).Concat(LGBA).Concat(LTG16).Concat(LMSX)
                        .FirstOrDefault(b => b.Name == nameWithoutRegion && b.Region.ToString() == region);
         }
 
@@ -2110,7 +1941,6 @@ namespace UWUVCI_AIO_WPF
             LGBA.Clear();
             LTG16.Clear();
             LMSX.Clear();
-            LWII.Clear();
 
             lNDS = VCBTool.ReadBasesFromVCB($@"bin/bases/bases.vcbnds");
             lNES = VCBTool.ReadBasesFromVCB($@"bin/bases/bases.vcbnes");
@@ -2119,7 +1949,6 @@ namespace UWUVCI_AIO_WPF
             lGBA = VCBTool.ReadBasesFromVCB($@"bin/bases/bases.vcbgba");
             lTG16 = VCBTool.ReadBasesFromVCB($@"bin/bases/bases.vcbtg16");
             lMSX = VCBTool.ReadBasesFromVCB($@"bin/bases/bases.vcbmsx");
-            lWii = VCBTool.ReadBasesFromVCB($@"bin/bases/bases.vcbwii");
 
             CreateSettingIfNotExist(lNDS, GameConsoles.NDS);
             CreateSettingIfNotExist(lNES, GameConsoles.NES);
@@ -2128,7 +1957,6 @@ namespace UWUVCI_AIO_WPF
             CreateSettingIfNotExist(lN64, GameConsoles.N64);
             CreateSettingIfNotExist(lTG16, GameConsoles.TG16);
             CreateSettingIfNotExist(lMSX, GameConsoles.MSX);
-            CreateSettingIfNotExist(lWii, GameConsoles.WII);
         }
         private void CreateSettingIfNotExist(List<GameBases> basesList, GameConsoles console)
         {
@@ -2183,7 +2011,6 @@ namespace UWUVCI_AIO_WPF
                 GameConsoles.SNES => LSNES,
                 GameConsoles.TG16 => LTG16,
                 GameConsoles.MSX => LMSX,
-                GameConsoles.WII => LWII,
                 _ => throw new ArgumentOutOfRangeException(nameof(console), console, null)
             };
         }
@@ -2297,22 +2124,8 @@ namespace UWUVCI_AIO_WPF
             {
                 DownloadWait dw;
                 
-                if (GameConfiguration.Console == GameConsoles.WII || GameConfiguration.Console == GameConsoles.GCN)
-                {
-                    double speed = TestDownloadSpeed();  // in MB/s
-                    TimeSpan estimatedTime = CalculateEstimatedTime(speed);
-
-                    // Start the actual download
-                    Task.Run(() => { Injection.Download(this); });
-
-                    // Display the waiting dialog with the estimated time
-                    dw = new DownloadWait("Downloading Base - Please Wait", estimatedTime, this);
-                }
-                else
-                {
-                    Task.Run(() => { Injection.Download(this); });
-                    dw = new DownloadWait("Downloading Base - Please Wait", "", this);
-                }
+                Task.Run(() => { Injection.Download(this); });
+                dw = new DownloadWait("Downloading Base - Please Wait", "", this);
                 try
                 {
                     dw.changeOwner(mw);
@@ -2322,42 +2135,6 @@ namespace UWUVCI_AIO_WPF
                 Progress = 0;
             }
         }
-
-        private double TestDownloadSpeed()
-        {
-            Stopwatch sw = Stopwatch.StartNew();
-
-            //Using this file as a test file, it's about 16MB which should be small enough to not impact anything.
-            string url = "https://github.com/NicoAICP/UWUVCI-Tools/raw/master/gba2.zip";
-            byte[] data;
-            try
-            {
-                using var webClient = new WebClient();
-                data = webClient.DownloadData(url);
-            }
-            catch
-            {
-                return 0;
-            }
-
-            sw.Stop();
-            double timeTaken = sw.Elapsed.TotalSeconds;
-            double sizeOfData = data.Length / (1024.0 * 1024.0); // size in MB
-
-            return sizeOfData / timeTaken; // returns speed in MB/s
-        }
-
-        private TimeSpan CalculateEstimatedTime(double speedInMBps)
-        {
-            const double fileSize = 8.5 * 1024;  // file size in MB
-
-            if (speedInMBps <= 0) 
-                return TimeSpan.MaxValue;
-
-            double estimatedTimeInSec = fileSize / speedInMBps;
-            return TimeSpan.FromSeconds(estimatedTimeInSec);
-        }
-
 
         public GameConsoles GetConsoleOfBase(GameBases gb)
         {
@@ -2369,8 +2146,7 @@ namespace UWUVCI_AIO_WPF
                 { GameConsoles.SNES, lSNES },
                 { GameConsoles.GBA, lGBA },
                 { GameConsoles.TG16, lTG16 },
-                { GameConsoles.MSX, lMSX },
-                { GameConsoles.WII, lWii }
+                { GameConsoles.MSX, lMSX }
             };
 
             foreach (var mapping in consoleMappings)
@@ -2903,63 +2679,6 @@ namespace UWUVCI_AIO_WPF
             return new ASCIIEncoding().GetString(arr);
         }
 
-        public string getInternalWIIGCNName(string OpenGame, bool gc)
-        {
-            string ret = "";
-            try
-            {
-                string TempString = "";
-                string SystemType = (gc ? "gcn" : "wii") + "/";
-
-                var repoid = "";
-                    
-                char TempChar;
-                //WBFS Check
-                List<string> repoids = new List<string>();
-                using (var reader = new BinaryReader(File.OpenRead(OpenGame)))
-                {
-                    reader.BaseStream.Position = 0x00;
-                    if (new FileInfo(OpenGame).Extension.Contains("wbfs")) //Performs actions if the header indicates a WBFS file
-                    {
-                        reader.BaseStream.Position = 0x200;
-                        reader.BaseStream.Position = 0x218;
-
-                        reader.BaseStream.Position = 0x220;
-                        while ((TempChar = reader.ReadChar()) != 0) ret += TempChar;
-                        reader.BaseStream.Position = 0x200;
-                        while ((TempChar = reader.ReadChar()) != 0) TempString += TempChar;
-                        repoid = TempString;
-                    }
-                    else
-                    {
-                        reader.BaseStream.Position = 0x18;
-
-                        reader.BaseStream.Position = 0x20;
-                        while ((TempChar = reader.ReadChar()) != 0) ret += TempChar;
-                        reader.BaseStream.Position = 0x00;
-                        while ((TempChar = reader.ReadChar()) != 0) TempString += TempChar;
-                        repoid = TempString;
-                    }
-                }
-                repoids.Add(SystemType + repoid);
-                repoids.Add(SystemType + repoid.Substring(0, 3) + "E" + repoid.Substring(4, 2));
-                repoids.Add(SystemType + repoid.Substring(0, 3) + "P" + repoid.Substring(4, 2));
-                repoids.Add(SystemType + repoid.Substring(0, 3) + "J" + repoid.Substring(4, 2));
-
-                FetchAndProcessRepoImages(SystemType, repoid, repoids, gc ? GameConsoles.GCN : GameConsoles.WII);
-            }
-            catch (Exception)
-            {
-                Custom_Message cm = new Custom_Message("Unknown ROM", " It seems that you inserted an unknown ROM as a Wii or GameCube game. \n It is not recommended continuing with said ROM!");
-                try
-                {
-                    cm.Owner = mw;
-                }
-                catch (Exception) { }
-                cm.ShowDialog();
-            }
-            return ret;
-        }
         public bool CheckForInternetConnection()
         {
             try
@@ -3165,12 +2884,6 @@ namespace UWUVCI_AIO_WPF
                         break;
                     case GameConsoles.N64:
                         (Thing as N64Config).sound.Text = bootSoundFilePath;
-                        break;
-                    case GameConsoles.WII:
-                        if (test == GameConsoles.GCN)
-                            (Thing as GCConfig).sound.Text = bootSoundFilePath;
-                        else
-                            (Thing as WiiConfig).sound.Text = bootSoundFilePath;
                         break;
                     case GameConsoles.TG16:
                         (Thing as TurboGrafX).sound.Text = bootSoundFilePath;

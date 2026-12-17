@@ -65,20 +65,7 @@ namespace UWUVCI_AIO_WPF.UI.Windows
                 setUpBiFrame();
                 wii.Content = "GBC";
             }
-            if (console == "WII" && (FindResource("mvm") as MainViewModel).test != GameConsoles.GCN)
-            {
-                bi.Frame = new Bitmap(Properties.Resources.Wii2);
-                ww.Visibility = Visibility.Visible;
-                ws.Visibility = Visibility.Visible;
-                hb.Visibility = Visibility.Visible;
-                wii.Visibility = Visibility.Visible;
-            }
-            else if ((FindResource("mvm") as MainViewModel).test == GameConsoles.GCN)
-            {
-                setUpBiFrame();
-                wii.Content = "GCN";
-            }
-            else if ((FindResource("mvm") as MainViewModel).GameConfiguration.Console == GameConsoles.NDS)
+            if ((FindResource("mvm") as MainViewModel).GameConfiguration.Console == GameConsoles.NDS)
             {
                 setUpBiFrame();
                 wii.Content = "NDS";
@@ -560,39 +547,6 @@ namespace UWUVCI_AIO_WPF.UI.Windows
                 else if (hb.IsChecked == true)
                 {
                     bi.Frame = new Bitmap(Properties.Resources.GBA_alt2);
-                    console = "WII";
-                }
-            }
-            else if ((FindResource("mvm") as MainViewModel).test != GameConsoles.GCN)
-            {
-                if (ww.IsChecked == true)
-                {
-                    bi.Frame = new Bitmap(Properties.Resources.WiiIcon);
-                }
-                else if (wii.IsChecked == true)
-                {
-                    bi.Frame = new Bitmap(Properties.Resources.Wii2);
-                }
-                else if (hb.IsChecked == true)
-                {
-                    bi.Frame = new Bitmap(Properties.Resources.HBICON);
-                }
-            }
-            else
-            {
-                if (ww.IsChecked == true)
-                {
-                    bi.Frame = new Bitmap(Properties.Resources.GCN_ICON2);
-                    console = "WII";
-                }
-                else if (wii.IsChecked == true)
-                {
-                    bi.Frame = new Bitmap(Properties.Resources.Icon);
-                    console = "other";
-                }
-                else if (hb.IsChecked == true)
-                {
-                    bi.Frame = new Bitmap(Properties.Resources.GCN_ICON3);
                     console = "WII";
                 }
             }

@@ -48,8 +48,6 @@ public sealed partial class ConsoleItem(GameConsole console, string name, bool a
         GameConsole.Nds => "Nintendo DS",
         GameConsole.Tg16 => "TurboGrafx-16",
         GameConsole.Msx => "MSX",
-        GameConsole.Wii => "Wii",
-        GameConsole.GameCube => "GameCube",
         _ => c.ToString(),
     };
 }

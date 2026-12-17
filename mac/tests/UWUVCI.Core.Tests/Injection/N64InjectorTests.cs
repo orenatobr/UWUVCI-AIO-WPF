@@ -68,13 +68,73 @@ public class N64InjectorTests
         Assert.Contains("CanvasHeight = 648", ini);
     }
 
+    [Theory]
+    [InlineData("NXXE", null, false, 16, 16, 16, 16)]
+    [InlineData("NXXE", 864, false, 16, 16, 16, 16)]   // a share of the picture, so the canvas size does not matter
+    [InlineData("NBKP", null, false, 0, 0, 0, 55)]
+    [InlineData("NXXE", null, true, 16, 16, 16, 16)]   // a hand written ini does not bring the bars back
+    public void Inject_CutsTheBlackBorderInTheFrameLayout(string code, int? width, bool customIni, int top, int bottom, int left, int right)
+    {
+        using var b = new TestBase();
+        var layout = Path.Combine(b.Content, "FrameLayout.arc");
+        File.WriteAllBytes(layout, FrameLayoutArc.Build(0x88));
+        var rom = Z64("GAME", 1, 2);
+        System.Text.Encoding.ASCII.GetBytes(code).CopyTo(rom, 0x3B);
+        var ini = Path.Combine(b.Root.FullName, "mine.ini");
+        File.WriteAllText(ini, "[RomOption]\r\n");
+        N64Injector.Inject(b.Root.FullName, RomFile(b, rom),
+            new N64Options { Canvas = width is { } w ? (w, w * 3 / 4) : null, CustomIniPath = customIni ? ini : null });
+        var arc = File.ReadAllBytes(layout);
+        float Uv(int i) => BitConverter.UInt32BitsToSingle(System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(arc.AsSpan(FrameLayoutArc.FrameUvOffset + i * 4)));
+        Assert.Equal(left / 640f, Uv(0), 5);
+        Assert.Equal(top / 480f, Uv(1), 5);
+        Assert.Equal(1f - right / 640f, Uv(6), 5);
+        Assert.Equal(1f - bottom / 480f, Uv(7), 5);
+        Assert.DoesNotContain("Clip", File.ReadAllText(Directory.GetFiles(Path.Combine(b.Content, "config")).Single()));
+    }
+
+    [Theory]
+    [InlineData("[Render]\r\nClipRight = 55\r\n", null)]
+    [InlineData("[RomOption]\r\n", "ClipBottom")]
+    public void Inject_AnIniThatClipsItselfIsNotCutTwice(string customIni, string? iniKey)
+    {
+        using var b = new TestBase();
+        var layout = Path.Combine(b.Content, "FrameLayout.arc");
+        var stock = File.ReadAllBytes(layout);
+        var ini = Path.Combine(b.Root.FullName, "mine.ini");
+        File.WriteAllText(ini, customIni);
+        var options = iniKey is null
+            ? new N64Options { CustomIniPath = ini }
+            : new N64Options { IniKeys = [("Render", iniKey, "24")] };
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64("GAME", 1, 2)), options);
+        Assert.Equal(stock, File.ReadAllBytes(layout));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Inject_ALayoutThatCannotBeCroppedStillInjects(bool widescreen)
+    {
+        using var b = new TestBase();
+        var layout = Path.Combine(b.Content, "FrameLayout.arc");
+        File.WriteAllBytes(layout, FrameLayoutArc.Build());   // a frame pane without texture coordinates
+        var stock = File.ReadAllBytes(layout);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64("GAME", 1, 2)), new N64Options { WideScreen = widescreen });
+        var patched = File.ReadAllBytes(layout);
+        Assert.Equal(widescreen, !stock.SequenceEqual(patched));   // what the user asked for is still applied
+    }
+
     [Fact]
-    public void Inject_OtherGames_WriteNoCanvasByDefault()
+    public void Inject_OtherGames_RenderAt864ByDefault()
     {
         using var b = new TestBase();
         WriteEngine(b);
-        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64("SOME OTHER GAME", 0x11111111, 0x22222222)), new N64Options());
-        Assert.DoesNotContain("Canvas", File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini")));
+        var rom = Z64("SOME OTHER GAME", 0x11111111, 0x22222222);
+        System.Text.Encoding.ASCII.GetBytes("NXXE").CopyTo(rom, 0x3B);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, rom), new N64Options());
+        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
+        Assert.Contains("CanvasWidth = 864\r\n", ini);
+        Assert.Contains("CanvasHeight = 648\r\n", ini);
     }
 
     [Fact]

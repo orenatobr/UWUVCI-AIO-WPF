@@ -150,7 +150,7 @@ namespace UWUVCI.RegressionTests
             const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
             Type page = app.GetType("UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Configurations.OtherConfigs", true);
             Check(page.GetField("pixp", all) == null, "The pixel perfect checkbox is still on the NES/SNES page.");
-            Check(app.GetType("UWUVCI_AIO_WPF.Models.MainViewModel", true).GetField("pixelperfect", all) == null,
+            Check(app.GetType("UWUVCI_AIO_WPF.MainViewModel", true).GetField("pixelperfect", all) == null,
                 "The pixel perfect option is still selectable.");
         }
 

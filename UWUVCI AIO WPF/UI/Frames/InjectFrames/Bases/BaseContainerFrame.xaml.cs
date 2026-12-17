@@ -25,6 +25,7 @@ namespace UWUVCI_AIO_WPF.UI.Frames.InjectFrames.Bases
             this.console = console;
 
             mvm.GetBases(this.console);
+            _ = UWUVCI.Core.Compat.CompatList.RefreshAsync(console.ToString());
             mvm.bcf = this;
             if (console == GameConsoles.NES)
             {

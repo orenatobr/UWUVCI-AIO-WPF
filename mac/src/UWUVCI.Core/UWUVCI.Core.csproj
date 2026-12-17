@@ -16,6 +16,8 @@
     <EmbeddedResource Include="N64\Data\n64-games.tsv" LogicalName="n64-games.tsv" />
     <EmbeddedResource Include="N64\Data\n64-bases.json" LogicalName="n64-bases.json" />
     <EmbeddedResource Include="N64\Data\n64-picture-clips.txt" LogicalName="n64-picture-clips.txt" />
+    <!-- Snapshot of github.com/UWUVCI-PRIME/UWUVCI-Compatibility; the app also refreshes it at run time. -->
+    <EmbeddedResource Include="Compat\Data\N64Compat.json" LogicalName="N64Compat.json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -41,6 +41,10 @@
           <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Inject.RomExpansionPak}" />
         </Grid>
 
+        <TextBlock Text="{Binding Inject.CompatSummary}" TextWrapping="Wrap"
+                   IsVisible="{Binding Inject.CompatSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   AutomationProperties.Name="Compatibility" />
+
         <Expander Header="Ini preview (read only)" IsExpanded="{Binding Inject.IsIniPreviewOpen}"
                   HorizontalAlignment="Stretch">
           <TextBox Text="{Binding Inject.IniPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"

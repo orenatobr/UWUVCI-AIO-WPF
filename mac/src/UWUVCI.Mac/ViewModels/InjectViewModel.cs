@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using UWUVCI.Core.Injection;
+using UWUVCI.Core.Compat;
 using UWUVCI.Core.N64;
 using UWUVCI.Mac.Services;
 
@@ -159,11 +160,38 @@ public sealed partial class InjectViewModel : ObservableObject
     /// <summary>The detected ROM, or null.</summary>
     public RomDetection? Detection => _detection;
 
-    /// <summary>True when a valid ROM is loaded.</summary>
-    public bool IsRomValid => _detection is not null;
+    /// <summary>True when a ROM is loaded and its game can be injected.</summary>
+    public bool IsRomValid => _detection is { Compat.IsBlocked: false };
 
-    /// <summary>Alias of <see cref="IsRomValid"/> for bindings that read better as "has".</summary>
-    public bool HasRom => IsRomValid;
+    /// <summary>True when a ROM is loaded, supported or not.</summary>
+    public bool HasRom => _detection is not null;
+
+    /// <summary>What the compatibility list says about the ROM and which base to use.</summary>
+    public string CompatSummary
+    {
+        get
+        {
+            if (_detection is null) return "";
+            var c = _detection.Compat;
+            if (c.Status == CompatStatus.Unlisted)
+                return "Not in the UWUVCI compatibility list yet, so it is untested. Pick any base.";
+            if (c.IsBlocked || c.Bases.Count == 0) return "";
+            var documented = c.Bases[0];
+            var offered = Recommended()?.Base;
+            var text = documented.Status == CompatStatus.Working ? "Works." : "Works with issues.";
+            text += $" Recommended base: {documented.DisplayName}.";
+            if (offered is null)
+                text += " This app cannot download it: use a decrypted base folder.";
+            else if (offered.DisplayName != documented.DisplayName)
+                text += $" This app cannot download it, so {offered.DisplayName}, also reported to run it, is selected.";
+            return documented.Note.Length == 0 ? text : $"{text}\nReported: {documented.Note}";
+        }
+    }
+
+    private BaseOption? Recommended() => _detection is null ? null : CompatList.Pick(
+        _detection.Compat.Bases, _options.Where(o => o.Base is not null), o => o.Base!.Name, o => o.Base!.Region,
+        o => Directory.Exists(Path.Combine(_basesRoot, o.Base!.FolderName))
+             || TitleKey.IsValid(o.Base, _settings.TitleKeyFor(o.Base.TitleId)));
 
     /// <summary>File name of the ROM.</summary>
     public string RomFileName => _detection is null ? "" : Path.GetFileName(_detection.Path);
@@ -228,8 +256,13 @@ public sealed partial class InjectViewModel : ObservableObject
     public void SetRom(string? path)
     {
         _detection = RomDetector.Detect(path, out var error);
-        RomError = _detection is null ? error ?? "Choose a ROM." : null;
+        RomError = _detection is null ? error ?? "Choose a ROM."
+            : _detection.Compat.IsBlocked
+                ? "This game is not supported yet. The UWUVCI compatibility list marks it as not working in Virtual Console."
+                : null;
         Revalidate();
+        // A folder the user picked stays; otherwise select the documented base for them.
+        if (IsRomValid && !IsNative && !IsCustomBase && Recommended() is { } option) _ = ChooseBaseAsync(option);
     }
 
     partial void OnPakChoiceChanged(PakChoice value) => Revalidate();
@@ -762,7 +795,7 @@ public sealed partial class InjectViewModel : ObservableObject
     {
         foreach (var n in new[]
         {
-            nameof(Detection), nameof(IsRomValid), nameof(HasRom), nameof(RomFileName), nameof(RomName),
+            nameof(Detection), nameof(IsRomValid), nameof(HasRom), nameof(CompatSummary), nameof(RomFileName), nameof(RomName),
             nameof(RomInDatabase), nameof(RomRegion), nameof(RomSave), nameof(RomControllers),
             nameof(RomExpansionPak), nameof(IniPreview), nameof(IsBaseValid), nameof(IsBaseSatisfied), nameof(GameNameError),
             nameof(IsDetailsValid), nameof(IsOptionsValid), nameof(OutputError), nameof(IsOutputValid),

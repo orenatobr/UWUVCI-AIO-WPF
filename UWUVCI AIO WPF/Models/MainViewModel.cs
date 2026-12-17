@@ -1,4 +1,5 @@
 ﻿using GameBaseClassLibrary;
+using UWUVCI.Core.Compat;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -675,7 +676,7 @@ namespace UWUVCI_AIO_WPF
 
             }
 
-            return ret;
+            return ret.Length > 0 && !AcceptRom(ret) ? "" : ret;
         }
         public GameConfig saveconf = null;
         public void resetCBASE()
@@ -1563,7 +1564,49 @@ namespace UWUVCI_AIO_WPF
                     if (dialog.Filter.Contains("BootImages") || dialog.Filter.Contains("BootSound") || dialog.Filter.Contains("GCT"))
                         ret = "";
             }
-            return ret;
+            return ROM && !INI && ret.Length > 0 && !AcceptRom(ret) ? "" : ret;
+        }
+
+        // Refuses a game the compatibility list marks as broken; for the others selects the documented base.
+        private bool AcceptRom(string rom)
+        {
+            // ponytail: matched by file name (or CD folder name) only; read ROM headers if renamed files matter.
+            var name = Directory.Exists(rom) ? Path.GetFileName(rom) : Path.GetFileNameWithoutExtension(rom);
+            var result = CompatList.For(GameConfiguration.Console.ToString())
+                .Find(new[] { name }, CompatList.RegionFromName(name));
+            if (result.IsBlocked)
+            {
+                ShowCompatibility("This game is not supported yet. The UWUVCI compatibility list marks it as not working in Virtual Console.");
+                return false;
+            }
+            if (result.Bases.Count == 0)
+                return true;
+
+            var documented = result.Bases[0];
+            var pick = CompatList.Pick(result.Bases, LBases.Skip(1), b => b.Name, b => b.Region.ToString(),
+                b => getInfoOfBase(b).Take(2).Any(ready => ready));
+            // Index 0 is a custom base: keep what the user chose.
+            if (pick != null && bcf != null && bcf.cbCombo.SelectedIndex != 0)
+                bcf.cbCombo.SelectedIndex = LBases.IndexOf(pick);
+
+            var missing = pick == null || pick.Name != documented.Name || pick.Region.ToString() != documented.Region;
+            if (documented.Status == CompatStatus.Issues || missing)
+                ShowCompatibility((documented.Status == CompatStatus.Working ? "Works." : "Works with issues.")
+                    + $" Recommended base: {documented.DisplayName}."
+                    + (pick == null ? " It is not in the base list: use it as a custom base." : "")
+                    + (documented.Note.Length == 0 ? "" : $"\n\nReported: {documented.Note}"));
+            return true;
+        }
+
+        private void ShowCompatibility(string message)
+        {
+            var cm = new Custom_Message("Compatibility", message);
+            try
+            {
+                cm.Owner = mw;
+            }
+            catch (Exception) { }
+            cm.ShowDialog();
         }
         public GameConsoles test;
         private static void CopyBase(string console)

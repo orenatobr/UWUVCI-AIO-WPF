@@ -125,7 +125,8 @@ public sealed partial class MainViewModel : ObservableObject
     public string NextHint => Step switch
     {
         WizardStep.Console => SelectedConsole is null ? "Choose Nintendo 64 to continue." : "",
-        WizardStep.Rom => Inject.IsRomValid ? "" : "Choose an N64 ROM to continue.",
+        WizardStep.Rom => Inject.IsRomValid ? ""
+            : Inject.HasRom ? "This game is not supported yet. Choose another ROM." : "Choose an N64 ROM to continue.",
         WizardStep.Base => Inject.IsBaseSatisfied ? "" : "Choose a base to continue.",
         WizardStep.Details => Inject.IsDetailsValid ? "" : "Enter a game name (and fix any image error) to continue.",
         WizardStep.Options => Inject.IsOptionsValid ? "" : "Fix the custom ini to continue.",

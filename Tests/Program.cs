@@ -7,6 +7,7 @@ using System.Runtime.Serialization;
 using System.Text;
 using System.Text.RegularExpressions;
 using GameBaseClassLibrary;
+using UWUVCI.Core.Compat;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UWUVCI_AIO_WPF;
@@ -53,6 +54,7 @@ namespace UWUVCI.RegressionTests
                 Run("QuizScreen replaces legacy flags and completion round-trips", TestQuizSettings);
                 Run("Bundled FAQ includes retirement guidance and stable references without video links", TestBundledFaq);
                 Run("Wii and GameCube injection is gone and points to TeconMoon", TestNoWiiOrGameCube);
+                Run("Compatibility lists ship for every console and block broken games", TestCompatibilityLists);
                 Run("NES and SNES injects cannot leave the 4:3 picture", TestNoPixelPerfect);
                 Run("NDS brightness leaves RenderScale at 1", () => TestNdsJson(95, 0));
                 Run("NDS pixel-art scaling leaves RenderScale at 1", () => TestNdsJson(80, 2));
@@ -383,6 +385,22 @@ namespace UWUVCI.RegressionTests
                 Check(topics.Contains(topic), "An injection error's FAQ topic is missing: " + topic);
             foreach (Match reference in Regex.Matches(faq, @"(?i)\bsee ""([^""]+)"""))
                 Check(topics.Contains(reference.Groups[1].Value), "An FAQ topic reference is broken: " + reference.Value);
+        }
+
+        private static void TestCompatibilityLists()
+        {
+            foreach (var console in new[] { "N64", "GBA", "NDS", "NES", "SNES", "TG16", "MSX" })
+                if (CompatList.For(console).Count == 0)
+                    throw new Exception("No compatibility list for " + console);
+
+            var n64 = CompatList.For("N64");
+            var conker = "Conker's Bad Fur Day (Europe)";
+            if (!n64.Find(new[] { conker }, CompatList.RegionFromName(conker)).IsBlocked)
+                throw new Exception("A game reported only as broken must be blocked");
+            var zelda = "Legend of Zelda, The - Majora's Mask (Europe) (Rev 1)";
+            var found = n64.Find(new[] { zelda }, CompatList.RegionFromName(zelda));
+            if (found.IsBlocked || found.Bases.First().DisplayName != "Mario Golf (US)")
+                throw new Exception("Majora's Mask (Europe) must recommend Mario Golf (US)");
         }
 
         private static void TestNoWiiOrGameCube()

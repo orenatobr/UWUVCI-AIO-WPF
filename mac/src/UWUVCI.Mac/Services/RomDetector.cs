@@ -1,3 +1,4 @@
+using UWUVCI.Core.Compat;
 using UWUVCI.Core.N64;
 
 namespace UWUVCI.Mac.Services;
@@ -13,7 +14,14 @@ public sealed class RomDetection
         Path = path;
         _header = header;
         _game = game;
+        var region = header.RegionCode switch { 'E' => "US", 'J' => "JP", _ => "EU" };
+        // A known dump goes by its database name; hacks and translations by their file name.
+        Compat = CompatList.For("N64").Find(
+            game is not null ? [game.Name] : [System.IO.Path.GetFileNameWithoutExtension(path), header.Title], region);
     }
+
+    /// <summary>What the UWUVCI compatibility list says about this game.</summary>
+    public CompatResult Compat { get; }
 
     /// <summary>Canonical path of the ROM.</summary>
     public string Path { get; }

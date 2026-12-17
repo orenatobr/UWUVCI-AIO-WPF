@@ -25,6 +25,16 @@ The Options step also picks the engine. Nintendo Virtual Console (default) injec
 
 Settings are stored in `~/Library/Application Support/UWUVCI/settings.json` with file mode 600. The log is `~/Library/Logs/UWUVCI/uwuvci.log`. Keys are never written to the log.
 
+## Compatibility check
+
+When you pick a ROM the app looks the game up in the [UWUVCI compatibility list](https://github.com/UWUVCI-PRIME/UWUVCI-Compatibility) (the Windows app does the same for every console):
+
+- **Works, or works with issues:** the documented base is selected for you. A base already on disk or with a saved title key is preferred among equally good ones. When the app cannot download the best documented base, it says which one it is.
+- **Every report says it does not work:** the game is refused ("not supported yet"). Reports for the ROM's region win; with none, the other regions decide. This also applies to the native engine, so Conker's Bad Fur Day and Jet Force Gemini can no longer be packed from the app (the `uwuvci-cli` commands are not gated).
+- **Not in the list:** allowed, marked as untested.
+
+The app ships a snapshot of the list and reads the current one from GitHub at start, keeping the snapshot when offline. Windows matches games by file name, so keep the ROM's usual name.
+
 ## Apple Silicon build
 
 `scripts/package-macos.sh <version>` publishes a self-contained osx-arm64 build with ReadyToRun and

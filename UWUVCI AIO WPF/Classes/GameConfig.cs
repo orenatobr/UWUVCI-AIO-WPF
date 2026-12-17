@@ -38,7 +38,7 @@ namespace UWUVCI_AIO_WPF
 
         public int Index;
 
-        public bool pixelperfect = false;
+        public bool pixelperfect = false;   // read by nothing now; kept so saved configs still load
         public string GameName { get; set; }
 
         public bool vm = false;

@@ -75,7 +75,6 @@ namespace UWUVCI_AIO_WPF
         }
 
         public bool jppatch = false;
-        public bool pixelperfect = false;
 
         private GameBases gbTemp;
 
@@ -711,7 +710,6 @@ namespace UWUVCI_AIO_WPF
             if (GameConfiguration.TGATv.ImgPath != null || GameConfiguration.TGATv.ImgPath == "") tvcp = string.Copy(GameConfiguration.TGATv.ImgPath);
             if (GameConfiguration.TGAIco.ImgPath != null || GameConfiguration.TGAIco.ImgPath == "") iccp = string.Copy(GameConfiguration.TGAIco.ImgPath);
             if (GameConfiguration.TGALog.ImgPath != null || GameConfiguration.TGALog.ImgPath == "") lgcp = string.Copy(GameConfiguration.TGALog.ImgPath);
-            GameConfiguration.pixelperfect = pixelperfect;
             GameConfiguration.lr = LR;
             GameConfiguration.pokepatch = PokePatch;
             GameConfiguration.tgcd = cd;
@@ -800,7 +798,6 @@ namespace UWUVCI_AIO_WPF
                 GZipStream decompressedConfigStream = new GZipStream(inputConfigStream, CompressionMode.Decompress);
                 IFormatter formatter = new BinaryFormatter();
                 GameConfiguration = (GameConfig)formatter.Deserialize(decompressedConfigStream);
-                pixelperfect = GameConfiguration.pixelperfect;
                 LR = GameConfiguration.lr;
                 cd = GameConfiguration.tgcd;
                 PokePatch = GameConfiguration.pokepatch;

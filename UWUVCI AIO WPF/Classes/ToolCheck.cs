@@ -37,7 +37,6 @@ namespace UWUVCI_AIO_WPF.Classes
             "bmp2tga.exe",
             "wglp.exe",
             "font.otf",
-            "ChangeAspectRatio.exe",
             "font2.ttf",
             "gba1.zip",
             "gba2.zip",

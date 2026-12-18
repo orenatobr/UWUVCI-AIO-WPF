@@ -122,6 +122,39 @@ public class N64InjectorTests
             Assert.Equal(patched, ini.Contains(line + "\r\n"));
     }
 
+    private const string OfficialIniText =
+        ";Official\r\n[RomOption]\r\nUseTimer = 1\r\n\r\n[Idle]\r\nCount = 1\r\n;comment\r\nAddress0 = 0x80317934\r\nInst0 = 0x01E4082A\r\nType0 = 1\r\n\r\n[Render]\r\nCalculateLOD = 1\r\n";
+
+    [Theory]
+    [InlineData("UNSME0.005.ini", 0x635A2BFFu, 0x8B022326u, true)]    // verified Super Mario 64 (USA), version 0: its own idle loop
+    [InlineData("unsme0.005.ini", 0x635A2BFFu, 0x8B022326u, true)]    // the name's case does not matter
+    [InlineData("UNSME1.005.ini", 0x635A2BFFu, 0x8B022326u, false)]   // an ini of another ROM version
+    [InlineData("UNSMJ0.005.ini", 0x635A2BFFu, 0x8B022326u, false)]   // another game code
+    [InlineData("UNSME0.005.ini", 1u, 2u, false)]                    // not a verified dump (a hack with the same code): the addresses may be wrong
+    public void Inject_TakesTheIdleLoopFromTheOfficialIniOfTheSameGame(string file, uint crc1, uint crc2, bool expected)
+    {
+        using var b = new TestBase();
+        File.WriteAllText(Path.Combine(b.Content, "config", file), OfficialIniText);
+        var rom = Z64("SUPER MARIO 64", crc1, crc2);
+        System.Text.Encoding.ASCII.GetBytes("NSME").CopyTo(rom, 0x3B);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, rom), new N64Options());
+        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
+        foreach (var line in new[] { "[Idle]", "Count = 1", "Address0 = 0x80317934", "Inst0 = 0x01E4082A", "Type0 = 1" })
+            Assert.Equal(expected, ini.Contains(line + "\r\n"));
+        Assert.DoesNotContain("UseTimer", ini);      // only the idle loop is taken, not the rest of Nintendo's ini
+        Assert.DoesNotContain("comment", ini);
+    }
+
+    [Fact]
+    public void IdleKeys_AreTakenOnlyForGamesThatNeedThem()
+    {
+        using var b = new TestBase();
+        File.WriteAllText(Path.Combine(b.Content, "config", "UNDOE0.556.ini"), OfficialIniText);
+        // Donkey Kong 64 (USA) is a verified dump with an official ini that has an [Idle] section, yet its idle loop slows it down.
+        var header = new RomHeader(0xEC58EABFu, 0xAD7C7169u, "DONKEY KONG 64", "NDOE");
+        Assert.Empty(OfficialIni.IdleKeys(Path.Combine(b.Content, "config"), header, N64GameDatabase.Find(header.Crc1, header.Crc2)));
+    }
+
     [Fact]
     public void Inject_MajorasMaskUsa_StopsTheGameFromDrawingItsLetterbox()
     {

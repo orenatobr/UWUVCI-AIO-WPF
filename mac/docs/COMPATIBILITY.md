@@ -493,6 +493,30 @@ value seen over several captures.
   injected with the generic profile stops Cemu with a bus error at both sizes and also with the untouched layout, so it is not caused by
   this change; the official release with its own ini runs. Nothing here was tested on a Wii U.
 
+## 30 US ROMs injected and run in Cemu (2026-12-18)
+
+Each ROM was injected with `vc-layout` into a base and run in Cemu 2.6 for 2 minutes, with the window captured at 60, 90 and 120 seconds and the black
+bands counted by `tools/black-bars.py` (lines of 480, columns of 640, inside the 4:3 area). Base: Mario Golf (US) unless said otherwise. The seven games the
+compatibility list marks as broken are blocked by the app and were not run.
+
+| Result | Games |
+| --- | --- |
+| No black band in any capture | Banjo-Kazooie, Bomberman 64, Mario Kart 64, Paper Mario, Pokemon Stadium, Turok Dinosaur Hunter, Yoshi's Story, Diddy Kong Racing (F-Zero X base), Pokemon Snap (Mario Kart 64 base), Super Mario 64 (after the fix below) |
+| No band after the cut measured here | Mischief Makers (the game draws a black frame of 30, 42, 57 and 35 of 640 x 480, now cut), Donkey Kong 64 (22, 22, 19, 22), Kirby 64 (19 on each side; the HUD of a stage leaves 6 more lines of the game's own margin at the bottom) |
+| Letterbox gone | Majora's Mask and Ocarina of Time (see above): the title screen runs without bars |
+| About 2 columns left | F-Zero X: 2 of 640 on the right in two of three captures |
+| Did not start in Cemu (0 FPS and a black picture for 260 s) | Killer Instinct Gold (F-Zero X base), Castlevania and Castlevania Legacy of Darkness (Excitebike 64 base), Pokemon Stadium 2. Not measured; the cause is not known |
+
+* **Super Mario 64 (USA) did not start at all** with the generated ini (0 FPS for 260 s, on the Mario Golf and Donkey Kong 64 bases). Nintendo's own ini for
+  it has an `[Idle]` section, and adding only that section to the generated ini is enough: 30 FPS and no bars. `UseTimer` alone and `[BreakBlockInst]` alone
+  did not help. The inject now copies that section from the official ini in the base's `content/config` (named U + game code + ROM version, for example
+  `Unsme0.005.ini`), for a verified dump of a game listed as needing it. Donkey Kong 64's official `[Idle]` was tried too and takes the game from 30 to
+  6 FPS in Cemu, so it is not used. Which other games need theirs is not known: the four that did not start have no official ini in this base.
+* The cuts of Donkey Kong 64, Mischief Makers and Kirby 64 are the border that a 16 pixel cut (or none) left on the Mario Golf base. The Donkey Kong 64 US
+  row used to say 0, which was measured on that game's own base (a 2015 engine that already fills the frame); on a newer engine that left 3 to 4% of black
+  at the sides. The top of Donkey Kong 64 was seen only in a dark scene and is taken equal to the bottom.
+* Majora's Mask runs at 14 to 20 FPS and Ocarina of Time at 20 (both games run at 20 on the N64). Not run on a Wii U.
+
 ## The other Virtual Console systems, injected only by the Windows app (2026-12-17)
 
 **None of these was run or measured**: there is no base title, ROM or title key for them here, and no Windows machine. What follows is

@@ -62,6 +62,7 @@ public static class N64Injector
         else
         {
             var ini = VcIni.Build(N64Profiles.For(game, header, options.ExpansionPak, options.SaveType, options.Pacing));
+            if (options.CommunityIni is { } community && game is { IsVerifiedDump: true }) ini = VcIni.WithCommunity(ini, community);
             var render = new List<(string, string)>();
             if (canvas is { } c) { render.Add(("CanvasWidth", c.Width.ToString())); render.Add(("CanvasHeight", c.Height.ToString())); }
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));
@@ -71,7 +72,8 @@ public static class N64Injector
             ini = VcIni.WithKeys(ini, OfficialIni.IdleKeys(configDir, header, game));
             // Type 2 is compared and rewritten every frame; type 1 is written once, before the game has loaded its code.
             var cheats = new List<(string, string, string)>();
-            foreach (var (patch, n) in PictureClip.LetterboxPatches(header.Crc1, header.Crc2).Select((p, n) => (p, n)))
+            int firstCheat = VcIni.NextCheatIndex(ini);
+            foreach (var (patch, n) in PictureClip.LetterboxPatches(header.Crc1, header.Crc2).Select((p, n) => (p, firstCheat + n)))
                 cheats.AddRange([("Cheat", $"Cheat{n}_Bytes", "4"), ("Cheat", $"Cheat{n}_Value", $"0x{patch.Instruction:X8}"),
                     ("Cheat", $"Cheat{n}_Addr", $"0x{patch.Address:X8}"), ("Cheat", $"Cheat{n}", "2")]);
             if (cheats.Count > 0) ini = VcIni.WithKeys(ini, cheats);

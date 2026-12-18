@@ -10,7 +10,8 @@ namespace UWUVCI.Mac.Services;
 /// <param name="MenuName">Name drawn on a placeholder when no artwork exists.</param>
 /// <param name="Names">File, database and header names, used to search libretro-thumbnails.</param>
 /// <param name="Region">"USA", "Europe" or "Japan".</param>
-public sealed record ArtRequest(string GameCode, string MenuName, IReadOnlyList<string> Names, string Region);
+/// <param name="Players">Number of players for the "Players" line of the TV screen, 0 when not known.</param>
+public sealed record ArtRequest(string GameCode, string MenuName, IReadOnlyList<string> Names, string Region, int Players = 0);
 
 /// <summary>Images ready for the Wii U menu: file paths, null only when nothing could be written.</summary>
 /// <param name="Icon">The menu icon.</param>
@@ -27,12 +28,24 @@ public static partial class GameArt
     private const int MaxNameLength = 100;
     private const int MaxLinkBytes = 512;
 
-    private sealed record Slot(string File, int Width, int Height, string Folders, bool Whole);
+    private enum Kind { Icon, Tv, Logo }
 
-    // Folders: the libretro kinds to try, best first.
-    private static readonly Slot IconSlot = new("iconTex.png", 128, 128, "b", false);
-    private static readonly Slot TvSlot = new("bootTvTex.png", 1280, 720, "tsb", false);
-    private static readonly Slot LogoSlot = new("bootLogoTex.png", 170, 42, "l", true);
+    private sealed record Slot(string File, int Width, int Height, string Folders, Kind Kind);
+
+    // Folders: the libretro kinds to try, best first. The icon and the TV screen go inside the Virtual Console template.
+    private static readonly Slot IconSlot = new("iconTex.png", 128, 128, "b", Kind.Icon);
+    private static readonly Slot TvSlot = new("bootTvTex.png", 1280, 720, "tsb", Kind.Tv);
+    private static readonly Slot LogoSlot = new("bootLogoTex.png", 170, 42, "l", Kind.Logo);
+
+    // Bump when the composition changes, so that images made by an older one are not reused.
+    private const string Composition = "v3";
+
+    private static byte[]? Compose(Slot slot, byte[] picture, ArtRequest request) => slot.Kind switch
+    {
+        Kind.Icon => ArtComposer.VcIcon(picture),
+        Kind.Tv => ArtComposer.VcTv(picture, request.MenuName, request.Players),
+        _ => ArtComposer.Fit(picture, slot.Width, slot.Height),
+    };
 
     /// <summary>
     /// Gets every menu image of a game: from UWUVCI-IMAGES by game code, then from libretro-thumbnails by
@@ -58,8 +71,11 @@ public static partial class GameArt
                 return found;
             }
             drawn = true;
-            var path = Path.Combine(cacheDir, "drawn", Hash(request.MenuName), slot.File);
-            return await SaveAsync(path, ArtComposer.Placeholder(request.MenuName, slot.Width, slot.Height), ct).ConfigureAwait(false);
+            var path = Path.Combine(cacheDir, "drawn", Hash($"{request.MenuName}|{request.Players}|{Composition}"), slot.File);
+            var card = slot.Kind == Kind.Logo
+                ? ArtComposer.Placeholder(request.MenuName, slot.Width, slot.Height)
+                : Compose(slot, ArtComposer.Placeholder(request.MenuName, 640, 480), request);
+            return card is null ? null : await SaveAsync(path, card, ct).ConfigureAwait(false);
         }
 
         icon = await CompleteAsync(icon, IconSlot).ConfigureAwait(false);
@@ -110,16 +126,14 @@ public static partial class GameArt
         foreach (var kind in slot.Folders)
         {
             if (LibretroArt.Find(request.Names, request.Region, kind) is not { } name) continue;
-            var path = Path.Combine(cacheDir, "libretro", Hash(name), slot.File);
+            var path = Path.Combine(cacheDir, "libretro", Hash($"{name}|{request.MenuName}|{request.Players}|{Composition}"), slot.File);
             if (File.Exists(path)) return path;
             var folder = kind switch { 'b' => "Named_Boxarts/", 't' => "Named_Titles/", 's' => "Named_Snaps/", _ => "Named_Logos/" };
             try
             {
                 var bytes = await DownloadAsync(http, Libretro + folder, name + ".png", ct).ConfigureAwait(false);
                 if (bytes is null) continue;
-                var composed = slot.Whole
-                    ? ArtComposer.Fit(bytes, slot.Width, slot.Height)
-                    : ArtComposer.Cover(bytes, slot.Width, slot.Height);
+                var composed = Compose(slot, bytes, request);
                 if (composed is not null) return await SaveAsync(path, composed, ct).ConfigureAwait(false);
             }
             catch (Exception e) when (IsUnavailable(e))
@@ -130,13 +144,33 @@ public static partial class GameArt
         return null;
     }
 
+    /// <summary>Pause before a second and a third try of a download that timed out or failed; tests set it to zero.</summary>
+    internal static TimeSpan RetryDelay { get; set; } = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>Gets a file, trying up to three times: raw.githubusercontent.com is sometimes slow enough for a time out.</summary>
+    internal static async Task<byte[]?> GetBytesAsync(HttpClient http, string url, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                using var response = await http.GetAsync(url, ct).ConfigureAwait(false);
+                if (response.StatusCode == HttpStatusCode.NotFound) return null;
+                response.EnsureSuccessStatusCode();
+                return await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+            }
+            catch (Exception e) when (attempt < 3 && !ct.IsCancellationRequested && e is HttpRequestException or TaskCanceledException)
+            {
+                await Task.Delay(RetryDelay * attempt, ct).ConfigureAwait(false);
+            }
+        }
+    }
+
     /// <summary>A PNG from a raw GitHub folder, or null when it is not there.</summary>
     private static async Task<byte[]?> DownloadAsync(HttpClient http, string folder, string file, CancellationToken ct, bool follow = true)
     {
-        using var response = await http.GetAsync(folder + Uri.EscapeDataString(file), ct).ConfigureAwait(false);
-        if (response.StatusCode == HttpStatusCode.NotFound) return null;
-        response.EnsureSuccessStatusCode();
-        var bytes = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        var bytes = await GetBytesAsync(http, folder + Uri.EscapeDataString(file), ct).ConfigureAwait(false);
+        if (bytes is null) return null;
         if (bytes.Length > InputGuard.MaxSmallFileBytes) return null;
         if (bytes.AsSpan().StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47])) return bytes;
         // A symlink in the repository arrives as the name of its target, in the same folder.

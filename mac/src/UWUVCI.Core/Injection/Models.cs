@@ -24,6 +24,12 @@ public sealed record N64Options
 {
     /// <summary>Path to a hand written ini that replaces the automatic profile.</summary>
     public string? CustomIniPath { get; init; }
+    /// <summary>
+    /// The community's ini for this game (UWUVCI-IMAGES, n64/&lt;code&gt;/game.ini), which UWUVCI itself starts from and which the
+    /// compatibility list calls the "config ini provided". It is the base of the ini for a verified dump; what it does not set is filled in
+    /// from the game profile. Without it, or for any other ROM, the profile alone is written.
+    /// </summary>
+    public string? CommunityIni { get; init; }
     /// <summary>Force the Expansion Pak on (true), off (false) or follow the game profile (null).</summary>
     public bool? ExpansionPak { get; init; }
     /// <summary>Force the save hardware (the Cemu freeze of EEPROM titles can be avoided with SRAM or Flash), null follows the game profile.</summary>

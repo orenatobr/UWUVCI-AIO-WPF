@@ -87,6 +87,53 @@ public static class VcIni
         return ToEngineText(sb.ToString());
     }
 
+    private static readonly System.Text.RegularExpressions.Regex ClipKey = new(
+        @"^[ \t]*Clip(Top|Bottom|Left|Right)[ \t]*=.*\r?\n?", System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// The community's ini for a game as the base, and what it does not set filled in from the profile <paramref name="generated"/>.
+    /// Where both set a key of <c>[RomOption]</c>, the community's wins: it was tried on a console. The community's Clip keys are
+    /// dropped, since the picture is cut in the frame layout, where it works on every engine build (see PictureClip).
+    /// </summary>
+    /// <param name="generated">Ini from <see cref="Build"/>.</param>
+    /// <param name="community">Text of the community ini, in any line ending.</param>
+    public static string WithCommunity(string generated, string community)
+    {
+        var text = ClipKey.Replace(community.TrimStart('\uFEFF').Replace("\r\n", "\n"), "").TrimEnd('\n') + "\n";
+        var have = SectionKeys(text, "RomOption");
+        var missing = SectionKeys(generated.Replace("\r\n", "\n"), "RomOption")
+            .Where(k => !have.Any(h => h.Key.Equals(k.Key, StringComparison.OrdinalIgnoreCase))).Select(k => ("RomOption", k.Key, k.Value)).ToList();
+        // Added in reverse because a new key goes right after the section header.
+        missing.Reverse();
+        return ToEngineText(WithKeys(text, missing));
+    }
+
+    /// <summary>The first <c>CheatN</c> number that the ini does not use yet, so that added cheats never replace its own.</summary>
+    public static int NextCheatIndex(string ini)
+    {
+        int next = 0;
+        foreach (var (key, _) in SectionKeys(ini.Replace("\r\n", "\n"), "Cheat"))
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(key, @"^Cheat(\d+)(_|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (m.Success) next = Math.Max(next, int.Parse(m.Groups[1].Value) + 1);
+        }
+        return next;
+    }
+
+    private static List<(string Key, string Value)> SectionKeys(string ini, string section)
+    {
+        var keys = new List<(string, string)>();
+        bool inside = false;
+        foreach (var raw in ini.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.StartsWith('[')) { inside = line.Equals($"[{section}]", StringComparison.OrdinalIgnoreCase); continue; }
+            int eq = line.IndexOf('=');
+            if (inside && eq > 0 && !line.StartsWith(';')) keys.Add((line[..eq].Trim(), line[(eq + 1)..].Trim()));
+        }
+        return keys;
+    }
+
     /// <summary>Converts any ini text to the CRLF line endings the engine's parser needs (see <see cref="VcIni"/>).</summary>
     public static string ToEngineText(string ini) => ini.Replace("\r\n", "\n").Replace("\n", "\r\n");
 

@@ -6,6 +6,8 @@ namespace UWUVCI.Mac.Tests;
 
 public class GameArtTests
 {
+    public GameArtTests() => GameArt.RetryDelay = TimeSpan.Zero;
+
     private const string Community = "UWUVCI-PRIME/UWUVCI-IMAGES/master/";
     private const string Libretro = "libretro-thumbnails/Nintendo_-_Nintendo_64/master/";
 
@@ -15,11 +17,14 @@ public class GameArtTests
         public List<string> Asked { get; } = [];
         /// <summary>Addresses containing this fail as if the server could not be reached.</summary>
         public string? Down { get; init; }
+        /// <summary>The first calls fail as a slow server does (a time out), then it answers.</summary>
+        public int FailFirst { get; set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var path = Uri.UnescapeDataString(request.RequestUri!.AbsolutePath.TrimStart('/'));
             Asked.Add(path);
+            if (FailFirst > 0) { FailFirst--; throw new TaskCanceledException("timed out"); }
             if (Down is not null && path.Contains(Down)) throw new HttpRequestException("offline");
             return Task.FromResult(Files.TryGetValue(path, out var bytes)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) }
@@ -52,6 +57,50 @@ public class GameArtTests
 
     private static Task<GameArtFiles> Fetch(Web web, TempDir dir, ArtRequest request) =>
         GameArt.FetchAsync(new HttpClient(web), dir.Path, request, CancellationToken.None);
+
+    [Fact]
+    public async Task ASlowServer_IsTriedAgain_InsteadOfDrawingAPlaceholder()
+    {
+        using var dir = new TempDir();
+        var web = new Web { FailFirst = 2 };
+        AddLibretro(web);
+        var art = await Fetch(web, dir, Stadium());
+        Assert.Contains("libretro", art.Note);
+        Assert.DoesNotContain(Path.Combine(dir.Path, "drawn"), art.TvBoot);
+    }
+
+    [Fact]
+    public async Task TheVirtualConsoleTemplate_FramesTheTvScreenAndTheIcon()
+    {
+        using var dir = new TempDir();
+        var web = new Web();
+        AddLibretro(web);
+        var art = await Fetch(web, dir, Stadium() with { Players = 2 });
+        using var tv = SKBitmap.Decode(art.TvBoot);
+        using var template = SKBitmap.Decode(typeof(GameArt).Assembly.GetManifestResourceStream("vc-tv-n64.png"));
+        // The corner, the "Virtual Console" mark and the NINTENDO 64 logo of the template stay as they are; the picture box does not.
+        Assert.Equal(template.GetPixel(10, 10), tv.GetPixel(10, 10));
+        Assert.Equal(template.GetPixel(100, 130), tv.GetPixel(100, 130));
+        Assert.NotEqual(template.GetPixel(330, 400), tv.GetPixel(330, 400));
+        Assert.Equal(SKColors.Red, tv.GetPixel(330, 400));        // the (all red) test picture fills the box
+        using var icon = SKBitmap.Decode(art.Icon);
+        using var frame = SKBitmap.Decode(typeof(GameArt).Assembly.GetManifestResourceStream("vc-icon-frame.png"));
+        Assert.Equal(frame.GetPixel(64, 120), icon.GetPixel(64, 120));   // the Virtual Console strip
+        Assert.Equal(frame.GetPixel(64, 3), icon.GetPixel(64, 3));        // the top band
+        Assert.Equal(SKColors.Red, icon.GetPixel(64, 55));
+    }
+
+    [Fact]
+    public async Task WithNoArtAtAll_TheDrawnCardIsInsideTheTemplateToo()
+    {
+        using var dir = new TempDir();
+        var art = await Fetch(new Web(), dir, Stadium());
+        using var tv = SKBitmap.Decode(art.TvBoot);
+        using var template = SKBitmap.Decode(typeof(GameArt).Assembly.GetManifestResourceStream("vc-tv-n64.png"));
+        Assert.Equal(template.GetPixel(100, 130), tv.GetPixel(100, 130));
+        Assert.Equal((1280, 720), (tv.Width, tv.Height));
+        Assert.Equal((128, 128), Size(art.Icon));
+    }
 
     [Fact]
     public async Task Community_IconAndTvScreen_AreUsedAsTheyAre_AndCached()

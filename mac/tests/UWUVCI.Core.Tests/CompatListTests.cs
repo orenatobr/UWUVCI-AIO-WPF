@@ -35,6 +35,34 @@ public class CompatListTests
         Assert.True(list.Find(["Conker's Bad Fur Day (E) [!]"], null).IsBlocked);
     }
 
+    private static string RowWithNote(string game, string baseName, int status, string note) =>
+        $$"""{"game_name":"{{game}}","game_region":"USA","base_name":"{{baseName}}","base_region":"USA","status":{{status}},"notes":"{{note}}"}""";
+
+    [Theory]
+    [InlineData("Use the config ini provided, game will boot, missing and messed up graphics, somewhat playable but unplayable.", true)]
+    [InlineData("Some graphical glitches, no sound and microphone not emulated so its not playable.", true)]
+    [InlineData("It does not work past the intro.", true)]
+    [InlineData("Intro graphics are messed up, however in game graphics are ok, kind of playable.", false)]
+    [InlineData("Glitchy and randomly freezes ingame.", false)]
+    public void RunsWithIssues_ButSaysUnplayable_IsBlocked(string note, bool blocked)
+    {
+        var r = List(RowWithNote("Some Game", "F-Zero X", 1, note)).Find(["Some Game (U) [!]"], "US");
+        Assert.Equal(CompatStatus.Issues, r.Status);
+        Assert.Equal(blocked, r.IsBlocked);
+        Assert.Equal(blocked, r.Unplayable);
+    }
+
+    [Fact]
+    public void AReportThatItWorks_KeepsTheGameOpen_EvenIfAnotherSaysUnplayable()
+    {
+        var r = List(RowWithNote("Some Game", "F-Zero X", 1, "unplayable"), RowWithNote("Some Game", "Mario Golf", 2, "None")).Find(["Some Game"], "US");
+        Assert.False(r.IsBlocked);
+    }
+
+    [Fact]
+    public void DiddyKongRacing_UsaIsBlocked_AsTheListSaysItIsUnplayable() =>
+        Assert.True(CompatList.For("N64").Find(["Diddy Kong Racing (U) (M2) (V1.1) [!]"], "US").IsBlocked);
+
     [Fact]
     public void TheRomRegion_WinsOverOtherRegions()
     {

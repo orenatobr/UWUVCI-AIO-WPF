@@ -13,6 +13,9 @@ public interface IInjectService
     /// <summary>Gets the menu images of a game, from the cache, the image repositories or drawn from its name.</summary>
     Task<GameArtFiles> FetchArtAsync(ArtRequest request, CancellationToken ct);
 
+    /// <summary>Gets the community's ini of a game by its header code, or null when there is none.</summary>
+    Task<string?> FetchIniAsync(string gameCode, CancellationToken ct);
+
     /// <summary>Downloads and decrypts a base into <paramref name="destDir"/>.</summary>
     Task DownloadBaseAsync(string titleId, string titleKey, string commonKey, string destDir,
         IProgress<InjectProgress> progress, CancellationToken ct);
@@ -23,13 +26,17 @@ public sealed class InjectService : IInjectService
 {
     private static readonly HttpClient ArtClient = new()
     {
-        Timeout = TimeSpan.FromSeconds(10),
+        Timeout = TimeSpan.FromSeconds(30),
         MaxResponseContentBufferSize = InputGuard.MaxSmallFileBytes,
     };
 
     /// <inheritdoc />
     public Task<GameArtFiles> FetchArtAsync(ArtRequest request, CancellationToken ct) =>
         GameArt.FetchAsync(ArtClient, AppPaths.ImagesDir, request, ct);
+
+    /// <inheritdoc />
+    public Task<string?> FetchIniAsync(string gameCode, CancellationToken ct) =>
+        GameIni.FetchAsync(ArtClient, AppPaths.ImagesDir, gameCode, ct);
 
     /// <inheritdoc />
     public Task<string> InjectAsync(InjectRequest request, string outputRoot, string commonKey,

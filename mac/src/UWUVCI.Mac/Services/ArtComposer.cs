@@ -35,6 +35,114 @@ public static class ArtComposer
         return Png(surface);
     }
 
+    // The Virtual Console template of the N64: the TV screen is the frame the Windows app uses (the picture goes in the white box on
+    // the left, the name and the players beside it), and the icon keeps the bands that every official icon shares.
+    private static readonly SKRect TvPicture = SKRect.Create(131, 249, 400, 300);
+    private const float TvPictureRadius = 14;
+    private const int IconTop = 9, IconBottom = 101;
+
+    /// <summary>
+    /// The 1280 x 720 TV screen of a game that has no official one, inside the Virtual Console template: its picture in the box, its name
+    /// and the number of players. Null for an unreadable picture.
+    /// </summary>
+    /// <param name="picture">The game's picture (a title screen, a snapshot or a box).</param>
+    /// <param name="name">Menu name, one line per <c>|</c> part.</param>
+    /// <param name="players">Number of players, 0 when not known (the line is left out).</param>
+    public static byte[]? VcTv(byte[] picture, string name, int players)
+    {
+        using var shot = SKImage.FromEncodedData(picture);
+        using var template = Resource("vc-tv-n64.png");
+        if (shot is null || shot.Width > MaxSourceSide || shot.Height > MaxSourceSide || template is null) return null;
+        using var surface = SKSurface.Create(new SKImageInfo(1280, 720));
+        var canvas = surface.Canvas;
+        canvas.DrawImage(template, 0, 0);
+
+        // A picture that is not 4:3 (a box) is shown whole on black rather than cut.
+        var box = SKRect.Inflate(TvPicture, 1, 1);
+        canvas.Save();
+        canvas.ClipRoundRect(new SKRoundRect(box, TvPictureRadius + 1), antialias: true);
+        bool wide = Math.Abs((float)shot.Width / shot.Height - 4f / 3) < 0.12f;
+        if (!wide) canvas.DrawRect(box, new SKPaint { Color = SKColors.Black });
+        var scale = wide ? Math.Max(box.Width / shot.Width, box.Height / shot.Height) : Math.Min(box.Width / shot.Width, box.Height / shot.Height);
+        var (w, h) = (shot.Width * scale, shot.Height * scale);
+        canvas.DrawImage(shot, SKRect.Create(box.MidX - w / 2, box.MidY - h / 2, w, h), new SKSamplingOptions(SKCubicResampler.Mitchell));
+        canvas.Restore();
+
+        DrawName(canvas, name, 588, 376, 612);
+        if (players > 0)
+            DrawText(canvas, "Players: " + (players == 1 ? "1" : $"1-{Math.Min(players, 4)}"), 593, 534, 38, 612);
+        return Png(surface);
+    }
+
+    /// <summary>
+    /// The 128 x 128 menu icon of a game that has no official one: its picture between the bands every official icon has,
+    /// the "Virtual Console" strip at the bottom. Null for an unreadable picture.
+    /// </summary>
+    public static byte[]? VcIcon(byte[] picture)
+    {
+        using var shot = SKImage.FromEncodedData(picture);
+        using var frame = Resource("vc-icon-frame.png");
+        if (shot is null || shot.Width > MaxSourceSide || shot.Height > MaxSourceSide || frame is null) return null;
+        using var surface = SKSurface.Create(new SKImageInfo(128, 128));
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColors.Black);
+        var area = SKRect.Create(0, IconTop, 128, IconBottom - IconTop);
+        var scale = Math.Max(area.Width / shot.Width, area.Height / shot.Height);
+        var (w, h) = (shot.Width * scale, shot.Height * scale);
+        canvas.Save();
+        canvas.ClipRect(area);
+        canvas.DrawImage(shot, SKRect.Create(area.MidX - w / 2, area.MidY - h / 2, w, h), new SKSamplingOptions(SKCubicResampler.Mitchell));
+        canvas.Restore();
+        canvas.DrawImage(frame, 0, 0);
+        return Png(surface);
+    }
+
+    private static SKImage? Resource(string name)
+    {
+        using var stream = typeof(ArtComposer).Assembly.GetManifestResourceStream(name);
+        return stream is null ? null : SKImage.FromEncodedData(stream);
+    }
+
+    // One or two lines at the size that fits the room beside the picture, centred on the line y.
+    private static void DrawName(SKCanvas canvas, string name, float x, float centerY, float room)
+    {
+        var lines = name.Split('|', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()).ToList();
+        if (lines.Count == 1 && Measure(lines[0], 46) > room && lines[0].Contains(' '))
+        {
+            // Too long for one line: break at the space nearest to the middle.
+            var text = lines[0];
+            var cut = Enumerable.Range(0, text.Length).Where(i => text[i] == ' ').OrderBy(i => Math.Abs(i - text.Length / 2)).First();
+            lines = [text[..cut], text[(cut + 1)..]];
+        }
+        var size = lines.Count > 1 ? 42f : 48f;
+        var widest = lines.Select(l => Measure(l, size)).DefaultIfEmpty(0).Max();
+        if (widest > room) size = Math.Max(26, size * room / widest);
+        var lineHeight = size * 1.2f;
+        var top = centerY - (lines.Count - 1) * lineHeight / 2;
+        for (int i = 0; i < lines.Count; i++) DrawText(canvas, lines[i], x, top + i * lineHeight + size * 0.35f, size, room);
+    }
+
+    private static float Measure(string text, float size)
+    {
+        using var font = new SKFont(Face(), size);
+        return font.MeasureText(text);
+    }
+
+    // Dark letters with a light halo, as on the official screens.
+    private static void DrawText(SKCanvas canvas, string text, float x, float baseline, float size, float room)
+    {
+        using var font = new SKFont(Face(), size);
+        if (font.MeasureText(text) > room) font.Size = size * room / font.MeasureText(text);
+        using var halo = new SKPaint { Color = new SKColor(255, 255, 255, 170), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 5, StrokeJoin = SKStrokeJoin.Round };
+        using var ink = new SKPaint { Color = new SKColor(0x1C, 0x1C, 0x1C), IsAntialias = true };
+        canvas.DrawText(text, x, baseline, SKTextAlign.Left, font, halo);
+        canvas.DrawText(text, x, baseline, SKTextAlign.Left, font, ink);
+    }
+
+    private static SKTypeface Face() =>
+        SKTypeface.FromFamilyName("Helvetica Neue", new SKFontStyle(600, 5, SKFontStyleSlant.Upright))
+        ?? SKTypeface.FromFamilyName("Helvetica", SKFontStyle.Bold) ?? SKTypeface.Default;
+
     private static byte[]? Place(byte[] source, int width, int height, Func<float, float, float> scaleOf)
     {
         using var image = SKImage.FromEncodedData(source);

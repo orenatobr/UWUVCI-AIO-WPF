@@ -14,6 +14,8 @@
   <ItemGroup>
     <!-- File names of github.com/libretro-thumbnails/Nintendo_-_Nintendo_64, the fallback artwork. -->
     <EmbeddedResource Include="Data\libretro-n64.tsv" LogicalName="libretro-n64.tsv" />
+    <EmbeddedResource Include="Data\vc-tv-n64.png" LogicalName="vc-tv-n64.png" />
+    <EmbeddedResource Include="Data\vc-icon-frame.png" LogicalName="vc-icon-frame.png" />
   </ItemGroup>
 
   <ItemGroup>

@@ -39,10 +39,13 @@ public sealed class RomDetection
         }
     }
 
+    /// <summary>The four character game code of the header.</summary>
+    public string GameCode => _header.GameCode;
+
     /// <summary>What the artwork search needs to know about this ROM.</summary>
     public ArtRequest ArtRequest => new(_header.GameCode, MenuName,
         [System.IO.Path.GetFileNameWithoutExtension(Path), _game?.Name ?? "", _header.Title],
-        _header.RegionCode switch { 'E' => "USA", 'J' => "Japan", _ => "Europe" });
+        _header.RegionCode switch { 'E' => "USA", 'J' => "Japan", _ => "Europe" }, _game?.Players ?? 0);
 
     /// <summary>True when the ROM checksums were found in the game database.</summary>
     public bool InDatabase => _game is not null;
@@ -53,8 +56,12 @@ public sealed class RomDetection
     /// <summary>The ini options chosen for this game.</summary>
     public VcIniOptions Profile() => N64Profiles.For(_game, _header, null);
 
-    /// <summary>The ini text that will be written.</summary>
-    public string BuildIni() => VcIni.Build(Profile());
+    /// <summary>The ini text that will be written; <paramref name="community"/> is the community's ini for the game, when there is one.</summary>
+    public string BuildIni(string? community = null)
+    {
+        var ini = VcIni.Build(Profile());
+        return community is not null && _game is { IsVerifiedDump: true } ? VcIni.WithCommunity(ini, community) : ini;
+    }
 }
 
 /// <summary>Reads an N64 ROM header and looks the game up.</summary>

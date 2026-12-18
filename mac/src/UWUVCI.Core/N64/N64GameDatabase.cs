@@ -25,7 +25,11 @@ public enum SaveKind
 /// <param name="Players">Supported players.</param>
 /// <param name="Rumble">Supports the Rumble Pak.</param>
 /// <param name="MemPak">Supports the Controller Pak.</param>
-public sealed record N64Game(uint Crc1, uint Crc2, string Name, SaveKind Save, int Players, bool Rumble, bool MemPak);
+public sealed record N64Game(uint Crc1, uint Crc2, string Name, SaveKind Save, int Players, bool Rumble, bool MemPak)
+{
+    /// <summary>True for a verified original dump ("[!]"), the only kind a per-game ini written for the original can be trusted on.</summary>
+    public bool IsVerifiedDump => Name.Contains("[!]", StringComparison.Ordinal);
+}
 
 /// <summary>Lookup of ROM metadata by header CRC, generated from the mupen64plus game database.</summary>
 public static class N64GameDatabase

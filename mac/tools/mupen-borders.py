@@ -1,15 +1,19 @@
-"""mupen-borders.py <rom> <last-frame> [step]
+"""mupen-borders.py <rom> <last-frame> [step] [--press N] [--patch ADDR=INSN,...]
 
 Measures the black border of an N64 game without a Wii U, a base or a title key: boots the ROM in mupen64plus (dynarec, no speed
 limit, a controller plugged in), reads the 640 x 480 picture every <step> frames after frame 60 and counts the black rows and
 columns at each edge. Prints the smallest border seen per edge, in the 640 x 480 units of n64-picture-clips.txt. Frames that are
 entirely black are skipped. About 20 seconds for 4000 frames.
 
-It agrees with the Cemu measurements to 1 pixel (Bomberman 64, Donkey Kong 64, Kirby 64). What it cannot do: press buttons, so a
-game that waits at a prompt (Castlevania: Controller Pak note) shows only that screen. A game that draws its own letterbox shows
-it too (Majora's Mask), unless the cheat of n64-picture-clips.txt is applied (mupen-shot.py --patch).
+It agrees with the Cemu measurements to 1 pixel (Bomberman 64, Donkey Kong 64, Kirby 64).
 
-Needs `brew install mupen64plus`. Run with `python3 -I` from a folder you can write to (it keeps a mupen config in ./m64cfg).
+--press N   hold Start for 6 frames every N frames, and A halfway between, through mupen-input-script.c (built here with clang on
+            the first use). Without it nothing is pressed, and a game that waits at a prompt (Castlevania: Controller Pak note)
+            shows only that screen. 120 gets through menus and into the first scenes of most games.
+--patch     ADDR=INSN pairs (hex, comma separated) written into RDRAM every frame, in the pure interpreter, for the letterbox
+            cheats of n64-picture-clips.txt. A game that draws its own letterbox shows it otherwise (Majora's Mask).
+
+Needs `brew install mupen64plus` and clang. Run with `python3 -I` from a folder you can write to (it keeps a mupen config in ./m64cfg).
 """
 import ctypes as C
 import os
@@ -17,8 +21,25 @@ import sys
 import threading
 import time
 
-rom, last = sys.argv[1], int(sys.argv[2])
-step = int(sys.argv[3]) if len(sys.argv) > 3 else 15
+import subprocess
+
+args = sys.argv[1:]
+press, patches = 0, []
+for flag in ('--press', '--patch'):
+    if flag in args:
+        i = args.index(flag)
+        value = args[i + 1]
+        del args[i:i + 2]
+        if flag == '--press':
+            press = int(value)
+        else:
+            patches = [(int(a, 16), int(v, 16)) for a, v in (pair.split('=') for pair in value.split(','))]
+rom, last = args[0], int(args[1])
+step = int(args[2]) if len(args) > 2 else 15
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT_PLUGIN = os.path.abspath('mupen64plus-input-script.dylib')
+if press and not os.path.exists(SCRIPT_PLUGIN):
+    subprocess.run(['clang', '-arch', 'arm64', '-dynamiclib', '-O2', '-o', SCRIPT_PLUGIN, os.path.join(HERE, 'mupen-input-script.c')], check=True)
 LIB = '/opt/homebrew/lib/'
 core = C.CDLL(LIB + 'libmupen64plus.dylib')
 Debug = C.CFUNCTYPE(None, C.c_void_p, C.c_int, C.c_char_p)
@@ -28,12 +49,17 @@ data = open(rom, 'rb').read()
 buf = C.create_string_buffer(data, len(data))
 assert core.CoreDoCommand(1, len(data), buf) == 0                       # M64CMD_ROM_OPEN
 plugins = []
-for name, kind in (('video-rice', 2), ('rsp-hle', 1), ('input-sdl', 4)):
-    plugin = C.CDLL(LIB + f'mupen64plus/mupen64plus-{name}.dylib')
+for name, kind in (('video-rice', 2), ('rsp-hle', 1), ('input-script' if press else 'input-sdl', 4)):
+    plugin = C.CDLL(SCRIPT_PLUGIN if name == 'input-script' else LIB + f'mupen64plus/mupen64plus-{name}.dylib')
     assert plugin.PluginStartup(C.c_void_p(core._handle), None, quiet) == 0
     assert core.CoreAttachPlugin(kind, C.c_void_p(plugin._handle)) == 0
     plugins.append(plugin)
-video = plugins[0]
+video, controls = plugins[0], plugins[2]
+if patches:
+    section = C.c_void_p()
+    core.ConfigOpenSection(b'Core', C.byref(section))
+    core.ConfigSetParameter(section, b'R4300Emulator', 1, C.byref(C.c_int(0)))   # pure interpreter, so that memory writes take effect
+core.DebugMemGetPointer.restype = C.POINTER(C.c_uint32)
 state = {'done': False, 'min': [9999] * 4, 'seen': 0, 'blank': 0}
 
 
@@ -65,6 +91,13 @@ def edges(raw, width, height):
 
 
 def on_frame(n):
+    if patches:
+        ram = core.DebugMemGetPointer(1)
+        for address, instruction in patches:
+            ram[(address & 0x7FFFFF) >> 2] = instruction
+    if press and n > 200:
+        k = n % press
+        controls.SetButtons(0x10 if k < 6 else 0x80 if press // 2 <= k < press // 2 + 6 else 0)   # Start, then A
     if n < 60 or n % step or state['done']:
         return
     w, h = C.c_int(), C.c_int()

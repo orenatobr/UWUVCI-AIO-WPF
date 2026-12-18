@@ -47,6 +47,24 @@ public class CompatibilityTests
     }
 
     [Fact]
+    public void DocumentedBaseWithoutAKey_IsChosenAndDownloadsWhenTheKeyIsTyped()
+    {
+        using var f = NewFixture();
+        f.Service.OnDownload = dest => { foreach (var d in new[] { "code", "content", "meta" }) Directory.CreateDirectory(Path.Combine(dest, d)); };
+        f.Vm.SetRom(Rom(f, "F-Zero X (USA)"));
+        // Nothing on disk and no saved key: the base is still the one picked, and it asks for its key.
+        Assert.Same(MarioGolf, f.Vm.SelectedBase);
+        Assert.True(f.Vm.ShowKeyField);
+        Assert.Contains("title key", f.Vm.CompatSummary);
+        Assert.Equal(0, f.Service.DownloadCount);
+
+        f.Vm.BaseKeyInput = BaseKey;
+        Assert.Equal(1, f.Service.DownloadCount);
+        Assert.True(f.Vm.IsBaseValid);
+        Assert.Equal(BaseKey, f.Store.Current.TitleKeys[MarioGolf.TitleId]);   // kept: the next ROM needs nothing typed
+    }
+
+    [Fact]
     public void DocumentedBaseNotOffered_IsNamed()
     {
         using var f = new Fixture(TestData.ValidKey, [Paper]);

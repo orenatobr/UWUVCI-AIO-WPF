@@ -48,7 +48,7 @@
         <Expander Header="Ini preview (read only)" IsExpanded="{Binding Inject.IsIniPreviewOpen}"
                   HorizontalAlignment="Stretch">
           <TextBox Text="{Binding Inject.IniPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
-                   FontFamily="Menlo,Monaco,monospace" FontSize="12" MinHeight="140" MaxHeight="260"
+                   FontFamily="Menlo,Monaco,monospace" FontSize="12" MinHeight="140" VerticalContentAlignment="Top" MaxHeight="260"
                    AutomationProperties.Name="Ini that will be written" />
         </Expander>
       </StackPanel>

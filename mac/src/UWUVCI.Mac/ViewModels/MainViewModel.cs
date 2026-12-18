@@ -54,6 +54,9 @@ public sealed partial class StepItem(WizardStep step, string title) : Observable
 /// <summary>Shell state: wizard navigation, overlays and the finished screen.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
+    /// <summary>Furthest page opened in this job.</summary>
+    private int _reached;
+
     private static readonly string[] Titles = ["Console", "ROM", "Base", "Details", "Options", "Output"];
 
     /// <summary>Creates the shell around its two main view models.</summary>
@@ -199,11 +202,16 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void InjectAnother()
     {
+        _reached = 0;
         Inject.Reset();
         Step = WizardStep.Rom;
     }
 
-    partial void OnStepChanged(WizardStep value) => Refresh();
+    partial void OnStepChanged(WizardStep value)
+    {
+        _reached = Math.Max(_reached, (int)value);
+        Refresh();
+    }
 
     partial void OnSelectedConsoleChanged(ConsoleItem? value)
     {
@@ -229,7 +237,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             item.IsCurrent = item.Step == Step;
             bool complete = IsComplete(item.Step);
-            item.IsComplete = earlierDone && complete;
+            // A page earns its check only once the user has got that far, even if its data is already valid.
+            item.IsComplete = earlierDone && complete && (int)item.Step <= _reached;
             item.IsEnabled = earlierDone;
             earlierDone &= complete;
         }

@@ -10,6 +10,10 @@ public class N64GameDatabaseTests
     [InlineData(0x8A6009B6u, 0x94ACE150u, "Jet Force Gemini", SaveKind.Flash)]
     [InlineData(0xDCBC50D1u, 0x09FD1AA3u, "GoldenEye 007", SaveKind.Eeprom4K)]
     [InlineData(0x49088A11u, 0x6494957Eu, "Turok 2", SaveKind.None)]
+    // Revisions that the mupen64plus list only gives as "same as RefMD5": they carry no save data of their own.
+    [InlineData(0xCD7559ACu, 0xB26CF5AEu, "Banjo-Kazooie (U) (V1.1)", SaveKind.Eeprom4K)]
+    [InlineData(0x69AE0438u, 0x2C63F3F3u, "Mujura no Kamen (J) (V1.1)", SaveKind.Flash)]
+    [InlineData(0xC7F30CFAu, 0xECB0FA36u, "Rogue Squadron (U) (M3) (V1.1)", SaveKind.Eeprom4K)]
     public void Find_KnownGames(uint c1, uint c2, string namePart, SaveKind save)
     {
         var g = N64GameDatabase.Find(c1, c2);

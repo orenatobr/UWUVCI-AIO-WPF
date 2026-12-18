@@ -7,10 +7,10 @@ public static class Cli
     private const string Usage = """
         uwuvci-cli detect <rom>
             Show the detected game and the VC ini that would be written.
-        uwuvci-cli vc-layout <rom> <base-dir> <name> <out-dir> [--pak on|off] [--save-type auto|sram|flash|eeprom] [--widescreen] [--no-dark-filter] [--shadow-ellipses | --no-shadow-ellipses] [--pacing none|timer|vsync] [--canvas <w>x<h>] [--no-copy-depth] [--no-copy-color] [--shadow-always | --no-shadow-always] [--no-sample-both] [--ini <Section.Key=Value>]... [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
+        uwuvci-cli vc-layout <rom> <base-dir> <name> <out-dir> [--pak on|off] [--save-type auto|sram|flash|eeprom] [--widescreen] [--no-dark-filter] [--shadow-ellipses | --no-shadow-ellipses] [--pacing none|timer|vsync] [--canvas <w>x<h>] [--no-copy-depth] [--no-copy-color] [--shadow-always | --no-shadow-always] [--no-sample-both] [--ini <Section.Key=Value>]... [--community-ini <file>] [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
             Inject the ROM into a copy of an official N64 base (a decrypted folder with code, content, meta),
             unencrypted, in <out-dir>/base. Run <out-dir>/base/code/*.rpx in Cemu to test it. The base is not changed.
-        uwuvci-cli vc-pack <rom> <base-dir> <name> <out-dir> --key <32 hex> [--pak on|off] [--save-type auto|sram|flash|eeprom] [--widescreen] [--no-dark-filter] [--shadow-ellipses | --no-shadow-ellipses] [--pacing none|timer|vsync] [--canvas <w>x<h>] [--no-copy-depth] [--no-copy-color] [--shadow-always | --no-shadow-always] [--no-sample-both] [--ini <Section.Key=Value>]... [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
+        uwuvci-cli vc-pack <rom> <base-dir> <name> <out-dir> --key <32 hex> [--pak on|off] [--save-type auto|sram|flash|eeprom] [--widescreen] [--no-dark-filter] [--shadow-ellipses | --no-shadow-ellipses] [--pacing none|timer|vsync] [--canvas <w>x<h>] [--no-copy-depth] [--no-copy-color] [--shadow-always | --no-shadow-always] [--no-sample-both] [--ini <Section.Key=Value>]... [--community-ini <file>] [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
             Same, then encrypt into an installable title with your Wii U common key.
         uwuvci-cli base-download <title-id> <dest-dir>
             Download and decrypt a base from the Nintendo CDN into <dest-dir>. The keys come from the environment so
@@ -109,7 +109,7 @@ public static class Cli
         return (w, h);
     }
 
-    private static readonly string[] VcValueOptions = ["--key", "--pak", "--save-type", "--pacing", "--canvas", "--ini", "--icon", "--boot-tv", "--boot-drc", "--logo"];
+    private static readonly string[] VcValueOptions = ["--key", "--pak", "--save-type", "--pacing", "--canvas", "--ini", "--community-ini", "--icon", "--boot-tv", "--boot-drc", "--logo"];
     private static readonly string[] VcFlagOptions =
         ["--widescreen", "--no-dark-filter", "--shadow-ellipses", "--no-shadow-ellipses", "--no-copy-depth", "--no-copy-color", "--shadow-always", "--no-shadow-always", "--no-sample-both"];
 
@@ -139,7 +139,7 @@ public static class Cli
         {
             IconPath = Option(rest, "--icon"), TvBootPath = Option(rest, "--boot-tv"),
             DrcBootPath = Option(rest, "--boot-drc"), LogoPath = Option(rest, "--logo"),
-            N64 = new N64Options { ExpansionPak = pak, SaveType = save, Pacing = pacing, WideScreen = rest.Contains("--widescreen"), DarkFilter = rest.Contains("--no-dark-filter"), ShadowEllipses = rest.Contains("--no-shadow-ellipses") ? false : rest.Contains("--shadow-ellipses") ? true : null, Canvas = ParseCanvas(Option(rest, "--canvas")), CopyDepthBuffer = rest.Contains("--no-copy-depth") ? false : null, CopyColorBuffer = rest.Contains("--no-copy-color") ? false : null, ShadowAlways = rest.Contains("--shadow-always"), NoShadowAlways = rest.Contains("--no-shadow-always"), SampleBothTextures = !rest.Contains("--no-sample-both"), IniKeys = ParseIniKeys(rest) }
+            N64 = new N64Options { ExpansionPak = pak, SaveType = save, Pacing = pacing, WideScreen = rest.Contains("--widescreen"), DarkFilter = rest.Contains("--no-dark-filter"), ShadowEllipses = rest.Contains("--no-shadow-ellipses") ? false : rest.Contains("--shadow-ellipses") ? true : null, Canvas = ParseCanvas(Option(rest, "--canvas")), CopyDepthBuffer = rest.Contains("--no-copy-depth") ? false : null, CopyColorBuffer = rest.Contains("--no-copy-color") ? false : null, ShadowAlways = rest.Contains("--shadow-always"), NoShadowAlways = rest.Contains("--no-shadow-always"), SampleBothTextures = !rest.Contains("--no-sample-both"), IniKeys = ParseIniKeys(rest), CommunityIni = Option(rest, "--community-ini") is { } communityPath ? File.ReadAllText(communityPath) : null }
         };
         Directory.CreateDirectory(outDir);
         if (pack)

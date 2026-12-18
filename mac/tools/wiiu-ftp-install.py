@@ -9,7 +9,9 @@ send     Uploads every folder in <folder>. It survives what a Wii U on Wi-Fi doe
            (the last 64 KB are sent again, in case the end of the cut write was not kept);
          * every file is checked by its size after it is sent;
          * a title goes to a hidden folder (.<name>.part) and is renamed to its own name only when all of it is there, so
-           the installer never sees a half sent title. Run it again after any stop and it picks up the rest.
+           the installer never sees a half sent title. Run it again after any stop and it picks up the rest;
+         * a title that is already there under the same name is compared by its title.tmd: the same one is skipped, a different
+           one (a package made again) is replaced, and a half sent copy of another package is thrown away, never mixed.
 monitor  Reads the status file that `send` keeps and shows one line: titles, bytes, speed, time left, retries, the last error.
          It warns when nothing has moved for 90 seconds. --notify also raises a macOS notification when it ends or stalls.
 
@@ -17,6 +19,8 @@ Anonymous FTP, as the Wii U FTP servers (ftpiiu, Aroma) offer it. Nothing here a
 """
 import argparse
 import ftplib
+import hashlib
+import io
 import json
 import os
 import subprocess
@@ -93,6 +97,28 @@ def exists(ftp, path):
         return False
 
 
+def read_remote(ftp, path):
+    """The bytes of a small remote file, or None when it is not there."""
+    out = io.BytesIO()
+    try:
+        ftp.retrbinary(f'RETR {path}', out.write)
+    except ftplib.error_perm:
+        return None
+    return out.getvalue()
+
+
+def remove_tree(ftp, path):
+    """Deletes a remote folder with its files (titles have no subfolders)."""
+    for name in ftp.nlst(path):
+        ftp.delete(name)
+    ftp.rmd(path)
+
+
+def read_local(path):
+    with open(path, 'rb') as fh:
+        return fh.read()
+
+
 def send_file(ftp, local, remote, size, status, title):
     """Sends one file, continuing a partial one."""
     have = remote_size(ftp, remote)
@@ -119,20 +145,31 @@ def run_once(host, folder, dest, titles, status):
         for name, files in titles.items():
             final, part = f'{dest}/{name}', f'{dest}/.{name}.part'
             local_dir = os.path.join(folder, name)
+            # What identifies a package: its title.tmd, which lists the hash of every content file.
+            tmd = read_local(os.path.join(local_dir, 'title.tmd'))
+            ident = hashlib.sha1(tmd).hexdigest().encode()
             if exists(ftp, final):
-                if all(remote_size(ftp, f'{final}/{f}') == s for f, s in files) and len(ftp.nlst(final)) == len(files):
+                same = read_remote(ftp, f'{final}/title.tmd') == tmd
+                if same and all(remote_size(ftp, f'{final}/{f}') == s for f, s in files) and len(ftp.nlst(final)) == len(files):
                     status.set(titles_done=status.data['titles_done'] + 1, bytes_done=status.data['bytes_done'] + sum(s for _, s in files))
                     continue
-                if not exists(ftp, part):
+                if same and not exists(ftp, part):
                     ftp.rename(final, part)          # an earlier run that sent it straight to its name: finish it as a part
+                else:
+                    status.set(state='replacing', title=name, force=True)
+                    remove_tree(ftp, final)          # another package under the same name
+            if exists(ftp, part) and read_remote(ftp, f'{part}/.id') != ident:
+                remove_tree(ftp, part)               # a part of another package: never continue it with these files
             if not exists(ftp, part):
                 ftp.mkd(part)
+                ftp.storbinary(f'STOR {part}/.id', io.BytesIO(ident))
             for f, s in files:
                 before = status.data['bytes_done']
                 send_file(ftp, os.path.join(local_dir, f), f'{part}/{f}', s, status, name)
                 # a file already there counts as sent
                 status.set(bytes_done=max(status.data['bytes_done'], before + s))
             status.set(state='finishing', title=name, force=True)
+            ftp.delete(f'{part}/.id')
             ftp.rename(part, final)
             status.set(titles_done=status.data['titles_done'] + 1, force=True)
     finally:

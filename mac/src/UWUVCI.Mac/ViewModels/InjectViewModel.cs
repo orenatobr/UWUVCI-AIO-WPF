@@ -121,14 +121,20 @@ public sealed partial class InjectViewModel : ObservableObject
                 text += " This app cannot download it: use a decrypted base folder.";
             else if (offered.DisplayName != documented.DisplayName)
                 text += $" This app cannot download it, so {offered.DisplayName}, also reported to run it, is selected.";
+            else if (Recommended() is { } chosen && !BaseReady(chosen))
+                text += " It downloads as soon as you type its title key, which is asked only once.";
             return documented.Note.Length == 0 ? text : $"{text}\nReported: {documented.Note}";
         }
     }
 
+    // The documented base is chosen even when it is not on disk and has no saved key: it then asks for the key, and downloads
+    // the moment a matching one is typed. Bases that are ready only come first among those that are equally good.
     private BaseOption? Recommended() => _detection is null ? null : CompatList.Pick(
-        _detection.Compat.Bases, _options.Where(o => o.Base is not null), o => o.Base!.Name, o => o.Base!.Region,
-        o => Directory.Exists(Path.Combine(_basesRoot, o.Base!.FolderName))
-             || TitleKey.IsValid(o.Base, _settings.TitleKeyFor(o.Base.TitleId)));
+        _detection.Compat.Bases, _options.Where(o => o.Base is not null), o => o.Base!.Name, o => o.Base!.Region, BaseReady);
+
+    private bool BaseReady(BaseOption o) =>
+        Directory.Exists(Path.Combine(_basesRoot, o.Base!.FolderName))
+        || TitleKey.IsValid(o.Base, _settings.TitleKeyFor(o.Base.TitleId));
 
     /// <summary>File name of the ROM.</summary>
     public string RomFileName => _detection is null ? "" : Path.GetFileName(_detection.Path);
@@ -328,7 +334,12 @@ public sealed partial class InjectViewModel : ObservableObject
 
     partial void OnSelectedOptionChanged(BaseOption value) => Revalidate();
 
-    partial void OnBaseKeyInputChanged(string value) => Revalidate();
+    partial void OnBaseKeyInputChanged(string value)
+    {
+        Revalidate();
+        // A key that matches the chosen base answers the only question left, so the download starts without another click.
+        if (TypedKey is not null && DownloadSelectedBaseCommand.CanExecute(null)) _ = DownloadSelectedBaseCommand.ExecuteAsync(null);
+    }
 
     partial void OnIsDownloadingChanged(bool value) => Revalidate();
 

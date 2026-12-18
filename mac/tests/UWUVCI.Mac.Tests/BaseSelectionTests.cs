@@ -81,6 +81,16 @@ public class BaseSelectionTests
         Assert.False(f.Vm.CanInject);
     }
 
+    [Fact]
+    public async Task KeyTypedWithoutTheCommonKey_WaitsUntilItIsSet()
+    {
+        using var f = NewFixture(commonKey: "");
+        await f.Vm.ChooseBaseAsync(Option(f, Game));
+        f.Vm.BaseKeyInput = BaseKey;
+        Assert.Equal(0, f.Service.DownloadCount);          // nothing to decrypt with yet
+        Assert.False(f.Vm.IsBaseValid);
+    }
+
     [Theory]
     [InlineData("00000000000000000000000000000000", "This key does not match the selected base.")]
     [InlineData("0123", "The title key is 32 hexadecimal characters.")]
@@ -100,10 +110,9 @@ public class BaseSelectionTests
         using var f = NewFixture();
         FakeDownloadWritesBase(f);
         await f.Vm.ChooseBaseAsync(Option(f, Game));
-        f.Vm.BaseKeyInput = BaseKey.ToUpperInvariant();
+        f.Vm.BaseKeyInput = BaseKey.ToUpperInvariant();      // a matching key starts the download by itself
         Assert.Null(f.Vm.BaseKeyError);
-        Assert.True(f.Vm.DownloadSelectedBaseCommand.CanExecute(null));
-        await f.Vm.DownloadSelectedBaseCommand.ExecuteAsync(null);
+        Assert.Equal(1, f.Service.DownloadCount);
         Assert.Equal(BaseKey.ToUpperInvariant(), f.Service.Download!.Value.Key);
         Assert.Equal(BaseKey.ToUpperInvariant(), f.Store.Current.TitleKeys[Game.TitleId]);
         Assert.True(f.Vm.IsBaseValid);

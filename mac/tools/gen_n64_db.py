@@ -2,8 +2,9 @@
 
 Usage: python3 -I gen_n64_db.py mupen64plus.ini out.tsv
 Columns: crc1, crc2, name, savetype, players, rumble, mempak
-Entries that only reference another via RefMD5 (hacks, bad dumps, translations)
-share the CRC of the verified entry, so they are skipped to keep one row per CRC.
+An entry with RefMD5 gets the fields it does not define from the entry it references. Such entries are hacks, bad dumps and
+translations, but also real revisions with their own CRC (Banjo-Kazooie (U) V1.1), so they are kept when they are verified
+dumps ([!]). The others are skipped; one row per CRC, preferring the verified name.
 """
 import re
 import sys
@@ -20,25 +21,35 @@ def main(src: str, dst: str) -> None:
     for line in open(src, encoding="utf-8", errors="replace"):
         line = line.strip()
         if line.startswith("["):
-            cur = {}
+            cur = {"md5": line.strip("[]")}
             continue
         if cur is None or "=" not in line:
             continue
         key, _, val = line.partition("=")
         cur[key.strip()] = val.strip()
-        if key.strip() == "CRC" and "RefMD5" not in cur:
-            pass
         # Entries are finalized lazily below.
         if "GoodName" in cur and "CRC" in cur:
             rows[id(cur)] = cur
+    by_md5 = {e["md5"]: e for e in rows.values()}
+
+    def get(entry: dict, key: str, default: str) -> str:
+        """The value of a key, taken from the referenced entry when this one does not set it."""
+        seen_md5 = set()
+        while entry is not None and entry["md5"] not in seen_md5:
+            if key in entry:
+                return entry[key]
+            seen_md5.add(entry["md5"])
+            entry = by_md5.get(entry.get("RefMD5", ""))
+        return default
+
     seen = {}
     for entry in rows.values():
-        if "RefMD5" in entry:
+        if "RefMD5" in entry and "[!]" not in entry["GoodName"]:
             continue
-        m = re.fullmatch(r"([0-9A-Fa-f]{8})\s+([0-9A-Fa-f]{8})", entry["CRC"])
+        m = re.fullmatch(r"([0-9A-Fa-f]{1,8})\s+([0-9A-Fa-f]{1,8})", entry["CRC"])
         if not m:
             continue
-        key = (m.group(1).upper(), m.group(2).upper())
+        key = (m.group(1).upper().zfill(8), m.group(2).upper().zfill(8))
         prev = seen.get(key)
         if prev is None or _rank(entry) > _rank(prev):
             seen[key] = entry
@@ -46,8 +57,8 @@ def main(src: str, dst: str) -> None:
         for (c1, c2), e in sorted(seen.items()):
             name = e["GoodName"].replace("\t", " ")
             out.write("\t".join([
-                c1, c2, name, e.get("SaveType", "None"), e.get("Players", "0"),
-                e.get("Rumble", "No"), e.get("Mempak", "No"),
+                c1, c2, name, get(e, "SaveType", "None"), get(e, "Players", "0"),
+                get(e, "Rumble", "No"), get(e, "Mempak", "No"),
             ]) + "\n")
 
 

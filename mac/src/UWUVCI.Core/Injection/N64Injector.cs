@@ -67,10 +67,12 @@ public static class N64Injector
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));
             if (options.CopyColorBuffer == false) render.Add(("CopyColorBuffer", "0"));
             ini = VcIni.WithRenderKeys(ini, render);
-            if (PictureClip.LetterboxPatch(header.Crc1, header.Crc2) is { } patch)
-                // Type 2 is compared and rewritten every frame; type 1 is written once, before the game has loaded its code.
-                ini = VcIni.WithKeys(ini, [("Cheat", "Cheat0_Bytes", "4"), ("Cheat", "Cheat0_Value", $"0x{patch.Instruction:X8}"),
-                    ("Cheat", "Cheat0_Addr", $"0x{patch.Address:X8}"), ("Cheat", "Cheat0", "2")]);
+            // Type 2 is compared and rewritten every frame; type 1 is written once, before the game has loaded its code.
+            var cheats = new List<(string, string, string)>();
+            foreach (var (patch, n) in PictureClip.LetterboxPatches(header.Crc1, header.Crc2).Select((p, n) => (p, n)))
+                cheats.AddRange([("Cheat", $"Cheat{n}_Bytes", "4"), ("Cheat", $"Cheat{n}_Value", $"0x{patch.Instruction:X8}"),
+                    ("Cheat", $"Cheat{n}_Addr", $"0x{patch.Address:X8}"), ("Cheat", $"Cheat{n}", "2")]);
+            if (cheats.Count > 0) ini = VcIni.WithKeys(ini, cheats);
             text = VcIni.WithKeys(ini, options.IniKeys ?? []);
         }
         File.WriteAllText(iniPath, text);

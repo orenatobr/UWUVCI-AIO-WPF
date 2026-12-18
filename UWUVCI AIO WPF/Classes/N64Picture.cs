@@ -107,8 +107,11 @@ namespace UWUVCI_AIO_WPF.Classes
                     if (f[0] == "cheat")
                     {
                         // Type 2 is compared and rewritten every frame; type 1 is written before the game has loaded its code.
-                        cheats.Add(f[1] + f[2], "[Cheat]\r\nCheat0 = 2\r\nCheat0_Addr = 0x" + f[3] +
-                            "\r\nCheat0_Value = 0x" + f[4] + "\r\nCheat0_Bytes = 4\r\n");
+                        // A ROM may have several lines: Cheat0, Cheat1, and so on.
+                        cheats.TryGetValue(f[1] + f[2], out string soFar);
+                        int n = soFar == null ? 0 : Regex.Matches(soFar, "_Addr = ").Count;
+                        cheats[f[1] + f[2]] = (soFar ?? "[Cheat]\r\n") + "Cheat" + n + " = 2\r\nCheat" + n + "_Addr = 0x" + f[3] +
+                            "\r\nCheat" + n + "_Value = 0x" + f[4] + "\r\nCheat" + n + "_Bytes = 4\r\n";
                         continue;
                     }
                     int[] n = f.Skip(1).Select(v => int.Parse(v, CultureInfo.InvariantCulture)).ToArray();

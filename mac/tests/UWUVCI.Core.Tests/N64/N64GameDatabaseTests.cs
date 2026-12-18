@@ -13,6 +13,9 @@ public class N64GameDatabaseTests
     // Revisions that the mupen64plus list only gives as "same as RefMD5": they carry no save data of their own.
     [InlineData(0xCD7559ACu, 0xB26CF5AEu, "Banjo-Kazooie (U) (V1.1)", SaveKind.Eeprom4K)]
     [InlineData(0x69AE0438u, 0x2C63F3F3u, "Mujura no Kamen (J) (V1.1)", SaveKind.Flash)]
+    // The ROMs that have a letterbox patch in n64-picture-clips.txt.
+    [InlineData(0x5354631Cu, 0x03A2DEF0u, "Majora's Mask (U) [!]", SaveKind.Flash)]
+    [InlineData(0x693BA2AEu, 0xB7F14E9Fu, "Ocarina of Time (U) (V1.2)", SaveKind.Sram)]
     [InlineData(0xC7F30CFAu, 0xECB0FA36u, "Rogue Squadron (U) (M3) (V1.1)", SaveKind.Eeprom4K)]
     public void Find_KnownGames(uint c1, uint c2, string namePart, SaveKind save)
     {

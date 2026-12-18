@@ -122,6 +122,31 @@ public class N64InjectorTests
             Assert.Equal(patched, ini.Contains(line + "\r\n"));
     }
 
+    [Fact]
+    public void Inject_MajorasMaskUsa_StopsTheGameFromDrawingItsLetterbox()
+    {
+        using var b = new TestBase();
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64("ZELDA MAJORA'S MASK", 0x5354631Cu, 0x03A2DEF0u)), new N64Options());
+        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
+        foreach (var line in new[] { "Cheat0 = 2", "Cheat0_Addr = 0x80160D64", "Cheat0_Value = 0xA3200001", "Cheat0_Bytes = 4" })
+            Assert.Contains(line + "\r\n", ini);
+    }
+
+    [Fact]
+    public void Inject_OcarinaOfTimeUsa12_PatchesBothCallsThatReadTheLetterbox()
+    {
+        using var b = new TestBase();
+        N64Injector.Inject(b.Root.FullName, RomFile(b, Z64("THE LEGEND OF ZELDA", 0x693BA2AEu, 0xB7F14E9Fu)), new N64Options());
+        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
+        foreach (var line in new[]
+        {
+            "Cheat0 = 2", "Cheat0_Addr = 0x80092190", "Cheat0_Value = 0x24020000", "Cheat0_Bytes = 4",
+            "Cheat1 = 2", "Cheat1_Addr = 0x8007F7E0", "Cheat1_Value = 0x24020000", "Cheat1_Bytes = 4",
+        })
+            Assert.Contains(line + "\r\n", ini);
+        Assert.DoesNotContain("Cheat2", ini);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -529,18 +529,24 @@ buffer, drawn by the game. That is the difference with DuckStation, whose PS1 GP
 to look at the picture, which is what the tool does, offline and per game, and the result goes into `n64-picture-clips.txt`. Detecting it while the game runs
 would mean patching the VC engine (`VESSEL.rpx`) for every build, with no Wii U here to try it on; bundling an emulator in the app only to measure was not done.
 
-Result for the 30 US ROMs (4000 frames, boot, logos and title), against the cut the app applies:
+The tool can press buttons: `--press 120` plugs in a controller that a script drives (`tools/mupen-input-script.c`, built with clang on first use) and holds
+Start, then A, every 120 frames, which gets past the title, menus and prompts into the first scenes. `--patch ADDR=INSN` applies the letterbox cheats
+of the data file (Majora's Mask with `80160D64=A3200001`: 66 black rows above and below without it, none with it).
+
+Result for the 30 US ROMs, 9000 frames each with `--press 120`, against the cut the app applies (the table before 2.5.2 for the two rows marked *):
 
 | Raw border (top, bottom, left, right) | Games |
 | --- | --- |
-| 0 to 2 on every edge, the usual 16 pixel cut is more than enough | Banjo-Kazooie, Banjo-Tooie, Conker, Diddy Kong Racing, Earthworm Jim 3D, GoldenEye, Killer Instinct Gold, Ocarina of Time, Mario Kart 64, Ogre Battle 64, Paper Mario, Pokemon Snap, Pokemon Stadium and 2, Turok (all four), Yoshi's Story |
+| 0 to 3 on every edge, the usual 16 pixel cut is more than enough | Banjo-Kazooie, Banjo-Tooie, Castlevania, Conker, Diddy Kong Racing, Earthworm Jim 3D, GoldenEye, Killer Instinct Gold, Majora's Mask (patched), Ocarina of Time, Mario Kart 64, Ogre Battle 64, Paper Mario, Pokemon Snap, Pokemon Stadium and 2, Turok Dinosaur Hunter, Turok 2 and 3, Yoshi's Story |
 | Up to 16, covered by the 16 pixel cut | Star Fox 64 (14, 16, 16, 14), Super Mario 64 (16, 16, 0, 0) |
-| More than 16, covered by their own row | Bomberman 64, Donkey Kong 64, F-Zero X (14 to 16 in split screen, 24 and 22 at the sides), Kirby 64, Mischief Makers |
-| Not measurable | Castlevania and Legacy of Darkness (stop at the Controller Pak note, waiting for a button the tool cannot press), Majora's Mask (66 and 57 rows of letterbox, which its cheat removes) |
-| Wider than the cut, but blocked by the app | Jet Force Gemini (39 and 40 columns at the sides) |
+| More than 16, covered by their own row | Bomberman 64, Donkey Kong 64, F-Zero X, Kirby 64, Mischief Makers |
+| Wider than the cut* | Castlevania: Legacy of Darkness (14, 16, 24, 22: 8 and 6 columns would have stayed black at the sides; now has its own row, measured here only, the game does not start in Cemu), F-Zero X (the Cemu run showed 2 columns on the right; the right cut is now 25, and three Cemu captures at 57 to 59 FPS show none) |
+| Wider than the cut, but blocked by the app | Turok Rage Wars (41, 24 rows in some scene), Jet Force Gemini (39 and 40 columns at the sides in the title) |
 
-So no game that runs is left with a border beyond 2 pixels by the current table, and Star Fox 64, Killer Instinct Gold and Pokemon Stadium 2, which never gave a
-usable picture in Cemu, are confirmed to need nothing more than the default cut. Scenes past the title (gameplay) were not reached, as the tool presses nothing.
+So with the table of 2.5.2 no game that the app lets through is left with a black border in the scenes reached. Not reached: scenes that the two buttons do not
+get to (deep gameplay, or a letterboxed cutscene later in a game), and Killer Instinct Gold, where the pressed buttons led to a black picture (its title-only run
+gave 0, 0, 0, 0). Differences of 1 to 3 pixels between this tool, Cemu and the table are within what each of them can resolve (the engine draws the picture 2 or 3
+pixels off in some builds); where Cemu showed more, the table follows Cemu.
 
 ## The other Virtual Console systems, injected only by the Windows app (2026-12-17)
 

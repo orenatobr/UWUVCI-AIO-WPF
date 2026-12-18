@@ -13,13 +13,14 @@ public class PictureClipTests
     [InlineData("NBKP", 0, 0, 0, 55)]     // published ini, matches the bar measured in Cemu
     [InlineData("NBKE", 0, 47, 0, 55)]
     [InlineData("NBME", 11, 13, 15, 17)]  // measured on the official release
-    [InlineData("CFZE", 31, 31, 23, 23)]  // the widest border any scene draws; the HUD stays inside it
+    [InlineData("CFZE", 31, 31, 23, 25)]  // the widest border any scene draws; the HUD stays inside it
     [InlineData("NKTE", 0, 0, 0, 2)]      // Nintendo's own ini
     [InlineData("NYWE", 0, 0, 0, 0)]      // fills the frame: nothing to cut
     [InlineData("NPFE", 0, 0, 0, 0)]
     [InlineData("NDOE", 22, 22, 19, 22)]  // measured in Cemu on the Mario Golf base
     [InlineData("NTME", 42, 57, 30, 35)]  // Mischief Makers draws a wide black frame of its own
     [InlineData("NK4E", 19, 19, 19, 19)]
+    [InlineData("ND4E", 14, 16, 24, 22)]  // Castlevania: Legacy of Darkness has side borders wider than the usual cut
     [InlineData("NMXE", 0, 0, 0, 0)]
     public void Clip_AKnownGameCutsOnlyItsOwnBorder(string code, int top, int bottom, int left, int right) =>
         Assert.Equal(new PictureClip(top, bottom, left, right), PictureClip.ForCode(code));

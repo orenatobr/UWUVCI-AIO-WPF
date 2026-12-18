@@ -87,6 +87,27 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public void Sidebar_ChecksOnlyThePagesTheUserHasReached()
+    {
+        using var f = new Fixture();
+        var vm = Make(f);
+        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Available));
+        f.MakeValid();
+        var done = () => vm.Steps.Where(s => s.IsComplete).Select(s => s.Step).ToArray();
+
+        // Everything is already valid, yet the user is only on the ROM page.
+        vm.Step = WizardStep.Rom;
+        Assert.Equal([WizardStep.Console, WizardStep.Rom], done());
+
+        vm.Step = WizardStep.Base;
+        Assert.Equal([WizardStep.Console, WizardStep.Rom, WizardStep.Base], done());
+
+        // Going back keeps what was already visited.
+        vm.Step = WizardStep.Rom;
+        Assert.Equal([WizardStep.Console, WizardStep.Rom, WizardStep.Base], done());
+    }
+
+    [Fact]
     public void BackFromFirstStep_IsDisabled()
     {
         using var f = new Fixture();

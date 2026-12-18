@@ -23,6 +23,7 @@
 056EAB63	C215FCD5	Dual Heroes (J) [!]	None	2	No	Yes
 0578F24F	9175BF17	Top Gear Overdrive (J) [!]	Eeprom 4KB	4	Yes	No
 0684FBFB	5D3EA8A5	StarCraft 64 (U) [!]	Flash RAM	2	Yes	No
+076F8FB3	509A2054	Madden NFL 99 (Beta) (1998-08-05) [!]	None	4	Yes	Yes
 07861842	A12EBC9F	Excitebike 64 (U) (V1.0) [!]	Eeprom 16KB	4	Yes	Yes
 079501B9	AB0232AB	Custom Robo V2 (J) [!]	Eeprom 16KB	4	Yes	No
 07A69D01	9A7D41A1	Chameleon Twist 2 (E) [!]	None	1	Yes	Yes
@@ -53,6 +54,7 @@
 0B93051B	603D81F9	Mischief Makers (U) (V1.0) [!]	Eeprom 4KB	1	No	No
 0C02B3C5	9E2511B8	Rugrats - Scavenger Hunt (U) [!]	None	4	Yes	No
 0C41F9C2	01717A0D	Fighter's Destiny (F) [!]	Eeprom 4KB	2	Yes	Yes
+0C5057AD	046E126E	Waialae Country Club - True Golf Classics (E) (M4) (V1.1) [!]	SRAM	4	Yes	No
 0C581C7A	3D6E20E4	Hoshi no Kirby 64 (J) (V1.2) [!]	Eeprom 16KB	4	Yes	No
 0C5EE085	A167DD3E	Rocket - Robot on Wheels (U) [!]	Eeprom 4KB	1	Yes	No
 0C814EC4	58FE5CA8	Scooby-Doo! - Classic Creep Capers (U) (V1.0) [!]	None	1	No	Yes
@@ -77,6 +79,7 @@
 102888BF	434888CA	Hybrid Heaven (U) [!]	None	2	Yes	Yes
 10637557	03E93693	Cliffi's Little Intro by Cliffi (POM '99) (PD) [b1]	None	0	No	No
 1077590A	B537FDA2	Planet Console Intro (PD)	None	0	No	No
+112051D2	68BEF8AC	Aidyn Chronicles - The First Mage (U) (V1.1) [!]	None	1	No	Yes
 1145443D	11610EDB	Mace - The Dark Age (E) [!]	None	2	No	No
 1185EC85	4B5A7731	Extreme-G XG2 (E) (M5) [!]	None	4	Yes	Yes
 11936D8C	6F2C4B43	Donkey Kong 64 (E) (M4) [!]	Eeprom 16KB	4	Yes	No
@@ -153,6 +156,7 @@
 214CAD94	BE1A3B24	Chopper Attack (U) [!]	Eeprom 4KB	1	Yes	No
 2153143F	992D6351	New Tetris, The (U) [!]	SRAM	4	No	Yes
 21548CA9	9059F32C	Mini Racers (U) (Prototype)	None	0	No	No
+219191C1	33183C61	Star Wars - Rogue Squadron (E) (M3) (V1.1) [!]	Eeprom 4KB	1	Yes	No
 21F7ABFB	6A8AA7E8	Jeremy McGrath Supercross 2000 (E) [!]	None	4	Yes	Yes
 21FFFD0A	FA0D1D98	Ganbare Nippon! Olympics 2000 (J) [!]	SRAM	4	Yes	No
 2209094B	2C9559AF	Wayne Gretzky's 3D Hockey (E) (M4) [!]	None	4	No	Yes
@@ -332,6 +336,7 @@
 4446FDD6	E3788208	Bomberman Hero (U) [!]	Eeprom 4KB	1	Yes	No
 44705CED	6FDFDE02	The Corporation 1st Intro by i_savant (PD) [b1]	None	0	No	No
 44853212	B1F75C3E	GoldenEye 007 (E) (Citadel Hack)	None	0	No	No
+44995484	20A5FC5E	Wave Race 64 (J) (V1.1) [!]	Eeprom 4KB	2	No	Yes
 451ACA0F	7863BC8A	Rugrats - Die grosse Schatzsuche (G) [!]	None	4	Yes	No
 4537BDFF	D1ECB425	VNES64 V0.1 by Jean-Luc Picard (POM '98) (PD)	None	0	No	Yes
 45627CED	28005F9C	Pipendo by Mr. Pips (PD)	None	0	No	No
@@ -428,6 +433,7 @@
 5A9D3859	97AAE710	Wayne Gretzky's 3D Hockey '98 (U) [!]	None	4	No	Yes
 5AAD4E36	6625D1D2	Neon64 V1.2a by Halley's Comet Software (PD) [o1]	None	0	No	No
 5AC383E1	D712E387	Monopoly (U) [!]	Eeprom 4KB	4	No	No
+5B755842	6CA39C7A	NFL Blitz 2000 (U) (V1.1) [!]	None	4	Yes	Yes
 5B9B1618	1B43C649	Nushi Tsuri 64 - Shiokaze ni Notte (J) [!]	None	1	Yes	No
 5B9D65DF	A18AB4AE	CZN Module Player (PD)	None	0	No	No
 5BBE6E34	088B6D0E	SLiDeS (PD)	None	1	No	No
@@ -516,6 +522,7 @@
 693BA2AE	B7F14E9F	Legend of Zelda, The - Ocarina of Time (U) (V1.2) [!]	SRAM	1	Yes	No
 69458B9E	FC95F936	Iggy-kun no Bura Bura Poyon (J) [!]	None	2	Yes	Yes
 69458FFE	C9D007AB	Freekworld New Intro by Ste (PD)	None	0	No	No
+69AE0438	2C63F3F3	Zelda no Densetsu - Mujura no Kamen (J) (V1.1) [!]	Flash RAM	1	Yes	No
 6A097D8B	F999048C	Mempack to N64 Uploader by Destop V1.0 (PD)	None	0	No	No
 6A121930	665CC274	NBA In the Zone '98 (U) [!]	None	4	Yes	Yes
 6A162FF2	2093704C	Turok 3 - Shadow of Oblivion (E) [!]	None	4	Yes	Yes
@@ -528,6 +535,7 @@
 6BFF4758	E5FF5D5E	Mario Kart 64 (J) (V1.0) [!]	Eeprom 4KB	4	No	Yes
 6C2C6C49	9BE5CA66	Taz Express (U) (Prototype)	None	0	No	No
 6C45B60C	DCE50E30	Airboarder 64 (J) [!]	Eeprom 4KB	2	Yes	Yes
+6C80F13B	427EDEAA	WWF No Mercy (U) (V1.1) [!]	Flash RAM	4	Yes	Yes
 6D03673A	1D63C191	N64 Seminar Demo - RSP by ZoRAXE (PD)	None	0	No	No
 6D2C07F1	C884F0D0	N64 Scene Gallery by CALi (PD)	None	0	No	No
 6D452016	713C09EE	Nagano Winter Olympics '98 (E) [!]	None	4	No	Yes
@@ -554,6 +562,8 @@
 73036F3B	CE0D69E9	Mortal Kombat 4 (E) [!]	None	2	Yes	Yes
 733FCCB1	444892F9	Banjo-Kazooie (E) (M3) [!]	Eeprom 4KB	1	Yes	No
 734F816B	C6A6EB67	Mario Golf 64 (J) (V1.1) [!]	SRAM	4	Yes	No
+7365D8F8	9ED9326F	Bokujou Monogatari 2 (J) (V1.1) [!]	None	1	No	Yes
+736657F6	3C88A702	Bokujou Monogatari 2 (J) (V1.2) [!]	None	1	No	Yes
 736AE6AF	4117E9C7	Mickey no Racing Challenge USA (J) [!]	Eeprom 4KB	4	Yes	No
 73A88E3D	3AC5C571	Rally Challenge 2000 (U) [!]	Eeprom 4KB	4	Yes	Yes
 73ABB1FB	9CCA6093	Penny Racers (U) [!]	Eeprom 4KB	4	No	Yes
@@ -706,6 +716,7 @@
 93A94333	5A613C39	Eurasia Intro by Ste (PD)	None	0	No	No
 93DA8551	D231E8AB	The Corporation XMAS Demo '99 by TS_Garp (PD) [b1]	None	0	No	No
 93EB3F7E	81675E44	Mission Impossible (G) [!]	Eeprom 4KB	1	Yes	No
+944FAFC4	B288266A	Superman (U) (M3) (Beta) [!]	None	4	Yes	Yes
 947A4B47	90BFECA6	Mortal Kombat SRAM Loader (PD)	None	0	No	No
 94807E6B	60CC62E4	Puyo Puyo Sun 64 (J) [!]	None	2	Yes	No
 94D3D5CB	E8808606	MSFTUG Intro #1 by LaC (PD)	None	0	No	No
@@ -720,6 +731,7 @@
 963ADBA6	F7D5C89B	Tetris 64 (J) [!]	None	4	No	No
 964ADD0B	B29213DB	Lode Runner 3-D (J) [!]	Eeprom 4KB	1	Yes	No
 96747EB4	104BB243	Perfect Dark (J) [!]	Eeprom 16KB	4	Yes	Yes
+96816CCD	0272EA8C	International Superstar Soccer 2000 (U) (V1.1) (M2) [!]	None	4	Yes	Yes
 96BA4EFB	C9988E4E	Derby Stallion 64 (J) (Beta)	Flash RAM	4	No	Yes
 975B7845	A2505C18	77a Special Edition by Count0 (PD)	Eeprom 16KB	2	No	No
 979B263E	F8470004	Killer Instinct Gold (E) [!]	Eeprom 4KB	2	No	Yes
@@ -951,6 +963,7 @@ C73AD016	48C5537D	Jangou Simulation Mahjong Do 64 (J) [!]	None	1	No	Yes
 C788DCAE	BD03000A	NBA Hangtime (E) [!]	None	4	No	Yes
 C7C98F8E	42145DDE	Hot Wheels Turbo Racing (U) [!]	None	2	Yes	Yes
 C7F15051	EE3DEE75	CD64 BIOS EEPROM-Burner V1.30	None	0	No	No
+C7F30CFA	ECB0FA36	Star Wars - Rogue Squadron (U) (M3) (V1.1) [!]	Eeprom 4KB	1	Yes	No
 C811CBB1	8FB7617C	Mind Present Demo 0 by Widget and Immortal (POM '98) (PD) [b1]	None	0	No	No
 C830954A	29E257FC	Pip's RPGs Beta 3 by Mr. Pips (PD)	None	0	No	No
 C83CEB83	FDC56219	Penny Racers (E) [!]	Eeprom 4KB	4	No	Yes
@@ -981,6 +994,7 @@ CD29E6E5	4533F032	UltraSMS V1.0 by Jos Kwanten (PD) [f1] (V64)	None	0	No	No
 CD3C3CDF	317793FA	Nintama Rantarou 64 Game Gallery (J) [!]	None	4	No	No
 CD538CE4	618AFCF9	Chameleon Twist 2 (U) [!]	None	1	Yes	Yes
 CD5BEC0F	86FD1008	WWF - War Zone (U) [!]	None	4	Yes	Yes
+CD7559AC	B26CF5AE	Banjo-Kazooie (U) (V1.1) [!]	Eeprom 4KB	1	Yes	No
 CDB998BE	1024A5C8	Major League Baseball Featuring Ken Griffey Jr. (E) [!]	SRAM	2	Yes	Yes
 CEA8B54F	7F21D503	Wetrix (E) (M6) [!]	None	4	No	Yes
 CEDCDE1E	513A0502	Bust-A-Move 2 - Arcade Edition (E) [!]	None	2	No	Yes
@@ -1063,6 +1077,7 @@ DCCF2134	9DD63578	Centre Court Tennis (E) [!]	None	4	No	Yes
 DD10BC7E	F900B351	Vigilante 8 - 2nd Offence (E) [!]	None	4	Yes	Yes
 DD16F47C	A8B748C7	Mario Artist: Paint Studio (J) [CART HACK] [T+Eng0.2_LuigiBlood]	None	4	No	No
 DD26FDA1	CB4A6BE3	Super Smash Bros. (A) [!]	SRAM	4	Yes	No
+DD318CE2	B73798BA	Waialae Country Club - True Golf Classics (U) (V1.1) [!]	SRAM	4	Yes	No
 DD95F49D	2A9B8893	NBC-LFC Kings of Porn Vol 01 (PD) [a1]	None	0	No	No
 DDBA4DE5	B107004A	Mupen64Plus Demo by Marshallh (GPL)	None	0	No	No
 DDD93C85	DAE381E8	Star Soldier - Vanishing Earth (U) [!]	Eeprom 4KB	1	Yes	No
@@ -1080,6 +1095,7 @@ DFD784AD	AE426603	All Star Tennis '99 (E) (M5) [!]	Eeprom 4KB	4	No	No
 DFD8AB47	3CDBEB89	Jet Force Gemini (U) (Kiosk Demo) [!]	None	4	Yes	No
 DFE61153	D76118E6	Cruis'n World (U) [!]	Eeprom 16KB	4	Yes	No
 DFF227D9	0D4D8169	Bug's Life, A (G) [!]	None	1	Yes	Yes
+E0044E9E	CD659D0D	Pocket Monsters Snap (J) (VC) [!]	Flash RAM	1	No	No
 E0144180	650B78C9	Tony Hawk's Pro Skater (U) (V1.1) [!]	None	2	Yes	Yes
 E0A79F8C	32CC97FA	Jikkyou World Soccer 3 (J) [!]	None	4	No	Yes
 E0B92B94	80E87CBD	Turok 2 - Seeds of Evil (E) [!]	None	4	Yes	Yes

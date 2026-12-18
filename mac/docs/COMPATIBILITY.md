@@ -474,8 +474,16 @@ value seen over several captures.
   normal play, so the game is told not to draw them: `ShrinkWindow_Update` stores the height with `sb t8,1(t9)` at `0x80161ED4`, and a
   `[Cheat]` rewrites it to `sb zero,1(t9)`. The whole screen is then rendered, so nothing is lost. Cheat **type 2** is needed: the
   engine compares and rewrites it every frame, while type 1 is written once, before the game has loaded its code (no effect). Found by
-  comparing RDRAM in mupen64plus, checked there and on the VC engine in Cemu. It applies only to the Europe 1.1 ROM (by header
-  checksums); other versions keep their letterbox until their address is found with their ROM.
+  comparing RDRAM in mupen64plus, checked there and on the VC engine in Cemu. A `[Cheat]` applies only to the exact ROM (by header
+  checksums); another version keeps its letterbox until its address is found with its ROM.
+  * **Majora's Mask (USA) 1.0:** the same store is at `0x80160D64`. At 640 x 480 the title screen has 66 black rows above and below
+    in mupen64plus; with the cheat, none.
+  * **Ocarina of Time (USA) 1.2** keeps the size in a global (`sLetterboxSize`), read by `Letterbox_GetSize`. Two calls use it to
+    draw: `View_ApplyLetterbox` (the scissor) at `0x80092190` and `Gfx_SetupFrame` (the bars) at `0x8007F7E0`. Each `jal` is
+    rewritten to `addiu v0,zero,0`. Both are needed: with the size forced to 32, one alone still shows 64 rows of bars, both
+    show none. The call from the pause code is left alone, so pausing keeps working during a cutscene. Found in a mupen64plus RDRAM
+    dump, checked by rendering. Not run on the VC engine or on a console.
+  * Not covered, no ROM here: Majora's Mask Japan and 1.1, Ocarina of Time 1.0, 1.1, Europe and Japan.
 * **864 x 648 is the default.** All nine bases boot with it in Cemu without an allocation failure, and it is the largest size that has
   run on a Wii U (896 x 672 leaves 61 KB of MEM1). Games known to read the drawn picture back keep 640 x 480 (the "640" line of the
   data file), because the console gets the read-back wrong at any other size. That list comes from what these games are known to do, not

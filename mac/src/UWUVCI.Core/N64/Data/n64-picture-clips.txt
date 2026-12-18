@@ -61,8 +61,16 @@ NZSP  0  0  5  0
 # NM8 Mario Tennis, NPD Perfect Dark, NJF Jet Force Gemini, NYS Yoshi's Story (Nintendo's own ini lowers its canvas).
 640 NB7 CZL NZL NZS NPF NPO NP3 NMQ NDO NFU NK4 NKT NM8 NPD NJF NYS
 
-# Letterbox the game draws itself: "cheat CRC1 CRC2 ADDRESS INSTRUCTION". The engine rewrites that instruction every frame
-# (Cheat type 2), only for the ROM with exactly these header checksums.
+# Letterbox the game draws itself: "cheat CRC1 CRC2 ADDRESS INSTRUCTION", one line per instruction (a ROM may have several).
+# The engine rewrites each instruction every frame (Cheat type 2), only for the ROM with exactly these header checksums.
 # Majora's Mask (Europe) 1.1: ShrinkWindow_Update stores the letterbox height; "sb zero,1(t9)" keeps it at 0, so the game
 # renders the whole screen in cutscenes and while targeting (checked in mupen64plus and on the VC engine in Cemu).
 cheat 0A5D8F83 98C5371A 80161ED4 A3200001
+# Majora's Mask (USA) 1.0: the same ShrinkWindow_Update store, at 0x80160D64 (checked in mupen64plus: the 66 black rows of the title
+# screen at 640 x 480 become 0).
+cheat 5354631C 03A2DEF0 80160D64 A3200001
+# Ocarina of Time (USA) 1.2: the letterbox is a global read by Letterbox_GetSize, called from View_ApplyLetterbox (scissor) and Gfx_SetupFrame
+# (bars). Each "jal Letterbox_GetSize" becomes "addiu v0,zero,0", so both see no letterbox; the pause menu keeps its own call.
+# Both are needed: with only one the bars stay (checked in mupen64plus with the size forced to 32).
+cheat 693BA2AE B7F14E9F 80092190 24020000
+cheat 693BA2AE B7F14E9F 8007F7E0 24020000

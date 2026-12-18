@@ -61,10 +61,11 @@ namespace UWUVCI.Core.Compat
     /// <summary>The answer for one ROM.</summary>
     public sealed class CompatResult
     {
-        internal CompatResult(CompatStatus status, IReadOnlyList<CompatBase> bases)
+        internal CompatResult(CompatStatus status, IReadOnlyList<CompatBase> bases, bool unplayable = false)
         {
             Status = status;
             Bases = bases;
+            Unplayable = unplayable;
         }
 
         /// <summary>Best reported result.</summary>
@@ -73,8 +74,14 @@ namespace UWUVCI.Core.Compat
         /// <summary>Bases it runs on, best first.</summary>
         public IReadOnlyList<CompatBase> Bases { get; }
 
+        /// <summary>
+        /// True when the best reports run it "with issues" but every one of them says it is unplayable or does not work
+        /// (Diddy Kong Racing: "somewhat playable but unplayable"), which is as good as broken.
+        /// </summary>
+        public bool Unplayable { get; }
+
         /// <summary>True when the game must not be injected.</summary>
-        public bool IsBlocked => Status == CompatStatus.Broken;
+        public bool IsBlocked => Status == CompatStatus.Broken || Unplayable;
     }
 
     /// <summary>One console's list from github.com/UWUVCI-PRIME/UWUVCI-Compatibility.</summary>
@@ -87,6 +94,9 @@ namespace UWUVCI.Core.Compat
         private static readonly Regex Field = new Regex(
             "\"(game_region|base_name|base_region|status|notes)\"\\s*:\\s*(?:\"((?:\\\\.|[^\"\\\\])*)\"|(\\d+))",
             RegexOptions.Compiled);
+
+        private static readonly Regex DeclaresUnplayable = new Regex(
+            @"\bun-?playable\b|\bnot playable\b|\bisn.?t playable\b|\b(does not|doesn.?t) work\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex Title = new Regex("^\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"", RegexOptions.Compiled);
 
@@ -219,7 +229,9 @@ namespace UWUVCI.Core.Compat
                     .OrderByDescending(b => b.Status).ThenByDescending(b => b.Reports)
                     .ThenByDescending(b => b.Region == region).ThenBy(b => b.Name, StringComparer.Ordinal)
                     .ToList();
-                return new CompatResult(all.Max(r => r.Status), bases);
+                var best = all.Max(r => r.Status);
+                bool unplayable = best == CompatStatus.Issues && all.Where(r => r.Status == best).All(r => DeclaresUnplayable.IsMatch(r.Note));
+                return new CompatResult(best, bases, unplayable);
             }
             return new CompatResult(CompatStatus.Unlisted, new List<CompatBase>());
         }

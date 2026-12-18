@@ -24,7 +24,7 @@ public static class OfficialIni
     /// <param name="game">Database entry of the ROM, or null.</param>
     public static IReadOnlyList<(string Section, string Key, string Value)> IdleKeys(string configDir, RomHeader header, N64Game? game)
     {
-        if (!Needed.Contains(header.GameCode) || game is null || !game.Name.Contains("[!]", StringComparison.Ordinal) || header.GameCode.Length != 4 || header.Version > 9 || !Directory.Exists(configDir))
+        if (!Needed.Contains(header.GameCode) || game is not { IsVerifiedDump: true } || header.GameCode.Length != 4 || header.Version > 9 || !Directory.Exists(configDir))
             return [];
         var prefix = $"U{header.GameCode}{header.Version}.";
         var file = Directory.GetFiles(configDir, "*.ini")

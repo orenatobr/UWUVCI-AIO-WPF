@@ -185,7 +185,7 @@ public sealed partial class InjectViewModel : ObservableObject
         : _detection.Profile().ExpansionPak == false ? "Off: this game runs with 4 MB" : "On (8 MB)";
 
     /// <summary>The ini that will be written, read only.</summary>
-    public string IniPreview => _detection?.BuildIni() ?? "";
+    public string IniPreview => _detection?.BuildIni(_communityIni) ?? "";
 
     /// <summary>Detects an N64 ROM and fills the detection card.</summary>
     public void SetRom(string? path)
@@ -193,12 +193,39 @@ public sealed partial class InjectViewModel : ObservableObject
         _detection = RomDetector.Detect(path, out var error);
         RomError = _detection is null ? error ?? "Choose a ROM."
             : _detection.Compat.IsBlocked
-                ? "This game is not supported yet. The UWUVCI compatibility list marks it as not working in Virtual Console."
+                ? _detection.Compat.Unplayable
+                    ? "This game is not supported. The UWUVCI compatibility list says it runs but is not playable in Virtual Console."
+                    : "This game is not supported yet. The UWUVCI compatibility list marks it as not working in Virtual Console."
                 : null;
         Revalidate();
         // A folder the user picked stays; otherwise select the documented base for them.
         if (IsRomValid && !IsCustomBase && Recommended() is { } option) _ = ChooseBaseAsync(option);
+        _communityIni = null;
+        _ = FillIniAsync();
         _ = FillDetailsAsync();
+    }
+
+    // The community's ini of the game in the box, once it has been fetched; null when there is none or it cannot be reached.
+    private string? _communityIni;
+
+    private async Task FillIniAsync()
+    {
+        var detection = _detection;
+        if (detection is null || !IsRomValid) return;
+        string? ini = null;
+        try
+        {
+            ini = await _service.FetchIniAsync(detection.GameCode, CancellationToken.None).ConfigureAwait(true);
+        }
+        catch (Exception e)
+        {
+            // The ini is optional: nothing here may stop an inject.
+            _log.LogWarning("Game ini fetch failed: {Type}", e.GetType().Name);
+        }
+        // Another ROM was chosen while this one was downloading.
+        if (!ReferenceEquals(detection, _detection)) return;
+        _communityIni = ini;
+        OnPropertyChanged(nameof(IniPreview));
     }
 
     // What this class filled in, so the next ROM can replace it and leave the user's own choices alone.
@@ -615,6 +642,7 @@ public sealed partial class InjectViewModel : ObservableObject
     public void Reset()
     {
         _detection = null;
+        _communityIni = null;
         RomError = null;
         GameName = "";
         ArtStatus = "";
@@ -632,10 +660,11 @@ public sealed partial class InjectViewModel : ObservableObject
         Revalidate();
     }
 
-    private InjectRequest BuildRequest() => new(GameConsole.N64, _detection!.Path, BaseDir, GameName.Trim())
+    internal InjectRequest BuildRequest() => new(GameConsole.N64, _detection!.Path, BaseDir, GameName.Trim())
     {
         N64 = new N64Options
         {
+            CommunityIni = _communityIni,
             WideScreen = WideScreen,
             DarkFilter = DarkFilter,
             Canvas = ResolutionChoice switch { ResolutionChoice.Original => UWUVCI.Core.N64.N64Profiles.StandardCanvas, ResolutionChoice.Sharp => UWUVCI.Core.N64.N64Profiles.SharpCanvas, _ => null },

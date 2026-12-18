@@ -548,6 +548,26 @@ get to (deep gameplay, or a letterboxed cutscene later in a game), and Killer In
 gave 0, 0, 0, 0). Differences of 1 to 3 pixels between this tool, Cemu and the table are within what each of them can resolve (the engine draws the picture 2 or 3
 pixels off in some builds); where Cemu showed more, the table follows Cemu.
 
+## What the first console test of the 2.5 packages showed (2026-12-18)
+
+The user installed packages made with 2.5.x on a Wii U. Two games did not work and the artwork of games without an official one was off the template.
+
+* **Pokemon Stadium 2 (USA) showed a black screen**, although the list says it works on Mario Golf. The generated ini had only `BackupType = 2`. The community ini of the game
+  (UWUVCI-IMAGES `n64/NP3E/game.ini`, which UWUVCI itself starts from, and what the list calls "the config ini provided") sets `UseTimer = 1`, `Rumble = 0` and
+  `[Render] NeedPreParse = 1`. Cemu, same base: generated ini 0 FPS; community ini 30 FPS; generated ini plus only `UseTimer = 1` 30 FPS; plus only `NeedPreParse` or
+  only `Rumble = 0` still 0 FPS. The same missing ini explained Super Mario 64 (see above) and Diddy Kong Racing.
+  The inject now starts from the community ini of a verified dump when there is one (21 of the 22 games tried have one), and fills in from the game profile what it
+  does not set; where both set a key, the community's wins. Its `Clip` keys are dropped (the cut is made in the frame layout), and the letterbox cheats of this project
+  are numbered after the ones it has. A ROM that is not a verified dump keeps the profile alone.
+* **Diddy Kong Racing (USA) was injectable and is unplayable.** The list has one report, status "issues", with the note "game will boot, missing and messed up graphics,
+  sound works but stutters, somewhat playable but unplayable". It was dark and near 0 FPS on the console. A game whose best reports are all "issues" and all say
+  unplayable, or that it does not work, is now blocked like a broken one (this also catches Hey You Pikachu). Games with "issues" that are playable stay open.
+* **Artwork off the template.** The TV screen and the icon of a game without official artwork were a bare picture. They are now composed in the Virtual Console template:
+  the TV screen is the frame that the Windows app already has (picture in the box, name, "Players"), and the icon keeps the bands that every official icon shares, with
+  the "Virtual Console" strip. A game with no picture at all gets its drawn card inside the same template. The release year is left out because the data has none.
+  The same session found that a slow raw.githubusercontent.com (7 to 16 seconds per file) made the 10 second timeout return a drawn card instead of the artwork;
+  downloads now wait 30 seconds and try three times.
+
 ## The other Virtual Console systems, injected only by the Windows app (2026-12-17)
 
 **None of these was run or measured**: there is no base title, ROM or title key for them here, and no Windows machine. What follows is

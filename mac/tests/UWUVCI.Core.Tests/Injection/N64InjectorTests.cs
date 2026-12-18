@@ -145,6 +145,50 @@ public class N64InjectorTests
         Assert.DoesNotContain("comment", ini);
     }
 
+    private const string CommunityText =
+        "\uFEFF;Community\r\n[RomOption]\r\nBackupType = 3\r\nUseTimer = 1\r\nRumble = 0\r\n\r\n[Render]\r\nNeedPreParse = 1\r\nClipBottom = 47\r\nClipRight = 55\r\n"
+        + "\r\n[VertexHack]\r\nCount = 1\r\nValue0 = a18:00 02\r\n00 01 02 bc 00 67 ff f4\r\n";
+
+    [Fact]
+    public void Inject_StartsFromTheCommunityIni_AndFillsInWhatItDoesNotSet()
+    {
+        using var b = new TestBase();
+        var rom = Z64("SUPER MARIO 64", 0x635A2BFFu, 0x8B022326u);      // verified dump: Eeprom 4 Kbit
+        System.Text.Encoding.ASCII.GetBytes("NSME").CopyTo(rom, 0x3B);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, rom), new N64Options { CommunityIni = CommunityText });
+        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
+        foreach (var line in new[] { "UseTimer = 1", "Rumble = 0", "NeedPreParse = 1", "BackupType = 3", "BackupSize = 512", "Count = 1", "00 01 02 bc 00 67 ff f4" })
+            Assert.Contains(line + "\r\n", ini);
+        Assert.Equal(1, ini.Split("BackupType").Length - 1);                 // the community's value, not a second one
+        Assert.DoesNotContain("ClipBottom", ini);                            // the cut is made in the layout
+        Assert.False(ini.Contains('\uFEFF'));                              // an ordinal check: the culture ones ignore this character
+        Assert.Contains("CanvasWidth = 864", ini);                           // what the app adds still goes in
+        Assert.DoesNotContain("\n", ini.Replace("\r\n", ""));            // CRLF only
+    }
+
+    [Fact]
+    public void Inject_IgnoresTheCommunityIni_ForARomThatIsNotAVerifiedDump()
+    {
+        using var b = new TestBase();
+        var rom = Z64("SUPER MARIO 64 HACK", 1, 2);
+        System.Text.Encoding.ASCII.GetBytes("NSME").CopyTo(rom, 0x3B);
+        N64Injector.Inject(b.Root.FullName, RomFile(b, rom), new N64Options { CommunityIni = CommunityText });
+        Assert.DoesNotContain("UseTimer", File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini")));
+    }
+
+    [Fact]
+    public void Inject_AddsTheLetterboxCheatsAfterTheOnesTheCommunityIniHas()
+    {
+        using var b = new TestBase();
+        var rom = Z64("THE LEGEND OF ZELDA", 0x693BA2AEu, 0xB7F14E9Fu);     // Ocarina of Time (USA) 1.2: two letterbox patches
+        System.Text.Encoding.ASCII.GetBytes("CZLE").CopyTo(rom, 0x3B);
+        const string community = "[Cheat]\r\nCheat0 = 2\r\nCheat0_Addr = 0x801DAE8B\r\nCheat0_Value = 0x02\r\nCheat0_Bytes = 1\r\nCheat1 = 1\r\nCheat1_Addr = 0x8011ACAE\r\nCheat1_Value = 0x0001\r\nCheat1_Bytes = 2\r\n";
+        N64Injector.Inject(b.Root.FullName, RomFile(b, rom), new N64Options { CommunityIni = community });
+        var ini = File.ReadAllText(Path.Combine(b.Content, "config", "NAAE.z64.ini"));
+        foreach (var line in new[] { "Cheat0_Addr = 0x801DAE8B", "Cheat1_Addr = 0x8011ACAE", "Cheat2_Addr = 0x80092190", "Cheat3_Addr = 0x8007F7E0" })
+            Assert.Contains(line + "\r\n", ini);
+    }
+
     [Fact]
     public void IdleKeys_AreTakenOnlyForGamesThatNeedThem()
     {

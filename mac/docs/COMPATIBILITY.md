@@ -517,6 +517,31 @@ compatibility list marks as broken are blocked by the app and were not run.
   at the sides. The top of Donkey Kong 64 was seen only in a dark scene and is taken equal to the bottom.
 * Majora's Mask runs at 14 to 20 FPS and Ocarina of Time at 20 (both games run at 20 on the N64). Not run on a Wii U.
 
+## Measuring the border of any N64 game without a Wii U (2026-12-18)
+
+`tools/mupen-borders.py` boots a ROM in mupen64plus with a controller plugged in, reads the 640 x 480 picture every 15 frames and prints the smallest black
+border per edge. It takes about 20 seconds per game and needs no base, no title key and no Cemu, so it also covers the games that do not start in Cemu.
+Against the Cemu measurements it differs by 1 pixel (Bomberman 64 12, 14, 16, 16 against 11, 13, 15, 17; Donkey Kong 64 20, 22, 20, 22 against 22, 22, 19, 22;
+Kirby 64 18, 20, 20, 18 against 19 on each side).
+
+The border is not in the video registers. For Bomberman 64 the VI window is the full one (`H_START` 108 to 748, `V_START` 37 to 511): the black is inside the frame
+buffer, drawn by the game. That is the difference with DuckStation, whose PS1 GPU states the display range, so it can crop to it. On the N64 the equivalent is
+to look at the picture, which is what the tool does, offline and per game, and the result goes into `n64-picture-clips.txt`. Detecting it while the game runs
+would mean patching the VC engine (`VESSEL.rpx`) for every build, with no Wii U here to try it on; bundling an emulator in the app only to measure was not done.
+
+Result for the 30 US ROMs (4000 frames, boot, logos and title), against the cut the app applies:
+
+| Raw border (top, bottom, left, right) | Games |
+| --- | --- |
+| 0 to 2 on every edge, the usual 16 pixel cut is more than enough | Banjo-Kazooie, Banjo-Tooie, Conker, Diddy Kong Racing, Earthworm Jim 3D, GoldenEye, Killer Instinct Gold, Ocarina of Time, Mario Kart 64, Ogre Battle 64, Paper Mario, Pokemon Snap, Pokemon Stadium and 2, Turok (all four), Yoshi's Story |
+| Up to 16, covered by the 16 pixel cut | Star Fox 64 (14, 16, 16, 14), Super Mario 64 (16, 16, 0, 0) |
+| More than 16, covered by their own row | Bomberman 64, Donkey Kong 64, F-Zero X (14 to 16 in split screen, 24 and 22 at the sides), Kirby 64, Mischief Makers |
+| Not measurable | Castlevania and Legacy of Darkness (stop at the Controller Pak note, waiting for a button the tool cannot press), Majora's Mask (66 and 57 rows of letterbox, which its cheat removes) |
+| Wider than the cut, but blocked by the app | Jet Force Gemini (39 and 40 columns at the sides) |
+
+So no game that runs is left with a border beyond 2 pixels by the current table, and Star Fox 64, Killer Instinct Gold and Pokemon Stadium 2, which never gave a
+usable picture in Cemu, are confirmed to need nothing more than the default cut. Scenes past the title (gameplay) were not reached, as the tool presses nothing.
+
 ## The other Virtual Console systems, injected only by the Windows app (2026-12-17)
 
 **None of these was run or measured**: there is no base title, ROM or title key for them here, and no Windows machine. What follows is

@@ -18,7 +18,8 @@ public enum RomFormat
 /// <param name="Crc2">Second checksum (offset 0x14).</param>
 /// <param name="Title">Internal title (offset 0x20, 20 chars, trimmed).</param>
 /// <param name="GameCode">Four char game code (offset 0x3B).</param>
-public sealed record RomHeader(uint Crc1, uint Crc2, string Title, string GameCode)
+/// <param name="Version">ROM version byte (offset 0x3F), 0 for 1.0.</param>
+public sealed record RomHeader(uint Crc1, uint Crc2, string Title, string GameCode, byte Version = 0)
 {
     /// <summary>Region letter, last char of the game code (E, P, J, ...).</summary>
     public char RegionCode => GameCode.Length == 4 ? GameCode[3] : '?';
@@ -79,7 +80,7 @@ public static class N64Rom
             throw new InvalidDataException("ROM is smaller than its header.");
         uint U32(int o) => (uint)(z[o] << 24 | z[o + 1] << 16 | z[o + 2] << 8 | z[o + 3]);
         string Ascii(int o, int n) => Encoding.ASCII.GetString(z, o, n).TrimEnd('\0', ' ');
-        return new RomHeader(U32(0x10), U32(0x14), Ascii(0x20, 20), Encoding.ASCII.GetString(z, 0x3B, 4));
+        return new RomHeader(U32(0x10), U32(0x14), Ascii(0x20, 20), Encoding.ASCII.GetString(z, 0x3B, 4), z[0x3F]);
     }
 
     /// <summary>Reads <paramref name="input"/> and writes a .z64 to <paramref name="output"/>.</summary>

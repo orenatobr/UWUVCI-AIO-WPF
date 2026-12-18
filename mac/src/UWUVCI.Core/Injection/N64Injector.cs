@@ -67,6 +67,8 @@ public static class N64Injector
             if (options.CopyDepthBuffer == false) render.Add(("CopyDepthBuffer", "0"));
             if (options.CopyColorBuffer == false) render.Add(("CopyColorBuffer", "0"));
             ini = VcIni.WithRenderKeys(ini, render);
+            // Nintendo's idle loop for this exact game, when the base has its ini: some games do not boot without it.
+            ini = VcIni.WithKeys(ini, OfficialIni.IdleKeys(configDir, header, game));
             // Type 2 is compared and rewritten every frame; type 1 is written once, before the game has loaded its code.
             var cheats = new List<(string, string, string)>();
             foreach (var (patch, n) in PictureClip.LetterboxPatches(header.Crc1, header.Crc2).Select((p, n) => (p, n)))

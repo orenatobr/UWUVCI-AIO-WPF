@@ -76,6 +76,23 @@ public class WupInjectorTests
         finally { root.Delete(true); }
     }
 
+    [Fact]
+    public void StableRandom_GivesTheSameTitleIdToTheSameRomOnly()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            string a = Path.Combine(dir.FullName, "a.z64"), copy = Path.Combine(dir.FullName, "copy.z64"), other = Path.Combine(dir.FullName, "b.z64");
+            File.WriteAllBytes(a, [1, 2, 3, 4]);
+            File.WriteAllBytes(copy, [1, 2, 3, 4]);
+            File.WriteAllBytes(other, [1, 2, 3, 5]);
+            int Id(string rom) => WupInjector.StableRandom(rom).Next(0x3000, 0x10000);
+            Assert.Equal(Id(a), Id(copy));
+            Assert.NotEqual(Id(a), Id(other));
+        }
+        finally { dir.Delete(true); }
+    }
+
     [Theory]
     [InlineData("zz")]
     [InlineData("")]

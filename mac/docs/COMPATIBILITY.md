@@ -517,6 +517,13 @@ compatibility list marks as broken are blocked by the app and were not run.
   at the sides. The top of Donkey Kong 64 was seen only in a dark scene and is taken equal to the bottom.
 * Majora's Mask runs at 14 to 20 FPS and Ocarina of Time at 20 (both games run at 20 on the N64). Not run on a Wii U.
 
+## Reinstalling a package (2026-12-19)
+
+The title id used to be drawn at random for every inject, so a rebuilt package was installed as a second title with the same name and the first one kept
+running (the second console test opened the old Pokemon Stadium 2, installed 16:39, instead of the new one, 20:29). The id now comes from the ROM
+(a hash of its bytes): the same ROM always gets the same id, so installing a rebuilt package replaces the earlier one and keeps its save. Packages made
+before this change have random ids and still need to be removed once in Data Management.
+
 ## Measuring the border of any N64 game without a Wii U (2026-12-18)
 
 `tools/mupen-borders.py` boots a ROM in mupen64plus with a controller plugged in, reads the 640 x 480 picture every 15 frames and prints the smallest black

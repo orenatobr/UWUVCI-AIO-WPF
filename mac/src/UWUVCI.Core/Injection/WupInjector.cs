@@ -37,7 +37,7 @@ public static class WupInjector
 
         progress?.Report(new InjectProgress(60, "Editing meta.xml..."));
         MetaXml.Apply(Path.Combine(work, "meta", "meta.xml"), Path.Combine(work, "code", "app.xml"),
-            req.GameName, rng ?? Random.Shared);
+            req.GameName, rng ?? StableRandom(req.RomPath));
 
         progress?.Report(new InjectProgress(70, "Converting images..."));
         WriteImages(req, Path.Combine(work, "meta"));
@@ -90,6 +90,16 @@ public static class WupInjector
         {
             temp.Delete(true);
         }
+    }
+
+    /// <summary>
+    /// A random source seeded by the ROM, so the same ROM always gets the same title id: installing a rebuilt package then replaces
+    /// the earlier one (and keeps its save) instead of adding a second title with the same name.
+    /// </summary>
+    internal static Random StableRandom(string romPath)
+    {
+        using var stream = File.OpenRead(romPath);
+        return new Random(BitConverter.ToInt32(System.Security.Cryptography.SHA256.HashData(stream)));
     }
 
     internal static string UniqueOutput(string root, GameConsole console, string name)

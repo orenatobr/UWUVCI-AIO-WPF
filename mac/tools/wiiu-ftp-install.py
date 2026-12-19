@@ -1,6 +1,6 @@
 """Copies packed titles to the install folder of a Wii U over FTP, and shows how that is going.
 
-  python3 -I wiiu-ftp-install.py send <host> <folder-with-WUP-folders> [--dest /storage_usb/install] [--status FILE]
+  python3 -I wiiu-ftp-install.py send <host> <folder-with-WUP-folders> [--dest /fs/vol/external01/install] [--status FILE]
   python3 -I wiiu-ftp-install.py monitor [--status FILE] [--notify]
 
 send     Uploads every folder in <folder>. It survives what a Wii U on Wi-Fi does:
@@ -257,7 +257,7 @@ def main():
     s = sub.add_parser('send')
     s.add_argument('host')
     s.add_argument('folder')
-    s.add_argument('--dest', default='/storage_usb/install')
+    s.add_argument('--dest', default='/fs/vol/external01/install')
     s.add_argument('--status', default=DEFAULT_STATUS)
     m = sub.add_parser('monitor')
     m.add_argument('--status', default=DEFAULT_STATUS)

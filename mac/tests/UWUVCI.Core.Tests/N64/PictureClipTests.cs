@@ -18,7 +18,7 @@ public class PictureClipTests
     [InlineData("NYWE", 0, 0, 0, 0)]      // fills the frame: nothing to cut
     [InlineData("NPFE", 0, 0, 0, 0)]
     [InlineData("NDOE", 22, 22, 19, 22)]  // measured in Cemu on the Mario Golf base
-    [InlineData("NTME", 36, 51, 24, 29)]  // Mischief Makers draws a wide black frame of its own; 6 pixels of margin
+    [InlineData("NTME", 42, 57, 30, 35)]  // Mischief Makers draws a wide black frame of its own
     [InlineData("NK4E", 19, 19, 19, 19)]
     [InlineData("ND4E", 14, 16, 24, 22)]  // Castlevania: Legacy of Darkness has side borders wider than the usual cut
     [InlineData("NMXE", 0, 0, 0, 0)]

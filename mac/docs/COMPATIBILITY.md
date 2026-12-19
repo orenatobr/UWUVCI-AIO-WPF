@@ -517,6 +517,14 @@ compatibility list marks as broken are blocked by the app and were not run.
   at the sides. The top of Donkey Kong 64 was seen only in a dark scene and is taken equal to the bottom.
 * Majora's Mask runs at 14 to 20 FPS and Ocarina of Time at 20 (both games run at 20 on the N64). Not run on a Wii U.
 
+## Mischief Makers cut a little of the picture (2026-12-19)
+
+A player saw part of the picture cut on a Wii U. In mupen64plus and in Cemu the cut equals the game's own black frame (42, 56, 30, 36 against 42, 57, 30, 35)
+on the title, the menu and the first conversation, so nothing of the game is cut there. mupen64plus stops at that first conversation (the picture stays still
+for 20000 frames with more buttons pressed), so no later scene was measured, and a scene that draws past the frame could be cut. The row now keeps 6 pixels
+less on each side (36, 51, 24, 29) until the scene is known. The same limit holds for every row of `n64-picture-clips.txt`: each is the smallest border seen
+in the scenes the scripted run reached (title, menus and the first scenes), not in the whole game.
+
 ## Reinstalling a package (2026-12-19)
 
 The title id used to be drawn at random for every inject, so a rebuilt package was installed as a second title with the same name and the first one kept

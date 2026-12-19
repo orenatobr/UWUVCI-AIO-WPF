@@ -53,7 +53,10 @@ NMXE  0  0  0  0
 # Donkey Kong 64 US, Mischief Makers US and Kirby 64 US, injected into the Mario Golf US base (measured in Cemu: what a 16 pixel cut
 # left, added to it). Donkey Kong 64: the top was only seen in the dark intro and is taken equal to the bottom.
 NDOE 22 22 19 22
-NTME 42 57 30 35
+# Mischief Makers US: the game's own frame measured 42, 56, 30, 36 (mupen64plus) and 42, 57, 30, 35 (Cemu) on the title, the menu and the first
+# conversation; a player saw a little of the picture cut, so 6 pixels less on every side are kept as a margin until a scene that draws past the
+# frame is known.
+NTME 36 51 24 29
 NK4E 19 19 19 19
 # Majora's Mask: only the side cut. Its cutscene bars are the game's own letterbox, turned off by a "cheat" line below.
 NZSE  0  0  5  0

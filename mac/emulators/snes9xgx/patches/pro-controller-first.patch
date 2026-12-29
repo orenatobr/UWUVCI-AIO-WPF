@@ -1,0 +1,38 @@
+diff --git a/source/input.cpp b/source/input.cpp
+index 65e5287..bb8f417 100644
+--- a/source/input.cpp
++++ b/source/input.cpp
+@@ -32,6 +32,14 @@
+ 
+ int playerMapping[4] = {0,1,2,3};
+ 
++// The Pro Controller's channel and the first one trade seats, so a Pro that is on is player 1 even when a
++// Wii Remote connected before it. pro is 4 when there is none.
++static constexpr int proFirst(int chan, int pro)
++{
++	return pro == 4 ? chan : chan == pro ? 0 : chan == 0 ? pro : chan;
++}
++static_assert(proFirst(1, 1) == 0 && proFirst(0, 1) == 1 && proFirst(0, 0) == 0 && proFirst(2, 4) == 2, "Pro first");
++
+ // hold superscope/mouse/justifier cursor positions
+ static int cursor_x[5] = {0,0,0,0,0};
+ static int cursor_y[5] = {0,0,0,0,0};
+@@ -857,9 +865,16 @@ void ReportButtons ()
+ 
+ 	int numControllers = (Settings.MultiPlayer5Master == true ? 4 : 2);
+ 
++	// The first channel with a Pro Controller on, or 4. An order chosen in the pause menu stands.
++	const bool chosen = playerMapping[0] != 0 || playerMapping[1] != 1 || playerMapping[2] != 2 || playerMapping[3] != 3;
++	int pro = chosen ? 4 : 0;
++	while (pro < 4 && !(controller[pro] && controller[pro]->getPadData().hw_connected[INPUT_HW_WUPC]))
++		pro++;
++
+ 	for (i = 0; i < 4; i++) {
+-		if(playerMapping[i] < numControllers) {
+-			decodepad (i, playerMapping[i]);
++		const int player = playerMapping[proFirst(i, pro)];
++		if(player < numControllers) {
++			decodepad (i, player);
+ 		}
+ 	}
+ }

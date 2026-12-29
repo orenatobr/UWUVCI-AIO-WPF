@@ -48,10 +48,11 @@ public static class ArtComposer
     /// <param name="picture">The game's picture (a title screen, a snapshot or a box).</param>
     /// <param name="name">Menu name, one line per <c>|</c> part.</param>
     /// <param name="players">Number of players, 0 when not known (the line is left out).</param>
-    public static byte[]? VcTv(byte[] picture, string name, int players)
+    /// <param name="frame">Another console's template with the same picture box, or null for the N64's.</param>
+    public static byte[]? VcTv(byte[] picture, string name, int players, byte[]? frame = null)
     {
         using var shot = SKImage.FromEncodedData(picture);
-        using var template = Resource("vc-tv-n64.png");
+        using var template = frame is null ? Resource("vc-tv-n64.png") : SKImage.FromEncodedData(frame);
         if (shot is null || shot.Width > MaxSourceSide || shot.Height > MaxSourceSide || template is null) return null;
         using var surface = SKSurface.Create(new SKImageInfo(1280, 720));
         var canvas = surface.Canvas;

@@ -11,10 +11,10 @@
     </StackPanel>
 
     <Button x:Name="DropZone" Classes="drop" Click="OnChoose" DragDrop.AllowDrop="True"
-            AutomationProperties.Name="Choose an N64 ROM file, or drop one here">
+            AutomationProperties.Name="Choose a ROM file, or drop one here">
       <StackPanel Spacing="4" HorizontalAlignment="Center">
         <TextBlock Text="Drop a ROM here, or choose a file" Classes="section" HorizontalAlignment="Center" />
-        <TextBlock Text="Accepts .z64, .v64 and .n64 up to 128 MiB" Classes="muted" HorizontalAlignment="Center" />
+        <TextBlock Text="{Binding Inject.RomHint}" Classes="muted" HorizontalAlignment="Center" />
       </StackPanel>
     </Button>
 
@@ -27,10 +27,19 @@
           <TextBlock Text="{Binding Inject.RomName}" Classes="section" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Inject.RomFileName}" Classes="muted" />
           <TextBlock Classes="muted" IsVisible="{Binding !Inject.RomInDatabase}"
-                     Text="Not in the game database. The header title is used and the default profile applies." />
+                     Text="{Binding Inject.UnknownRomNote}" />
         </StackPanel>
 
-        <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+        <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" IsVisible="{Binding Inject.IsSnes}">
+          <TextBlock Grid.Row="0" Text="Region" Classes="muted" />
+          <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Inject.RomRegion}" />
+          <TextBlock Grid.Row="1" Text="Players" Classes="muted" />
+          <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Inject.RomPlayers}" />
+          <TextBlock Grid.Row="2" Text="Picture" Classes="muted" />
+          <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Inject.RomPicture}" TextWrapping="Wrap" />
+        </Grid>
+
+        <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" IsVisible="{Binding Inject.IsN64}">
           <TextBlock Grid.Row="0" Text="Region" Classes="muted" />
           <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Inject.RomRegion}" />
           <TextBlock Grid.Row="1" Text="Save type" Classes="muted" />
@@ -45,7 +54,7 @@
                    IsVisible="{Binding Inject.CompatSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                    AutomationProperties.Name="Compatibility" />
 
-        <Expander Header="Ini preview (read only)" IsExpanded="{Binding Inject.IsIniPreviewOpen}"
+        <Expander Header="Ini preview (read only)" IsExpanded="{Binding Inject.IsIniPreviewOpen}" IsVisible="{Binding Inject.IsN64}"
                   HorizontalAlignment="Stretch">
           <TextBox Text="{Binding Inject.IniPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
                    FontFamily="Menlo,Monaco,monospace" FontSize="12" MinHeight="140" VerticalContentAlignment="Top" MaxHeight="260"

@@ -34,7 +34,7 @@
                       AutomationProperties.Name="Steps">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:StepItem">
-              <Button Classes="step" Classes.current="{Binding IsCurrent}"
+              <Button Classes="step" Classes.current="{Binding IsCurrent}" IsVisible="{Binding IsVisible}"
                       IsEnabled="{Binding IsEnabled}" Click="OnStepClick"
                       AutomationProperties.Name="{Binding Title}">
                 <Grid ColumnDefinitions="28,*">

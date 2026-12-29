@@ -58,7 +58,15 @@ public class ScreenshotTests
         }, CancellationToken.None);
 
     private static void SelectN64(MainViewModel vm) =>
-        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Available));
+        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Console == GameConsole.N64));
+
+    [Fact]
+    public Task SnesRomDetected_Light() => Render("12-snes-rom-light", ThemeVariant.Light, (f, vm) =>
+    {
+        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Console == GameConsole.Snes));
+        f.Vm.SetRom(f.Dir.File("Super Game (USA).sfc", new byte[0x8000]));
+        vm.Step = WizardStep.Rom;
+    });
 
     [Fact]
     public Task ConsolePage_Light() => Render("01-console-light", ThemeVariant.Light, (_, vm) => SelectN64(vm));

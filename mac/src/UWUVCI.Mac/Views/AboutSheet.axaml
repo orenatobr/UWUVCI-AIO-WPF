@@ -10,11 +10,11 @@
       <ScrollViewer MaxHeight="400" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="16" Margin="0,0,16,0">
           <TextBlock TextWrapping="Wrap"
-                     Text="This is a native macOS port of UWUVCI, a tool that injects a game into a Wii U Virtual Console title. You bring your own legally obtained ROM, base game and keys. The app ships none of them and does not download any ROM." />
+                     Text="This is a native macOS port of UWUVCI, a tool that turns a game into a Wii U title. You bring your own legally obtained ROM and keys, and for Nintendo 64 a base game. The app ships none of them and does not download any ROM. Super Nintendo titles run on Snes9x GX, which the app includes." />
 
           <StackPanel Spacing="4">
-            <TextBlock Text="Why only Nintendo 64?" Classes="label" />
-            <TextBlock Classes="muted" Text="It is the only console implemented in the macOS build so far. The other consoles are listed but disabled until their conversion steps are ported." />
+            <TextBlock Text="Why only Super Nintendo and Nintendo 64?" Classes="label" />
+            <TextBlock Classes="muted" Text="They are the consoles implemented in the macOS build so far. The other consoles are listed but disabled until their conversion steps are ported." />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Where do I get a base?" Classes="label" />

@@ -29,8 +29,9 @@
           <TextBlock Grid.Column="1" Text="{Binding Inject.RomName}" TextWrapping="Wrap" />
           <TextBlock Grid.Row="1" Text="Game name" Classes="muted" />
           <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Inject.GameName}" TextWrapping="Wrap" />
-          <TextBlock Grid.Row="2" Text="Base" Classes="muted" />
-          <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Inject.BaseDir}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Row="2" Text="Base" Classes="muted" IsVisible="{Binding Inject.NeedsBase}" />
+          <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Inject.BaseDir}" TextTrimming="CharacterEllipsis"
+                     IsVisible="{Binding Inject.NeedsBase}" />
         </Grid>
         <StackPanel Spacing="8" IsVisible="{Binding !Inject.HasCommonKey}">
           <TextBlock Classes="error" Text="Packing needs your Wii U common key." />

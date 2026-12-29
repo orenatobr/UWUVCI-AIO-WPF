@@ -31,8 +31,13 @@ public sealed partial class StepItem(WizardStep step, string title) : Observable
     /// <summary>Sidebar title.</summary>
     public string Title { get; } = title;
 
-    /// <summary>1 based position.</summary>
-    public int Number => (int)Step + 1;
+    /// <summary>1 based position among the steps this console has.</summary>
+    [ObservableProperty]
+    private int _number = (int)step + 1;
+
+    /// <summary>False for a step the console does not have.</summary>
+    [ObservableProperty]
+    private bool _isVisible = true;
 
     /// <summary>True for the open page.</summary>
     [ObservableProperty]
@@ -73,7 +78,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Settings sheet state.</summary>
     public SettingsViewModel Settings { get; }
 
-    /// <summary>The N64 job.</summary>
+    /// <summary>The inject job.</summary>
     public InjectViewModel Inject { get; }
 
     /// <summary>Consoles for the first page.</summary>
@@ -127,9 +132,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Tells the user what is missing on the open page, empty when nothing is.</summary>
     public string NextHint => Step switch
     {
-        WizardStep.Console => SelectedConsole is null ? "Choose Nintendo 64 to continue." : "",
+        WizardStep.Console => SelectedConsole is null ? "Choose Super Nintendo or Nintendo 64 to continue." : "",
         WizardStep.Rom => Inject.IsRomValid ? ""
-            : Inject.HasRom ? "This game is not supported yet. Choose another ROM." : "Choose an N64 ROM to continue.",
+            : Inject.HasRom ? "This game is not supported yet. Choose another ROM."
+            : Inject.IsSnes ? "Choose a SNES ROM to continue." : "Choose an N64 ROM to continue.",
         WizardStep.Base => Inject.IsBaseSatisfied ? "" : "Choose a base to continue.",
         WizardStep.Details => Inject.IsDetailsValid ? "" : "Enter a game name (and fix any image error) to continue.",
         WizardStep.Options => "",
@@ -148,17 +154,27 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanGoNext))]
     private void Next()
     {
-        if (CanGoNext) Step++;
+        if (CanGoNext) Step = Neighbour(1);
     }
 
     /// <summary>Moves to the previous page.</summary>
     [RelayCommand(CanExecute = nameof(CanGoBack))]
     private void Back()
     {
-        if (CanGoBack) Step--;
+        if (CanGoBack) Step = Neighbour(-1);
     }
 
     private bool CanGoBack => !IsFirstStep;
+
+    // A title built around an emulator has no base to pick and no option to set.
+    private bool IsSkipped(WizardStep s) => Inject.IsSnes && s is WizardStep.Base or WizardStep.Options;
+
+    private WizardStep Neighbour(int direction)
+    {
+        var s = Step + direction;
+        while (IsSkipped(s)) s += direction;
+        return s;
+    }
 
     /// <summary>Jumps to a sidebar entry when it is enabled.</summary>
     [RelayCommand]
@@ -216,6 +232,11 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedConsoleChanged(ConsoleItem? value)
     {
         foreach (var c in Consoles) c.IsSelected = c == value;
+        if (value is not null && value.Console != Inject.Console)
+        {
+            _reached = (int)Step;
+            Inject.Console = value.Console;
+        }
         Refresh();
     }
 
@@ -233,8 +254,11 @@ public sealed partial class MainViewModel : ObservableObject
     private void Refresh()
     {
         bool earlierDone = true;
+        int number = 0;
         foreach (var item in Steps)
         {
+            item.IsVisible = !IsSkipped(item.Step);
+            if (item.IsVisible) item.Number = ++number;
             item.IsCurrent = item.Step == Step;
             bool complete = IsComplete(item.Step);
             // A page earns its check only once the user has got that far, even if its data is already valid.

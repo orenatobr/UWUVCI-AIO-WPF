@@ -237,4 +237,21 @@ public class CliTests
             Environment.SetEnvironmentVariable("UWUVCI_COMMON_KEY", null);
         }
     }
+
+    [Fact]
+    public void SnesLayout_BuildsTheTitleWithoutABase()
+    {
+        var dir = Directory.CreateTempSubdirectory("uwuvci-cli-snes-");
+        try
+        {
+            var rom = Path.Combine(dir.FullName, "g.sfc");
+            File.WriteAllBytes(rom, new byte[0x8000]);
+            var output = new StringWriter();
+            Assert.Equal(0, Cli.Run(["snes-layout", rom, "Game", dir.FullName], output, new StringWriter()));
+            Assert.True(File.Exists(Path.Combine(dir.FullName, "base", "code", "snes9xgx-wiiu.rpx")));
+            Assert.Equal(2, Cli.Run(["snes-layout", rom, "Game", dir.FullName, "--widescreen"], output, new StringWriter()));
+            Assert.Equal(2, Cli.Run(["snes-pack", rom, "Game", dir.FullName], output, new StringWriter()));
+        }
+        finally { dir.Delete(true); }
+    }
 }

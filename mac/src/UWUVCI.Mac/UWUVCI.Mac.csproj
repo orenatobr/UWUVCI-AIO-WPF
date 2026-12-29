@@ -16,6 +16,11 @@
     <EmbeddedResource Include="Data\libretro-n64.tsv" LogicalName="libretro-n64.tsv" />
     <EmbeddedResource Include="Data\vc-tv-n64.png" LogicalName="vc-tv-n64.png" />
     <EmbeddedResource Include="Data\vc-icon-frame.png" LogicalName="vc-icon-frame.png" />
+    <!-- The same for SNES: its libretro file names, and the Windows app's TV frames. -->
+    <EmbeddedResource Include="Data\libretro-snes.tsv" LogicalName="libretro-snes.tsv" />
+    <EmbeddedResource Include="..\..\..\UWUVCI AIO WPF\Resources\SNES-USA.png" LogicalName="SNES-USA.png" />
+    <EmbeddedResource Include="..\..\..\UWUVCI AIO WPF\Resources\SNES-PAL.png" LogicalName="SNES-PAL.png" />
+    <EmbeddedResource Include="..\..\..\UWUVCI AIO WPF\Resources\SFAM.png" LogicalName="SFAM.png" />
   </ItemGroup>
 
   <ItemGroup>

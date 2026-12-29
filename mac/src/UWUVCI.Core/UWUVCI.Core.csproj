@@ -20,6 +20,16 @@
     <EmbeddedResource Include="Compat\Data\N64Compat.json" LogicalName="N64Compat.json" />
   </ItemGroup>
 
+  <!-- The bundled emulators (built by mac/emulators/*/build.sh) and the files every emulator title needs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\emulators\snes9xgx\snes9xgx-wiiu.rpx" LogicalName="snes9xgx-wiiu.rpx" />
+    <EmbeddedResource Include="Emulator\Template\app.xml" LogicalName="app.xml" />
+    <EmbeddedResource Include="Emulator\Template\cos.xml" LogicalName="cos.xml" />
+    <EmbeddedResource Include="Emulator\Template\meta.xml" LogicalName="meta.xml" />
+    <EmbeddedResource Include="Emulator\Template\bootMovie.h264" LogicalName="bootMovie.h264" />
+    <EmbeddedResource Include="Snes\Data\snes-games.tsv" LogicalName="snes-games.tsv" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="CDecryptSharp" Version="1.0.4" />
     <PackageReference Include="CNUSPACKER" Version="1.0.5" />

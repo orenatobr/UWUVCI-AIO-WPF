@@ -215,18 +215,20 @@ index 5f47889..ad3ff1c 100644
  	snprintf(path, sizeof(path), "%s/edges", root);
  	g_edges_switch = !stat(path, &st);
  	if (g_edges_switch)
-@@ -2595,6 +2603,15 @@ static int play_game(int index)
+@@ -2595,6 +2603,17 @@ static int play_game(int index)
  			player_pak_by_caller(0x00400000);
  			report_line("PAK: Armorines: the code asking for a Rumble Pak picks the Pak");
  		}
-+	/* Turok 2 and Turok 3 are Rage Wars' engine and ask the same way: with the
-+	 * Rumble Pak they start with "Controller Pak not found" and cannot save.
-+	 * ponytail: a Controller Pak always, so no rumble; pak_choose_by_caller once
-+	 * their callers are logged on a console. */
++	/* Turok 2 and Turok 3 are Rage Wars' engine and ask the same way, so as
++	 * Armorines: the code asking picks the Pak. Their main code asks for the
++	 * Rumble Pak (return at +0xF0 below 0x00400000), code loaded at 0x00400000
++	 * and up for the Controller Pak before it reads or writes a save; a
++	 * Controller Pak until the first probe. */
 +	if (!strncmp(fixname, "Turok 2", 7) || !strncmp(fixname, "Turok 3", 7)) {
 +		for (int p = 0; p < 4; p++)
 +			player_set_pak(p, PAK_CONTROLLER);
-+		report_line("PAK: %.7s: a Controller Pak, for its saves", fixname);
++		player_pak_by_caller(0x00400000);
++		report_line("PAK: %.7s: the code asking for a Rumble Pak picks the Pak", fixname);
 +	}
  	if ((g_game_paks & GAMEDB_RUMBLE) && !strncmp(fixname, "Chameleon Twist ", 16))
  		player_pak_rumble_only(); /* not Chameleon Twist 2 */

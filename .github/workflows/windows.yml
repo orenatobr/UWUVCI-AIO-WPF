@@ -4,9 +4,10 @@ name: Windows
 on:
   push:
     branches: [main, "feat/**"]
-    paths: ["UWUVCI AIO WPF/**", "Tests/**", "UWUVCI AIO WPF.sln", ".github/workflows/windows.yml", "mac/src/UWUVCI.Core/N64/Data/n64-picture-clips.txt", "mac/src/UWUVCI.Core/Compat/**"]
+    paths: ["UWUVCI AIO WPF/**", "Tests/**", "UWUVCI AIO WPF.sln", ".github/workflows/windows.yml", "windows/**", "mac/src/UWUVCI.Core/N64/Data/n64-picture-clips.txt", "mac/src/UWUVCI.Core/Compat/**"]
   pull_request:
-    paths: ["UWUVCI AIO WPF/**", "Tests/**", "UWUVCI AIO WPF.sln", ".github/workflows/windows.yml", "mac/src/UWUVCI.Core/N64/Data/n64-picture-clips.txt", "mac/src/UWUVCI.Core/Compat/**"]
+    paths: ["UWUVCI AIO WPF/**", "Tests/**", "UWUVCI AIO WPF.sln", ".github/workflows/windows.yml", "windows/**", "mac/src/UWUVCI.Core/N64/Data/n64-picture-clips.txt", "mac/src/UWUVCI.Core/Compat/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,3 +36,17 @@ jobs:
             UWUVCI AIO WPF/bin/Release/
             !UWUVCI AIO WPF/bin/Release/**/*.pdb
           if-no-files-found: error
+
+  # The command users paste, against the latest release. Not on push: it depends on what is published.
+  installer:
+    if: github.event_name != 'push'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run windows/install.ps1 as users do
+        shell: powershell
+        run: |
+          $env:UWUVCI_DEST = "$env:RUNNER_TEMP\uwuvci"
+          Get-Content windows\install.ps1 -Raw | Invoke-Expression
+          if (-not (Test-Path "$env:UWUVCI_DEST\UWUVCI AIO WPF.exe")) { exit 1 }

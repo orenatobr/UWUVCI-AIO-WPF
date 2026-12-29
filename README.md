@@ -13,6 +13,16 @@
 
  or download the zip from the Releases page.
 
+ ## Windows
+
+ The WPF app still injects into a Virtual Console base. Install it from PowerShell with:
+
+ ```
+ irm https://raw.githubusercontent.com/orenatobr/UWUVCI-AIO-WPF/main/windows/install.ps1 | iex
+ ```
+
+ It installs the latest release into `%LOCALAPPDATA%\Programs\UWUVCI` and adds a Start menu shortcut.
+
  ## Systems Supported
  
  * DS

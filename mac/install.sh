@@ -4,14 +4,19 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/orenatobr/UWUVCI-AIO-WPF/main/mac/install.sh | bash
 #
-# Environment (optional): UWUVCI_BASE_URL overrides the download folder, UWUVCI_DEST the install folder.
+# Environment (optional): UWUVCI_VERSION picks a release, UWUVCI_BASE_URL overrides the download folder,
+# UWUVCI_DEST the install folder.
 set -euo pipefail
 
 [ "$(uname -s)" = "Darwin" ] || { echo "UWUVCI for macOS only runs on macOS." >&2; exit 1; }
 [ "$(uname -m)" = "arm64" ] || { echo "This build is for Apple Silicon (arm64) Macs only." >&2; exit 1; }
 
-base="${UWUVCI_BASE_URL:-https://github.com/orenatobr/UWUVCI-AIO-WPF/releases/latest/download}"
-name="UWUVCI-macOS-arm64.zip"
+repo="https://github.com/orenatobr/UWUVCI-AIO-WPF"
+# releases/latest redirects to releases/tag/v<version>: no API call, so no rate limit.
+version="${UWUVCI_VERSION:-$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$repo/releases/latest" | sed 's|.*/tag/v||')}"
+[[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "Could not find the latest version: $version" >&2; exit 1; }
+base="${UWUVCI_BASE_URL:-$repo/releases/download/v$version}"
+name="UWUVCI-macOS-arm64-$version.zip"
 dest="${UWUVCI_DEST:-/Applications}"
 
 if [ ! -w "$dest" ]; then

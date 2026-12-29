@@ -18,7 +18,7 @@ public sealed class SnesInjectTests : IDisposable
     }
 
     private string Prepare(string rom, string name = "Super Game") =>
-        WupInjector.Prepare(new InjectRequest(GameConsole.Snes, rom, "", name), Path.Combine(_dir.FullName, "work"));
+        WupInjector.Prepare(new InjectRequest(GameConsole.Snes, rom, name), Path.Combine(_dir.FullName, "work"));
 
     [Theory]
     [InlineData(0x8000, true)]

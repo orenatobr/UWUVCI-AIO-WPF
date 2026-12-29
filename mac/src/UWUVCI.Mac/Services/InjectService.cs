@@ -1,4 +1,5 @@
 using UWUVCI.Core.Injection;
+using UWUVCI.Core.N64;
 
 namespace UWUVCI.Mac.Services;
 
@@ -12,16 +13,9 @@ public interface IInjectService
 
     /// <summary>Gets the menu images of a game, from the cache, the image repositories or drawn from its name.</summary>
     Task<GameArtFiles> FetchArtAsync(ArtRequest request, CancellationToken ct);
-
-    /// <summary>Gets the community's ini of a game by its header code, or null when there is none.</summary>
-    Task<string?> FetchIniAsync(string gameCode, CancellationToken ct);
-
-    /// <summary>Downloads and decrypts a base into <paramref name="destDir"/>.</summary>
-    Task DownloadBaseAsync(string titleId, string titleKey, string commonKey, string destDir,
-        IProgress<InjectProgress> progress, CancellationToken ct);
 }
 
-/// <summary><see cref="IInjectService"/> backed by <see cref="WupInjector"/> and <see cref="BaseProvider"/>.</summary>
+/// <summary><see cref="IInjectService"/> backed by <see cref="WupInjector"/>.</summary>
 public sealed class InjectService : IInjectService
 {
     private static readonly HttpClient ArtClient = new()
@@ -35,25 +29,27 @@ public sealed class InjectService : IInjectService
         GameArt.FetchAsync(ArtClient, AppPaths.ImagesDir, request, ct);
 
     /// <inheritdoc />
-    public Task<string?> FetchIniAsync(string gameCode, CancellationToken ct) =>
-        GameIni.FetchAsync(ArtClient, AppPaths.ImagesDir, gameCode, ct);
-
-    /// <inheritdoc />
-    public Task<string> InjectAsync(InjectRequest request, string outputRoot, string commonKey,
-        IProgress<InjectProgress> progress, CancellationToken ct) =>
-        Task.Run(() =>
+    public async Task<string> InjectAsync(InjectRequest request, string outputRoot, string commonKey,
+        IProgress<InjectProgress> progress, CancellationToken ct)
+    {
+        if (request.Console == GameConsole.N64)
+        {
+            progress.Report(new InjectProgress(5, "Getting the Our64 files (only the first time)..."));
+            try
+            {
+                request = request with { Our64Dir = await Our64Release.FetchAsync(AppPaths.Our64Dir, null, ct).ConfigureAwait(false) };
+            }
+            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException && !ct.IsCancellationRequested)
+            {
+                throw new IOException("The Our64 files could not be downloaded from GitHub. Check the connection and try again.", e);
+            }
+        }
+        return await Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
             Directory.CreateDirectory(outputRoot);
             return WupInjector.Run(request, outputRoot, commonKey, new CancelCheck(progress, ct));
-        }, ct);
-
-    /// <inheritdoc />
-    public Task DownloadBaseAsync(string titleId, string titleKey, string commonKey, string destDir,
-        IProgress<InjectProgress> progress, CancellationToken ct)
-    {
-        Directory.CreateDirectory(destDir);
-        return BaseProvider.DownloadAsync(titleId, titleKey, commonKey, destDir, progress, ct);
+        }, ct).ConfigureAwait(false);
     }
 
     /// <summary>Core reports progress synchronously between steps, so throwing here aborts at the next boundary.</summary>

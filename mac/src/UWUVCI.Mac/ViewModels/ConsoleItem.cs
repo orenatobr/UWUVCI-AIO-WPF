@@ -38,7 +38,7 @@ public sealed partial class ConsoleItem(GameConsole console, string name, bool a
         [.. Enum.GetValues<GameConsole>().Select(c => c switch
         {
             GameConsole.Snes => new ConsoleItem(c, DisplayName(c), true, "Runs on the bundled Snes9x GX. No base needed."),
-            GameConsole.N64 => new ConsoleItem(c, DisplayName(c), true, "ROM conversion, ini profile and packing are supported."),
+            GameConsole.N64 => new ConsoleItem(c, DisplayName(c), true, "Runs on the bundled Our64. No base needed."),
             _ => new ConsoleItem(c, DisplayName(c), false, NotYet),
         })];
 

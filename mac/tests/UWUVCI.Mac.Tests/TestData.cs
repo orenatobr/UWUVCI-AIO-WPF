@@ -15,14 +15,6 @@ internal sealed class TempDir : IDisposable
         return p;
     }
 
-    public string Base(string name = "base")
-    {
-        var p = System.IO.Path.Combine(Path, name);
-        foreach (var d in new[] { "code", "content", "meta" })
-            Directory.CreateDirectory(System.IO.Path.Combine(p, d));
-        return p;
-    }
-
     public void Dispose() => Directory.Delete(Path, true);
 }
 

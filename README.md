@@ -5,8 +5,7 @@
  ## macOS (Apple Silicon)
 
  This fork adds a native macOS app in [`mac/`](mac/README.md). It runs without Wine, packs titles with a
- managed encrypter. It builds SNES titles around the bundled Snes9x GX, with no base, and N64 titles on the official Virtual Console engine. See [`mac/docs/COMPATIBILITY.md`](mac/docs/COMPATIBILITY.md) for
- what was actually run. Install it with:
+ managed encrypter. It builds SNES titles around the bundled Snes9x GX and N64 titles around the bundled Our64, with no base. Install it with:
 
  ```
  curl -fsSL https://raw.githubusercontent.com/orenatobr/UWUVCI-AIO-WPF/main/mac/install.sh | bash

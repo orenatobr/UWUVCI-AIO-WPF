@@ -13,7 +13,7 @@ public class RomDetectorTests
         Assert.NotNull(d);
         Assert.Contains("Banjo-Tooie", d!.Name);
         Assert.True(d.InDatabase);
-        Assert.Contains("TrueBoot = 1", d.BuildIni());
+        Assert.Equal("USA", d.Region);
     }
 
     [Fact]

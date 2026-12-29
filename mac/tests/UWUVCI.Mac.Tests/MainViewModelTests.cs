@@ -53,18 +53,15 @@ public class MainViewModelTests
         f.Vm.SetRom(f.Dir.File("g.z64", TestData.BanjoTooie()));
         Assert.True(vm.NextCommand.CanExecute(null));
         vm.NextCommand.Execute(null);
-        Assert.Equal(WizardStep.Base, vm.Step);
-        f.Vm.SetBase(f.Dir.Base());
-        vm.NextCommand.Execute(null);
+        Assert.Equal(WizardStep.Details, vm.Step);
         f.Vm.GameName = "Name";
-        vm.NextCommand.Execute(null);
-        Assert.Equal(WizardStep.Options, vm.Step);
         vm.NextCommand.Execute(null);
         Assert.Equal(WizardStep.Output, vm.Step);
         Assert.True(vm.IsLastStep);
         Assert.False(vm.NextCommand.CanExecute(null));
         vm.BackCommand.Execute(null);
-        Assert.Equal(WizardStep.Options, vm.Step);
+        Assert.Equal(WizardStep.Details, vm.Step);
+        Assert.Equal([1, 2, 3, 4], vm.Steps.Select(s => s.Number));
     }
 
     [Fact]
@@ -99,12 +96,12 @@ public class MainViewModelTests
         vm.Step = WizardStep.Rom;
         Assert.Equal([WizardStep.Console, WizardStep.Rom], done());
 
-        vm.Step = WizardStep.Base;
-        Assert.Equal([WizardStep.Console, WizardStep.Rom, WizardStep.Base], done());
+        vm.Step = WizardStep.Details;
+        Assert.Equal([WizardStep.Console, WizardStep.Rom, WizardStep.Details], done());
 
         // Going back keeps what was already visited.
         vm.Step = WizardStep.Rom;
-        Assert.Equal([WizardStep.Console, WizardStep.Rom, WizardStep.Base], done());
+        Assert.Equal([WizardStep.Console, WizardStep.Rom, WizardStep.Details], done());
     }
 
     [Fact]
@@ -165,12 +162,8 @@ public class MainViewModelTests
         Assert.Equal("", vm.NextHint);
         vm.Step = WizardStep.Rom;
         Assert.Contains("ROM", vm.NextHint);
-        vm.Step = WizardStep.Base;
-        Assert.Contains("base", vm.NextHint);
         vm.Step = WizardStep.Details;
         Assert.Contains("name", vm.NextHint);
-        vm.Step = WizardStep.Options;
-        Assert.Equal("", vm.NextHint);
         vm.Step = WizardStep.Output;
         Assert.Contains("common key", vm.NextHint);
         f.Settings.CommonKey = TestData.ValidKey;

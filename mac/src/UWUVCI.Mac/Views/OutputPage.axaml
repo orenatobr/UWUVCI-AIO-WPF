@@ -24,14 +24,11 @@
     <Border Classes="card">
       <StackPanel Spacing="12">
         <TextBlock Text="Summary" Classes="section" />
-        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto" RowSpacing="8">
           <TextBlock Text="ROM" Classes="muted" />
           <TextBlock Grid.Column="1" Text="{Binding Inject.RomName}" TextWrapping="Wrap" />
           <TextBlock Grid.Row="1" Text="Game name" Classes="muted" />
           <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Inject.GameName}" TextWrapping="Wrap" />
-          <TextBlock Grid.Row="2" Text="Base" Classes="muted" IsVisible="{Binding Inject.NeedsBase}" />
-          <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Inject.BaseDir}" TextTrimming="CharacterEllipsis"
-                     IsVisible="{Binding Inject.NeedsBase}" />
         </Grid>
         <StackPanel Spacing="8" IsVisible="{Binding !Inject.HasCommonKey}">
           <TextBlock Classes="error" Text="Packing needs your Wii U common key." />

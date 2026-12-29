@@ -1,5 +1,4 @@
 using UWUVCI.Core.Injection;
-using UWUVCI.Core.N64;
 using UWUVCI.Mac.Services;
 using UWUVCI.Mac.ViewModels;
 
@@ -18,12 +17,8 @@ internal sealed class FakeInjectService : IInjectService
     public InjectRequest? Request { get; private set; }
     public string? OutputRoot { get; private set; }
     public string? CommonKeyUsed { get; private set; }
-    public (string Id, string Key, string Dest)? Download { get; private set; }
     public Exception? Fail { get; set; }
     public TaskCompletionSource? Gate { get; set; }
-    public Action<string>? OnDownload { get; set; }
-    public int DownloadCount { get; private set; }
-    public TaskCompletionSource? DownloadGate { get; set; }
     public Dictionary<string, Task<GameArtFiles>> Art { get; } = [];
 
     public List<ArtRequest> ArtRequests { get; } = [];
@@ -36,11 +31,6 @@ internal sealed class FakeInjectService : IInjectService
             : Task.FromResult(new GameArtFiles(null, null, null, "No artwork."));
     }
 
-    public Dictionary<string, string> Inis { get; } = [];
-
-    public Task<string?> FetchIniAsync(string gameCode, CancellationToken ct) =>
-        Task.FromResult(Inis.TryGetValue(gameCode, out var ini) ? ini : null);
-
     public async Task<string> InjectAsync(InjectRequest request, string outputRoot, string commonKey,
         IProgress<InjectProgress> progress, CancellationToken ct)
     {
@@ -52,18 +42,6 @@ internal sealed class FakeInjectService : IInjectService
         if (Fail is not null) throw Fail;
         return Path.Combine(outputRoot, "[WUP][N64] Result");
     }
-
-    public async Task DownloadBaseAsync(string titleId, string titleKey, string commonKey, string destDir,
-        IProgress<InjectProgress> progress, CancellationToken ct)
-    {
-        Download = (titleId, titleKey, destDir);
-        DownloadCount++;
-        CommonKeyUsed = commonKey;
-        progress.Report(new InjectProgress(30, "Downloading"));
-        if (DownloadGate is not null) await DownloadGate.Task.WaitAsync(ct);
-        if (Fail is not null) throw Fail;
-        OnDownload?.Invoke(destDir);
-    }
 }
 
 /// <summary>Runs posted callbacks inline so Progress&lt;T&gt; is deterministic in tests.</summary>
@@ -72,7 +50,7 @@ internal sealed class InlineContext : SynchronizationContext
     public override void Post(SendOrPostCallback d, object? state) => d(state);
 }
 
-/// <summary>A fully wired view model with a valid ROM, base, name, output and key available.</summary>
+/// <summary>A fully wired view model with a valid ROM, name, output and key available.</summary>
 internal sealed class Fixture : IDisposable
 {
     private readonly SynchronizationContext? _previous = SynchronizationContext.Current;
@@ -82,18 +60,17 @@ internal sealed class Fixture : IDisposable
     public SettingsViewModel Settings { get; }
     public InjectViewModel Vm { get; }
 
-    public Fixture(string key = TestData.ValidKey, IReadOnlyList<N64Base>? bases = null)
+    public Fixture(string key = TestData.ValidKey)
     {
         SynchronizationContext.SetSynchronizationContext(new InlineContext());
         Store.Current = new AppSettings { CommonKey = key };
         Settings = new SettingsViewModel(Store, Path.Combine(Dir.Path, "default-out"));
-        Vm = new InjectViewModel(Service, Settings, Path.Combine(Dir.Path, "bases"), bases: bases);
+        Vm = new InjectViewModel(Service, Settings);
     }
 
     public void MakeValid()
     {
         Vm.SetRom(Dir.File("game.z64", TestData.BanjoTooie()));
-        Vm.SetBase(Dir.Base());
         Vm.GameName = "Banjo|Tooie";
         Vm.SetOutput(Path.Combine(Dir.Path, "out"));
     }

@@ -21,11 +21,8 @@ public class InjectViewModelTests
         Assert.True(f.Vm.IsRomValid);
         Assert.Null(f.Vm.RomError);
         Assert.Contains("Banjo-Tooie", f.Vm.RomName);
-        Assert.Equal("On (8 MB)", f.Vm.RomExpansionPak);
-        Assert.Equal("Rumble Pak", f.Vm.RomControllers);
-        Assert.Contains("EEPROM", f.Vm.RomSave);
-        Assert.Contains("[RomOption]", f.Vm.IniPreview);
         Assert.Equal("United States", f.Vm.RomRegion);
+        Assert.NotEqual("Not known", f.Vm.RomPlayers);
     }
 
     [Fact]
@@ -36,6 +33,7 @@ public class InjectViewModelTests
         Assert.True(f.Vm.IsRomValid);
         Assert.Equal("HOMEBREW", f.Vm.RomName);
         Assert.False(f.Vm.RomInDatabase);
+        Assert.Contains("not measured", f.Vm.RomPicture);
     }
 
     [Fact]
@@ -46,33 +44,27 @@ public class InjectViewModelTests
         f.Vm.SetRom(f.Dir.File("bad.z64", new byte[64]));
         Assert.False(f.Vm.IsRomValid);
         Assert.NotNull(f.Vm.RomError);
-        Assert.Equal("", f.Vm.IniPreview);
-    }
-
-    [Theory]
-    [InlineData(0x3E5055B6u, 0x2E92DA52u, "NKTE", "Controller Pak", "On (8 MB)")]        // Mario Kart 64
-    [InlineData(0xEC58EABFu, 0xAD7C7169u, "NDOE", "Rumble Pak", "On (8 MB)")]            // Donkey Kong 64
-    [InlineData(0xB30ED978u, 0x3003C9F9u, "CFZE", "Rumble Pak", "Off: this game runs with 4 MB")] // F-Zero X
-    [InlineData(0x62269B3Du, 0xFE11B1E8u, "NGRE", "Controller Pak, where this game saves (one accessory at a time, so no Rumble)", "On (8 MB)")]
-    [InlineData(0x7F43E701u, 0x536328D1u, "NGRP", "Rumble Pak (one accessory at a time, so no Controller Pak)", "On (8 MB)")]
-    public void SetRom_ShowsTheAccessoryAndExpansionPakChosen(uint crc1, uint crc2, string code, string accessory, string pak)
-    {
-        using var f = new Fixture();
-        f.Vm.SetRom(f.Dir.File("g.z64", TestData.Rom(crc1, crc2, "G", code)));
-        Assert.Equal(accessory, f.Vm.RomControllers);
-        Assert.Equal(pak, f.Vm.RomExpansionPak);
+        Assert.Equal("", f.Vm.RomPicture);
     }
 
     [Fact]
-    public void SetBase_ValidatesFolder()
+    public void SetRom_ShowsTheMeasuredPicture()
     {
         using var f = new Fixture();
-        f.Vm.SetBase(f.Dir.Path);
-        Assert.False(f.Vm.IsBaseValid);
-        Assert.NotNull(f.Vm.BaseError);
-        f.Vm.SetBase(f.Dir.Base());
-        Assert.True(f.Vm.IsBaseValid);
-        Assert.Null(f.Vm.BaseError);
+        f.Vm.SetRom(f.Dir.File("mk.z64", TestData.Rom(0x3E5055B6, 0x2E92DA52, "MARIOKART64", "NKTE")));
+        Assert.Equal("4:3 at 720p, with the black margins the game keeps during play trimmed", f.Vm.RomPicture);
+    }
+
+    // The Virtual Console compatibility list blocked these; Our64 runs them.
+    [Theory]
+    [InlineData("NFUE")]
+    [InlineData("NT2E")]
+    public void SetRom_AcceptsAGameTheVirtualConsoleCouldNotRun(string code)
+    {
+        using var f = new Fixture();
+        f.Vm.SetRom(f.Dir.File("Conker's Bad Fur Day (USA).z64", TestData.Rom(1, 2, "X", code)));
+        Assert.True(f.Vm.IsRomValid);
+        Assert.Null(f.Vm.RomError);
     }
 
     [Theory]
@@ -143,10 +135,6 @@ public class InjectViewModelTests
         f.Vm.GameName = "Ok";
         Assert.True(f.Vm.CanInject);
 
-        f.Vm.SetBase(f.Dir.Path);
-        Assert.False(f.Vm.CanInject);
-        f.Vm.SetBase(f.Dir.Base());
-
         f.Vm.SetRom(null);
         Assert.False(f.Vm.CanInject);
         f.Vm.SetRom(f.Dir.File("game.z64", TestData.BanjoTooie()));
@@ -161,40 +149,11 @@ public class InjectViewModelTests
         Assert.False(f.Vm.HasCommonKey);
     }
 
-    [Theory]
-    [InlineData(ResolutionChoice.Auto, null)]        // the game decides
-    [InlineData(ResolutionChoice.Original, 640)]
-    [InlineData(ResolutionChoice.Sharp, 864)]
-    public async Task Inject_ResolutionFollowsTheGameUnlessChosen(ResolutionChoice choice, int? width)
-    {
-        using var f = new Fixture();
-        f.MakeValid();
-        f.Vm.ResolutionChoice = choice;
-        await f.Vm.InjectCommand.ExecuteAsync(null);
-        Assert.Equal(width, f.Service.Request!.N64.Canvas?.Width);
-    }
-
-    [Fact]
-    public async Task Inject_UsesVirtualConsole_WithTheProfileDefaults()
-    {
-        using var f = new Fixture();
-        f.MakeValid();
-        await f.Vm.InjectCommand.ExecuteAsync(null);
-        var n64 = f.Service.Request!.N64;
-        Assert.Null(n64.CustomIniPath);
-        Assert.Null(n64.SaveType);
-        Assert.Equal(UWUVCI.Core.N64.FramePacing.Auto, n64.Pacing);
-        Assert.Null(n64.ShadowEllipses);
-        Assert.False(n64.ShadowAlways);
-    }
-
     [Fact]
     public async Task Inject_SendsRequestAndFinishes()
     {
         using var f = new Fixture();
         f.MakeValid();
-        f.Vm.WideScreen = true;
-        f.Vm.DarkFilter = true;
         f.Vm.Icon.Set(f.Dir.File("i.png", TestData.Png()));
 
         await f.Vm.InjectCommand.ExecuteAsync(null);
@@ -202,9 +161,6 @@ public class InjectViewModelTests
         var r = f.Service.Request!;
         Assert.Equal(UWUVCI.Core.Injection.GameConsole.N64, r.Console);
         Assert.Equal("Banjo|Tooie", r.GameName);
-        Assert.True(r.N64.WideScreen);
-        Assert.True(r.N64.DarkFilter);
-        Assert.Null(r.N64.ExpansionPak); // decided from the game
         Assert.NotNull(r.IconPath);
         Assert.Null(r.LogoPath);
         Assert.Equal(TestData.ValidKey, f.Service.CommonKeyUsed);
@@ -219,10 +175,10 @@ public class InjectViewModelTests
     {
         using var f = new Fixture();
         f.MakeValid();
-        f.Service.Fail = new InvalidDataException("The base has no ROM in content/rom.");
+        f.Service.Fail = new InvalidDataException("Not an N64 ROM.");
         await f.Vm.InjectCommand.ExecuteAsync(null);
         Assert.Equal(InjectPhase.Editing, f.Vm.Phase);
-        Assert.Contains("no ROM", f.Vm.ErrorMessage);
+        Assert.Contains("Not an N64 ROM", f.Vm.ErrorMessage);
         Assert.DoesNotContain(TestData.ValidKey, f.Vm.ErrorMessage);
     }
 
@@ -254,7 +210,7 @@ public class InjectViewModelTests
     }
 
     [Fact]
-    public async Task Reset_ClearsJobButKeepsBaseAndOutput()
+    public async Task Reset_ClearsJobButKeepsOutput()
     {
         using var f = new Fixture();
         f.MakeValid();
@@ -263,9 +219,7 @@ public class InjectViewModelTests
         Assert.Equal(InjectPhase.Editing, f.Vm.Phase);
         Assert.False(f.Vm.IsRomValid);
         Assert.Equal("", f.Vm.GameName);
-        Assert.True(f.Vm.IsBaseValid);
         Assert.True(f.Vm.IsOutputValid);
         Assert.Null(f.Vm.ResultPath);
     }
-
 }

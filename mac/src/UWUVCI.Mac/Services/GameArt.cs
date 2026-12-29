@@ -115,7 +115,9 @@ public static partial class GameArt
         string? icon = null, tv = null;
         try
         {
-            foreach (var code in new[] { gameCode, stem + "E", stem + "P", stem + "J" }.Distinct())
+            // ponytail: the Banjo-Tooie (US) pictures there lack the Virtual Console frame, the one such pair found. Skipped, so that
+            // title is composed from libretro-thumbnails like the rest.
+            foreach (var code in new[] { gameCode, stem + "E", stem + "P", stem + "J" }.Distinct().Where(c => c != "NB7E"))
             {
                 async Task<string?> GetAsync(string file)
                 {

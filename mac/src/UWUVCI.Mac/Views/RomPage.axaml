@@ -21,7 +21,7 @@
     <TextBlock Text="{Binding Inject.RomError}" Classes="error"
                IsVisible="{Binding Inject.RomError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-    <Border Classes="card" IsVisible="{Binding Inject.HasRom}" AutomationProperties.Name="Detected game">
+    <Border Classes="card" IsVisible="{Binding Inject.IsRomValid}" AutomationProperties.Name="Detected game">
       <StackPanel Spacing="16">
         <StackPanel Spacing="2">
           <TextBlock Text="{Binding Inject.RomName}" Classes="section" TextWrapping="Wrap" />
@@ -30,7 +30,7 @@
                      Text="{Binding Inject.UnknownRomNote}" />
         </StackPanel>
 
-        <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" IsVisible="{Binding Inject.IsSnes}">
+        <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
           <TextBlock Grid.Row="0" Text="Region" Classes="muted" />
           <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Inject.RomRegion}" />
           <TextBlock Grid.Row="1" Text="Players" Classes="muted" />
@@ -38,28 +38,6 @@
           <TextBlock Grid.Row="2" Text="Picture" Classes="muted" />
           <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Inject.RomPicture}" TextWrapping="Wrap" />
         </Grid>
-
-        <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" IsVisible="{Binding Inject.IsN64}">
-          <TextBlock Grid.Row="0" Text="Region" Classes="muted" />
-          <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Inject.RomRegion}" />
-          <TextBlock Grid.Row="1" Text="Save type" Classes="muted" />
-          <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Inject.RomSave}" />
-          <TextBlock Grid.Row="2" Text="Controller accessory" Classes="muted" />
-          <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Inject.RomControllers}" />
-          <TextBlock Grid.Row="3" Text="Expansion Pak" Classes="muted" />
-          <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Inject.RomExpansionPak}" />
-        </Grid>
-
-        <TextBlock Text="{Binding Inject.CompatSummary}" TextWrapping="Wrap"
-                   IsVisible="{Binding Inject.CompatSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                   AutomationProperties.Name="Compatibility" />
-
-        <Expander Header="Ini preview (read only)" IsExpanded="{Binding Inject.IsIniPreviewOpen}" IsVisible="{Binding Inject.IsN64}"
-                  HorizontalAlignment="Stretch">
-          <TextBox Text="{Binding Inject.IniPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
-                   FontFamily="Menlo,Monaco,monospace" FontSize="12" MinHeight="140" VerticalContentAlignment="Top" MaxHeight="260"
-                   AutomationProperties.Name="Ini that will be written" />
-        </Expander>
       </StackPanel>
     </Border>
   </StackPanel>

@@ -18,7 +18,7 @@
                         AutomationProperties.Name="Reveal common key" />
         </Grid>
         <TextBlock Classes="muted"
-                   Text="Needed to decrypt and pack. Stored only in settings.json in your Library, readable by you alone. The app does not ship it." />
+                   Text="Needed to pack. Stored only in settings.json in your Library, readable by you alone. The app does not ship it." />
         <TextBlock Text="{Binding Settings.CommonKeyError}" Classes="error"
                    IsVisible="{Binding Settings.CommonKeyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock Text="Key saved." Foreground="{DynamicResource SuccessText}" FontSize="13"

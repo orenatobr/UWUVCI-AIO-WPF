@@ -19,7 +19,9 @@ head=$(git -C "$root" rev-parse HEAD)
 grep -qF "AssemblyFileVersion(\"$version\")" "$root/UWUVCI AIO WPF/Properties/AssemblyInfo.cs" ||
   { echo "the Windows app is not at $version: bump AssemblyInfo.cs first" >&2; exit 2; }
 [ "$head" = "$(gh api "repos/$repo/commits/main" --jq .sha)" ] || { echo "HEAD is not main on $repo" >&2; exit 2; }
-run=$(gh run list --repo "$repo" --workflow Windows --commit "$head" --status success --limit 1 --json databaseId --jq '.[].databaseId')
+# Only a build made by main itself: a pull request run of the same commit does not count.
+run=$(gh run list --repo "$repo" --workflow Windows --commit "$head" --branch main --status success --limit 20 --json databaseId,event \
+  --jq '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty')
 [ -n "$run" ] || { echo "no Windows build of this commit: run 'gh workflow run Windows' and wait for it" >&2; exit 2; }
 
 "$here/package-macos.sh" "$version"

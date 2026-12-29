@@ -33,10 +33,11 @@ public sealed partial class ConsoleItem(GameConsole console, string name, bool a
     [ObservableProperty]
     private bool _isSelected;
 
-    /// <summary>Builds the list from <see cref="GameConsole"/>. SNES and N64 are implemented in Core.</summary>
+    /// <summary>Builds the list from <see cref="GameConsole"/>. NES, SNES and N64 are implemented in Core.</summary>
     public static IReadOnlyList<ConsoleItem> All() =>
         [.. Enum.GetValues<GameConsole>().Select(c => c switch
         {
+            GameConsole.Nes => new ConsoleItem(c, DisplayName(c), true, "Runs on the bundled FCE Ultra GX. No base needed."),
             GameConsole.Snes => new ConsoleItem(c, DisplayName(c), true, "Runs on the bundled Snes9x GX. No base needed."),
             GameConsole.N64 => new ConsoleItem(c, DisplayName(c), true, "Runs on the bundled Our64. No base needed."),
             _ => new ConsoleItem(c, DisplayName(c), false, NotYet),

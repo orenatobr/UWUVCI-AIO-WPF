@@ -17,13 +17,30 @@ It downloads the latest release, checks its SHA-256, installs `UWUVCI.app` into 
 
 ## Scope
 
-Super Nintendo and Nintendo 64 work today. NES, Game Boy Advance, Nintendo DS, TurboGrafx-16 and MSX are listed in the picker but disabled, because Core does not implement them yet. Wii and GameCube are left out on purpose: inject those with TeconMoon's injector. Each card has a small line art icon (a pad, handheld or keyboard silhouette drawn as vector geometry, no logos) in its own accent colour.
+NES, Super Nintendo and Nintendo 64 work today. Game Boy Advance, Nintendo DS, TurboGrafx-16 and MSX are listed in the picker but disabled, because Core does not implement them yet. Wii and GameCube are left out on purpose: inject those with TeconMoon's injector. Each card has a small line art icon (a pad, handheld or keyboard silhouette drawn as vector geometry, no logos) in its own accent colour.
 
 The flow is a single window with a step list: console, ROM, name and images, output. You can drop a ROM or choose one, and a card shows what was detected (game, region, players, how the picture will look).
 
-Each title carries its own emulator and the ROM: [Snes9x GX](https://github.com/dborth/snes9xgx) for Super Nintendo, [Our64](https://github.com/Ch0nbo/Our64) for Nintendo 64. No Virtual Console base and no title key: only the common key, to pack. The emulators are inside the app; their patches and build scripts are in [`emulators/`](emulators/README.md).
+Each title carries its own emulator and the ROM: [FCE Ultra GX](https://github.com/dborth/fceugx) for NES, [Snes9x GX](https://github.com/dborth/snes9xgx) for Super Nintendo, [Our64](https://github.com/Ch0nbo/Our64) for Nintendo 64. No Virtual Console base and no title key: only the common key, to pack. The emulators are inside the app; their patches and build scripts are in [`emulators/`](emulators/README.md).
 
 Settings are stored in `~/Library/Application Support/UWUVCI/settings.json` with file mode 600. The log is `~/Library/Logs/UWUVCI/uwuvci.log`. Keys are never written to the log. Title keys and bases saved by earlier versions are no longer used; the keys stay in `settings.json` and the bases in `~/Library/Application Support/UWUVCI/bases`, which you can delete.
+
+## NES
+
+A NES title is FCE Ultra GX 4.1.0 with the ROM (`.nes`, iNES header) and that game's settings in the title's `content/`.
+
+- Boots straight into the game, 4:3 on the 16:9 screens (TV and GamePad), with Sharp Bilinear upscaling.
+- The top and bottom lines a TV did not show are cut and the rest fills the height. Measured games are in
+  `src/UWUVCI.Core/Nes/Data/nes-games.tsv` (by ROM hash): Zelda II also loses the 8 pixel columns at the sides, black on its world map.
+  Any other game has only the top and bottom cut, with two pads.
+- The console's 8 sprite limit stays on.
+- A Wii U Pro Controller that is on is Player 1. On the GamePad, + is Start and − is Select.
+- A is A and B is B. X and Y do nothing: no button is mapped to turbo.
+- Saves go to `sd:/fceugx/saves`, named after the ROM; the game resumes where it was left (the emulator's default Save Mode).
+  HOME opens the emulator's menu; Exit returns to the Wii U.
+- Art is from [libretro-thumbnails](https://github.com/libretro-thumbnails/Nintendo_-_Nintendo_Entertainment_System), inside the
+  Virtual Console frame of the Windows app.
+- The boot movie and sound are the same as for Super Nintendo.
 
 ## Super Nintendo
 
@@ -80,7 +97,7 @@ Scope of the optimization: that is all. Packing takes seconds, so there is no ho
 
 ## Command line
 
-`src/UWUVCI.Cli` builds titles without the window: `detect`, `n64-layout`, `n64-pack`, `snes-layout` and `snes-pack` (run it with no arguments for the usage). `tools/cemu-test.sh` runs a title in Cemu and captures only its window.
+`src/UWUVCI.Cli` builds titles without the window: `detect`, `nes-layout`, `nes-pack`, `snes-layout`, `snes-pack`, `n64-layout` and `n64-pack` (run it with no arguments for the usage). `tools/cemu-test.sh` runs a title in Cemu and captures only its window.
 
 ## Build, run, test
 

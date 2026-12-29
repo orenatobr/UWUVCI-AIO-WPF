@@ -9,6 +9,7 @@ namespace UWUVCI.Mac.Services;
 public static partial class LibretroArt
 {
     private static readonly Lazy<ILookup<string, (string Name, string Kinds)>> N64 = new(() => Load("libretro-n64.tsv"));
+    private static readonly Lazy<ILookup<string, (string Name, string Kinds)>> Nes = new(() => Load("libretro-nes.tsv"));
     private static readonly Lazy<ILookup<string, (string Name, string Kinds)>> Snes = new(() => Load("libretro-snes.tsv"));
 
     /// <summary>Retail games the ROM database writes differently from libretro (database, libretro).</summary>
@@ -78,9 +79,9 @@ public static partial class LibretroArt
     /// <param name="names">File, database and header names of the ROM, with or without dump tags.</param>
     /// <param name="region">"USA", "Europe" or "Japan".</param>
     /// <param name="kind">One of <c>b</c>, <c>t</c>, <c>s</c>, <c>l</c>.</param>
-    /// <param name="console">N64 or SNES.</param>
+    /// <param name="console">NES, SNES or N64.</param>
     public static string? Find(IReadOnlyList<string> names, string region, char kind, GameConsole console = GameConsole.N64) =>
-        names.Select(n => Matching(console == GameConsole.Snes ? Snes.Value : N64.Value, TitleKey(n))
+        names.Select(n => Matching(console switch { GameConsole.Nes => Nes.Value, GameConsole.Snes => Snes.Value, _ => N64.Value }, TitleKey(n))
                 .Where(e => e.Kinds.Contains(kind))
                 .OrderBy(e => Unfinished().IsMatch(e.Name))
                 // A file named after the dump wins over its revisions and other editions.

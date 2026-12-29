@@ -1,5 +1,6 @@
 using SkiaSharp;
 using UWUVCI.Core.N64;
+using UWUVCI.Core.Nes;
 using UWUVCI.Core.Snes;
 
 namespace UWUVCI.Core.Injection;
@@ -25,7 +26,7 @@ public static class WupInjector
     /// <summary>Builds the unpacked title in a work folder and returns it.</summary>
     public static string Prepare(InjectRequest req, string workRoot, IProgress<InjectProgress>? progress = null)
     {
-        if (req.Console is not (GameConsole.N64 or GameConsole.Snes))
+        if (req.Console is not (GameConsole.Nes or GameConsole.Snes or GameConsole.N64))
             throw new NotSupportedException($"{req.Console} injection is not available in the macOS build yet.");
         if (!File.Exists(req.RomPath)) throw new FileNotFoundException("ROM not found.", req.RomPath);
 
@@ -33,7 +34,8 @@ public static class WupInjector
         if (Directory.Exists(work)) Directory.Delete(work, true);
 
         progress?.Report(new InjectProgress(25, "Building the title..."));
-        if (req.Console == GameConsole.Snes) SnesInjector.Inject(work, req.RomPath, req.GameName);
+        if (req.Console == GameConsole.Nes) NesInjector.Inject(work, req.RomPath, req.GameName);
+        else if (req.Console == GameConsole.Snes) SnesInjector.Inject(work, req.RomPath, req.GameName);
         else Our64Injector.Inject(work, req.RomPath, req.GameName, req.Our64Dir);
         progress?.Report(new InjectProgress(70, "Converting images..."));
         WriteImages(req, Path.Combine(work, "meta"));
@@ -61,7 +63,7 @@ public static class WupInjector
 
     internal static string UniqueOutput(string root, GameConsole console, string name)
     {
-        var clean = System.Text.RegularExpressions.Regex.Replace(name, "[^a-zA-Z0-9 -]", "").Trim();
+        var clean = System.Text.RegularExpressions.Regex.Replace(name.Replace("|", " - "), "[^a-zA-Z0-9 -]", "").Trim(); // | splits the menu name in two lines
         if (clean.Length == 0) clean = "NoName";
         var path = Path.Combine(root, $"[WUP][{console.ToString().ToUpperInvariant()}] {clean}");
         for (int i = 0; Directory.Exists(path); i++)

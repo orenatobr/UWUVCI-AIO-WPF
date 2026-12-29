@@ -1,0 +1,35 @@
+diff --git a/source/pad.cpp b/source/pad.cpp
+index 195f6f0..837d084 100644
+--- a/source/pad.cpp
++++ b/source/pad.cpp
+@@ -27,6 +27,14 @@
+ 
+ int playerMapping[4] = {0,1,2,3};
+ 
++// The Pro Controller's channel and the first one trade seats, so a Pro that is on is player 1 even when a
++// Wii Remote connected before it. pro is 4 when there is none.
++static constexpr int proFirst(int chan, int pro)
++{
++	return pro == 4 ? chan : chan == pro ? 0 : chan == 0 ? pro : chan;
++}
++static_assert(proFirst(1, 1) == 0 && proFirst(0, 1) == 1 && proFirst(0, 0) == 0 && proFirst(2, 4) == 2, "Pro first");
++
+ static uint32 JSReturn = 0;
+ void *InputDPR;
+ 
+@@ -642,8 +650,14 @@ void GetJoy()
+ 		return; // JSReturn is 0
+ 	}
+ 
++	// The first channel with a Pro Controller on, or 4. An order chosen in the pause menu stands.
++	const bool chosen = playerMapping[0] != 0 || playerMapping[1] != 1 || playerMapping[2] != 2 || playerMapping[3] != 3;
++	int pro = chosen ? 4 : 0;
++	while (pro < 4 && !(controller[pro] && controller[pro]->getPadData().hw_connected[INPUT_HW_WUPC]))
++		pro++;
++
+ 	for (i = 0; i < 4; i++)
+-		pad[playerMapping[i]] = DecodeJoy(i);
++		pad[playerMapping[proFirst(i, pro)]] = DecodeJoy(i);
+ 
+ 	JSReturn = pad[0] | pad[1] << 8 | pad[2] << 16 | pad[3] << 24;
+ }

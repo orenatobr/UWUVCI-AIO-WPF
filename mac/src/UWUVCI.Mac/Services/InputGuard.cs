@@ -81,18 +81,6 @@ public static class InputGuard
         }
     }
 
-    /// <summary>Checks a decrypted base: a folder with <c>code</c>, <c>content</c> and <c>meta</c> inside.</summary>
-    public static Checked CheckBaseFolder(string? path)
-    {
-        var abs = Absolute(path);
-        if (abs is null) return new(null, "Choose a folder with a full path.");
-        if (!Directory.Exists(abs)) return new(null, "The folder does not exist.");
-        var missing = new[] { "code", "content", "meta" }.Where(d => !Directory.Exists(Path.Combine(abs, d))).ToArray();
-        return missing.Length == 0
-            ? new(abs, null)
-            : new(null, $"Not a decrypted base. Missing: {string.Join(", ", missing)}.");
-    }
-
     /// <summary>Checks an output folder. It may not exist yet, but it must not be a file.</summary>
     public static Checked CheckOutputFolder(string? path)
     {

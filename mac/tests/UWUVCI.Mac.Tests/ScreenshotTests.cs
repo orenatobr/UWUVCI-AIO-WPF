@@ -4,7 +4,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using UWUVCI.Core.Injection;
-using UWUVCI.Core.N64;
 using UWUVCI.Mac;
 using UWUVCI.Mac.Services;
 using UWUVCI.Mac.ViewModels;
@@ -38,11 +37,10 @@ public class ScreenshotTests
         return dir;
     }
 
-    private static Task Render(string name, ThemeVariant theme, Action<Fixture, MainViewModel> arrange,
-        IReadOnlyList<N64Base>? bases = null) =>
+    private static Task Render(string name, ThemeVariant theme, Action<Fixture, MainViewModel> arrange) =>
         Session.Value.Dispatch(() =>
         {
-            using var f = new Fixture(bases: bases);
+            using var f = new Fixture();
             var vm = new MainViewModel(f.Settings, f.Vm) { RevealAction = _ => { } };
             arrange(f, vm);
             Application.Current!.RequestedThemeVariant = theme;
@@ -77,7 +75,6 @@ public class ScreenshotTests
         SelectN64(vm);
         f.Vm.SetRom(f.Dir.File("bt.z64", TestData.BanjoTooie()));
         vm.Step = WizardStep.Rom;
-        f.Vm.IsIniPreviewOpen = true;
     });
 
     [Fact]
@@ -116,57 +113,6 @@ public class ScreenshotTests
     {
         f.MakeValid();
         f.Vm.InjectCommand.ExecuteAsync(null).GetAwaiter().GetResult();
-    });
-
-    private static readonly N64Base Demo = new("Mario Golf", "US", "00050000101a5900", "B1775A785F09A6EBAF2DC33D6EAEB98974D9CDB8");
-
-    [Fact]
-    public Task BaseKeyPrompt_Light() => Render("10-base-key-light", ThemeVariant.Light, (f, vm) =>
-    {
-        SelectN64(vm);
-        f.Vm.SetRom(f.Dir.File("bt.z64", TestData.BanjoTooie()));
-        vm.Step = WizardStep.Base;
-        f.Vm.ChooseBaseAsync(f.Vm.BaseOptions.Single(o => o.Base == Demo)).GetAwaiter().GetResult();
-        f.Vm.BaseKeyInput = "00000000000000000000000000000000";
-    }, [Demo]);
-
-    [Fact]
-    public Task BaseDownloading_Dark() => Render("11-base-downloading-dark", ThemeVariant.Dark, (f, vm) =>
-    {
-        SelectN64(vm);
-        f.Vm.SetRom(f.Dir.File("bt.z64", TestData.BanjoTooie()));
-        vm.Step = WizardStep.Base;
-        f.Settings.SaveTitleKey(Demo.TitleId, "0123456789abcdef0123456789abcdef");
-        f.Service.DownloadGate = new TaskCompletionSource();
-        _ = f.Vm.ChooseBaseAsync(f.Vm.BaseOptions.Single(o => o.Base == Demo));
-    }, [Demo]);
-
-    [Fact]
-    public Task BaseReady_Light() => Render("12-base-ready-light", ThemeVariant.Light, (f, vm) =>
-    {
-        SelectN64(vm);
-        f.Vm.SetRom(f.Dir.File("bt.z64", TestData.BanjoTooie()));
-        vm.Step = WizardStep.Base;
-        f.Dir.Base(Path.Combine("bases", Demo.FolderName));
-        f.Vm.ChooseBaseAsync(f.Vm.BaseOptions.Single(o => o.Base == Demo)).GetAwaiter().GetResult();
-    }, [Demo]);
-
-    [Fact]
-    public Task BaseNoCommonKey_Dark() => Render("13-base-no-common-key-dark", ThemeVariant.Dark, (f, vm) =>
-    {
-        SelectN64(vm);
-        f.Vm.SetRom(f.Dir.File("bt.z64", TestData.BanjoTooie()));
-        vm.Step = WizardStep.Base;
-        f.Settings.CommonKey = "";
-        f.Vm.ChooseBaseAsync(f.Vm.BaseOptions.Single(o => o.Base == Demo)).GetAwaiter().GetResult();
-    }, [Demo]);
-
-    [Fact]
-    public Task OptionsVc_Light() => Render("15-options-vc-light", ThemeVariant.Light, (f, vm) =>
-    {
-        SelectN64(vm);
-        f.MakeValid();
-        vm.Step = WizardStep.Options;
     });
 
     [Fact]

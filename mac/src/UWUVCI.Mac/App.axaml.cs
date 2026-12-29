@@ -42,9 +42,8 @@ public sealed class App : Application
     {
         var logs = LoggerFactory.Create(b => b.AddProvider(new FileLoggerProvider(AppPaths.LogFile)));
         var settings = new SettingsViewModel(new JsonSettingsStore(AppPaths.SettingsFile), AppPaths.DefaultOutputDir);
-        var inject = new InjectViewModel(new InjectService(), settings, AppPaths.BasesDir, logs.CreateLogger<InjectViewModel>());
+        var inject = new InjectViewModel(new InjectService(), settings, logs.CreateLogger<InjectViewModel>());
         logs.CreateLogger<App>().LogInformation("UWUVCI for macOS started");
-        _ = UWUVCI.Core.Compat.CompatList.RefreshAsync("N64");
         return new MainViewModel(settings, inject);
     }
 }

@@ -51,17 +51,6 @@ public class InputGuardTests
     }
 
     [Fact]
-    public void BaseFolder_NeedsCodeContentMeta()
-    {
-        using var t = new TempDir();
-        Assert.Null(InputGuard.CheckBaseFolder(t.Base()).Error);
-        var partial = Path.Combine(t.Path, "partial");
-        Directory.CreateDirectory(Path.Combine(partial, "code"));
-        Assert.NotNull(InputGuard.CheckBaseFolder(partial).Error);
-        Assert.NotNull(InputGuard.CheckBaseFolder("").Error);
-    }
-
-    [Fact]
     public void OutputFolder_ExpandsTildeAndRejectsFiles()
     {
         using var t = new TempDir();

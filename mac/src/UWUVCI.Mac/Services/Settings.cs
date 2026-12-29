@@ -27,7 +27,7 @@ public sealed record AppSettings
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public ThemeChoice Theme { get; init; } = ThemeChoice.System;
 
-    /// <summary>Title keys the user typed, by lower case title id. Secrets: never log them.</summary>
+    /// <summary>Title keys saved by earlier versions. No longer used, kept so that saving does not erase them. Secrets: never log them.</summary>
     public IReadOnlyDictionary<string, string> TitleKeys { get; init; } = new Dictionary<string, string>();
 
     /// <summary>Prints nothing from the fields, so a key can not reach a log or an error by accident.</summary>

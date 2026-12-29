@@ -1,0 +1,32 @@
+code	resolution	autoresume	overscan	why
+NSME	720p	on	4,3,7,9	developer benchmark v1.2.0: 720p holds (6 mistimed/min)
+NFXE	720p	on	8,8,7,9	developer benchmark v1.2.0: 720p holds (6 mistimed/min)
+NKTE	720p	on	4,3,0,3	developer benchmark v1.2.0: 720p holds (8 mistimed, 2 skipped/min)
+NBKE	480p	on	20,15,12,15	720p: 9 mistimed, 3 skipped/min
+NPDE	480p	on	4,4,11,11	720p: 8 mistimed, 19 skipped/min
+CFZE	480p	on	12,12,15,17	720p: 86 mistimed, 28 skipped/min
+NFUE	480p	on	20,15,12,15	720p: 107 mistimed, 52 skipped/min
+NGEE	480p	on	4,4,9,11	720p: 108 mistimed, 73 skipped/min
+NZSE	480p	on	4,4,0,3	720p: 168 mistimed, 198 skipped/min
+NB7E	480p	on	14,10,12,12	720p: 234 mistimed, 158 skipped/min
+NMQE	480p	on	12,12,19,21	720p: 32% fewer frames
+NPOE	480p	off	4,4,0,3	Our64 issue 69: crash on the autosave when HOME opens (1.3.1, open)
+NP3E	480p	on	4,4,0,3	not benchmarked: Our64 default
+NBME	480p	on	8,9,5,8	not benchmarked: Our64 default
+ND3E	480p	on	12,12,7,9	not benchmarked: Our64 default
+ND4E	480p	on	12,12,7,9	not benchmarked: Our64 default
+NDYE	480p	on	4,4,0,3	not benchmarked: Our64 default
+NDOE	480p	on	10,11,9,12	not benchmarked: Our64 default
+NJME	480p	on	4,4,0,3	not benchmarked: Our64 default
+NJFE	480p	on	4,4,0,3	not benchmarked: Our64 default
+NKIE	480p	on	4,4,0,3	not benchmarked: Our64 default
+NK4E	480p	on	10,10,9,14	not benchmarked: Our64 default
+CZLE	480p	on	4,4,0,3	not benchmarked: Our64 default
+NTME	480p	on	20,13,24,25	not benchmarked: Our64 default
+NOBE	480p	on	4,4,0,3	not benchmarked: Our64 default
+NPFE	480p	on	4,4,0,3	not benchmarked: Our64 default
+NTUE	480p	on	4,4,0,3	not benchmarked: Our64 default
+NRWE	480p	on	19,17,12,10	not benchmarked: Our64 default
+NT2E	480p	on	20,17,13,10	not benchmarked: Our64 default
+NTKE	480p	on	13,14,10,10	not benchmarked: Our64 default
+NYSE	480p	on	4,4,0,3	not benchmarked: Our64 default

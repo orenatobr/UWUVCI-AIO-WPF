@@ -7,14 +7,14 @@ public static class AppPaths
 {
     private static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-    /// <summary>Folder for settings and downloaded bases.</summary>
+    /// <summary>Folder for settings and downloads.</summary>
     public static string DataDir => Path.Combine(Home, "Library", "Application Support", "UWUVCI");
 
     /// <summary>The settings JSON (mode 600).</summary>
     public static string SettingsFile => Path.Combine(DataDir, "settings.json");
 
-    /// <summary>Where downloaded and decrypted bases are kept.</summary>
-    public static string BasesDir => Path.Combine(DataDir, "bases");
+    /// <summary>The downloaded files of the Our64 release N64 titles are built with.</summary>
+    public static string Our64Dir => Path.Combine(DataDir, "our64-" + UWUVCI.Core.N64.Our64Release.Version);
 
     /// <summary>Where downloaded and drawn artwork is kept.</summary>
     public static string ImagesDir => Path.Combine(DataDir, "images");

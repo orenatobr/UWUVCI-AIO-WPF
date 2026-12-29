@@ -107,12 +107,12 @@ public class GameArtTests
     {
         using var dir = new TempDir();
         var web = new Web();
-        web.Files[Community + "n64/NB7E/iconTex.png"] = Picture(128, 128);
-        web.Files[Community + "n64/NB7E/bootTvTex.png"] = Picture(1280, 720);
-        var request = new ArtRequest("NB7E", "Banjo-Tooie", ["Banjo-Tooie (U) [!]"], "USA");
+        web.Files[Community + "n64/NKTE/iconTex.png"] = Picture(128, 128);
+        web.Files[Community + "n64/NKTE/bootTvTex.png"] = Picture(1280, 720);
+        var request = new ArtRequest("NKTE", "Mario Kart 64", ["Mario Kart 64 (U) [!]"], "USA");
         var art = await Fetch(web, dir, request);
-        Assert.EndsWith(Path.Combine("NB7E", "iconTex.png"), art.Icon);
-        Assert.EndsWith(Path.Combine("NB7E", "bootTvTex.png"), art.TvBoot);
+        Assert.EndsWith(Path.Combine("NKTE", "iconTex.png"), art.Icon);
+        Assert.EndsWith(Path.Combine("NKTE", "bootTvTex.png"), art.TvBoot);
         Assert.Equal((170, 42), Size(art.Logo));
 
         var offline = await Fetch(new Web { Down = "" }, dir, request);
@@ -124,9 +124,22 @@ public class GameArtTests
     {
         using var dir = new TempDir();
         var web = new Web();
+        web.Files[Community + "n64/NKTE/iconTex.png"] = Picture(128, 128);
+        var art = await Fetch(web, dir, new ArtRequest("NKTP", "Mario Kart 64", ["Mario Kart 64"], "Europe"));
+        Assert.EndsWith(Path.Combine("NKTE", "iconTex.png"), art.Icon);
+    }
+
+    [Theory]
+    [InlineData("NB7E")]
+    [InlineData("NB7P")]
+    public async Task Community_BanjoTooieUsPictures_WhichLackTheFrame_AreSkipped(string code)
+    {
+        using var dir = new TempDir();
+        var web = new Web();
         web.Files[Community + "n64/NB7E/iconTex.png"] = Picture(128, 128);
-        var art = await Fetch(web, dir, new ArtRequest("NB7P", "Banjo-Tooie", ["Banjo-Tooie"], "Europe"));
-        Assert.EndsWith(Path.Combine("NB7E", "iconTex.png"), art.Icon);
+        web.Files[Community + "n64/NB7E/bootTvTex.png"] = Picture(1280, 720);
+        await Fetch(web, dir, new ArtRequest(code, "Banjo-Tooie", ["Banjo-Tooie"], "USA"));
+        Assert.DoesNotContain(web.Asked, a => a.Contains("/NB7E/"));
     }
 
     [Fact]

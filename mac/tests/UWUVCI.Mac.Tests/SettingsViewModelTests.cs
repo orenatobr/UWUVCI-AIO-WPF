@@ -81,17 +81,11 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void TitleKeys_AreSavedPerTitleId_AndReloaded()
+    public void TitleKeysSavedByAnEarlierVersion_SurviveASave()
     {
-        var store = new MemoryStore();
-        var vm = new SettingsViewModel(store, "/tmp/d");
-        Assert.Null(vm.TitleKeyFor("0005000010000001"));
-        vm.SaveTitleKey("0005000010000001", TestData.ValidKey);
-        Assert.Equal(TestData.ValidKey, vm.TitleKeyFor("0005000010000001"));
-        Assert.Equal(TestData.ValidKey, vm.TitleKeyFor("0005000010000001".ToUpperInvariant()));
-        Assert.Equal(TestData.ValidKey, store.Current.TitleKeys["0005000010000001"]);
-        Assert.Equal(TestData.ValidKey, new SettingsViewModel(store, "/tmp/d").TitleKeyFor("0005000010000001"));
-        vm.Theme = ThemeChoice.Dark;
+        var store = new MemoryStore { Current = new AppSettings { TitleKeys = new Dictionary<string, string> { ["0005000010000001"] = TestData.ValidKey } } };
+        var vm = new SettingsViewModel(store, "/tmp/d") { Theme = ThemeChoice.Dark };
+        Assert.Equal(ThemeChoice.Dark, store.Current.Theme);
         Assert.Equal(TestData.ValidKey, store.Current.TitleKeys["0005000010000001"]);
     }
 }

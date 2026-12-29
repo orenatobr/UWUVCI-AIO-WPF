@@ -17,7 +17,7 @@ public sealed class SnesTests
     }
 
     [Fact]
-    public async Task SnesJob_SkipsBaseAndOptions_AndInjectsWithoutABase()
+    public async Task SnesJob_WalksTheFourSteps_AndInjects()
     {
         using var f = new Fixture();
         var vm = Snes(f);
@@ -26,8 +26,6 @@ public sealed class SnesTests
         vm.NextCommand.Execute(null);
         Assert.Equal(WizardStep.Details, vm.Step);
         Assert.Equal("Super Game", f.Vm.GameName);
-        Assert.Equal([false, false], vm.Steps.Where(s => s.Step is WizardStep.Base or WizardStep.Options).Select(s => s.IsVisible));
-        Assert.Equal(["1", "2", "3", "4"], vm.Steps.Where(s => s.IsVisible).Select(s => s.Number.ToString()));
         vm.NextCommand.Execute(null);
         Assert.Equal(WizardStep.Output, vm.Step);
         vm.BackCommand.Execute(null);
@@ -36,8 +34,6 @@ public sealed class SnesTests
         f.Vm.SetOutput(Path.Combine(f.Dir.Path, "out"));
         await f.Vm.InjectCommand.ExecuteAsync(null);
         Assert.Equal(GameConsole.Snes, f.Service.Request!.Console);
-        Assert.Equal("", f.Service.Request.BaseDir);
-        Assert.Null(f.Service.Download);
     }
 
     [Fact]
@@ -50,7 +46,6 @@ public sealed class SnesTests
         Assert.False(f.Vm.RomInDatabase);
         Assert.Equal("Europe", f.Vm.RomRegion);
         Assert.Equal("4:3", f.Vm.RomPicture);
-        Assert.Equal(["", "", "", "", ""], [f.Vm.IniPreview, f.Vm.CompatSummary, f.Vm.RomSave, f.Vm.RomControllers, f.Vm.RomExpansionPak]);
         var request = Assert.Single(f.Service.ArtRequests);
         Assert.Equal(GameConsole.Snes, request.Console);
         Assert.Equal("Europe", request.Region);
@@ -75,9 +70,8 @@ public sealed class SnesTests
         var vm = Snes(f);
         f.Vm.SetRom(Rom(f));
         vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Console == GameConsole.N64));
-        Assert.False(f.Vm.HasRom);
+        Assert.False(f.Vm.IsRomValid);
         Assert.Equal("", f.Vm.GameName);
-        Assert.True(f.Vm.NeedsBase);
     }
 
     [Fact]

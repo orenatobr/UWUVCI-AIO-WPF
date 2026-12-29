@@ -1,13 +1,13 @@
 # Black border of the N64 Virtual Console picture, in pixels of the 640 x 480 canvas: CODE TOP BOTTOM LEFT RIGHT.
 # Embedded by the macOS app (UWUVCI.Core) and by the Windows app. "*" is the cut for a game that is not listed: the
 # usual N64 overscan margin, which a TV of the time hid.
-# "measured" = smallest border seen over several scenes in Cemu 2.6 (mac/docs/COMPATIBILITY.md); the others come from
+# "measured" = smallest border seen over several scenes in Cemu 2.6 (notes in mac/docs/COMPATIBILITY.md up to version 2.6, see git history); the others come from
 # the inis published by UWUVCI (UWUVCI-IMAGES) and by Nintendo in the official releases.
 *    16 16 16 16
 # F-Zero X (measured). Races and title screens draw a 31 line border, split screen only 15 and 17; 31 leaves no bar in
 # any of them and the HUD stays inside it.
 CFZE 31 31 23 25
-# Castlevania: Legacy of Darkness US (smallest border over 9000 frames of mupen64plus with Start and A pressed, mac/tools/mupen-borders.py)
+# Castlevania: Legacy of Darkness US (smallest border over 9000 frames of mupen64plus with Start and A pressed)
 ND4E 14 16 24 22
 # Mario Party 2
 CLBE  6  6  8  8

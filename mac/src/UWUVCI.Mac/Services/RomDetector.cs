@@ -1,11 +1,10 @@
-using UWUVCI.Core.Compat;
 using UWUVCI.Core.Injection;
 using UWUVCI.Core.N64;
 using UWUVCI.Core.Snes;
 
 namespace UWUVCI.Mac.Services;
 
-/// <summary>What was recognised in a ROM file and, for an N64 one, what the ini would contain.</summary>
+/// <summary>What was recognised in a ROM file.</summary>
 public sealed class RomDetection
 {
     private readonly N64Game? _game;
@@ -23,10 +22,6 @@ public sealed class RomDetection
         Path = path;
         _header = header;
         _game = game;
-        var region = header.RegionCode switch { 'E' => "US", 'J' => "JP", _ => "EU" };
-        // A known dump goes by its database name; hacks and translations by their file name.
-        Compat = CompatList.For("N64").Find(
-            game is not null ? [game.Name] : [System.IO.Path.GetFileNameWithoutExtension(path), header.Title], region);
     }
 
     /// <summary>The console the ROM was read as.</summary>
@@ -34,9 +29,6 @@ public sealed class RomDetection
 
     /// <summary>The measured values of a SNES game, or null when it was not measured.</summary>
     public SnesGame? Snes { get; }
-
-    /// <summary>What the UWUVCI compatibility list says about an N64 game; null for a SNES one.</summary>
-    public CompatResult? Compat { get; }
 
     /// <summary>Canonical path of the ROM.</summary>
     public string Path { get; }
@@ -80,16 +72,6 @@ public sealed class RomDetection
 
     /// <summary>The database entry, if any.</summary>
     public N64Game? Game => _game;
-
-    /// <summary>The ini options chosen for this game.</summary>
-    public VcIniOptions Profile() => N64Profiles.For(_game, _header, null);
-
-    /// <summary>The ini text that will be written; <paramref name="community"/> is the community's ini for the game, when there is one.</summary>
-    public string BuildIni(string? community = null)
-    {
-        var ini = VcIni.Build(Profile());
-        return community is not null && _game is { IsVerifiedDump: true } ? VcIni.WithCommunity(ini, community) : ini;
-    }
 }
 
 /// <summary>Reads a ROM and looks the game up.</summary>

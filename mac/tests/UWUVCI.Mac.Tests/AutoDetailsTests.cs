@@ -31,36 +31,6 @@ public class AutoDetailsTests
     }
 
     [Fact]
-    public void TheCommunityIni_IsInThePreview_AndGoesToTheInject()
-    {
-        using var f = new Fixture();
-        f.Service.Inis["NB7E"] = "[RomOption]\r\nUseTimer = 1\r\n";
-        f.Vm.SetRom(Banjo(f));
-        Assert.Contains("UseTimer = 1", f.Vm.IniPreview);
-        Assert.Contains("BackupType", f.Vm.IniPreview);          // what the profile adds is still there
-        Assert.Equal(f.Service.Inis["NB7E"], f.Vm.BuildRequest().N64!.CommunityIni);
-    }
-
-    [Fact]
-    public void AGameWithoutACommunityIni_KeepsTheProfileAlone()
-    {
-        using var f = new Fixture();
-        f.Vm.SetRom(Banjo(f));
-        Assert.DoesNotContain("UseTimer", f.Vm.IniPreview);
-        Assert.Null(f.Vm.BuildRequest().N64!.CommunityIni);
-    }
-
-    [Fact]
-    public void AnIniThatArrivesLate_ForAPreviousRom_IsDropped()
-    {
-        using var f = new Fixture();
-        f.Service.Inis["NB7E"] = "[RomOption]\r\nUseTimer = 1\r\n";
-        f.Vm.SetRom(Banjo(f));
-        f.Vm.SetRom(Other(f));
-        Assert.DoesNotContain("UseTimer", f.Vm.IniPreview);
-    }
-
-    [Fact]
     public void WhatTheUserChose_IsKept()
     {
         using var f = new Fixture();
@@ -98,11 +68,11 @@ public class AutoDetailsTests
     }
 
     [Fact]
-    public void ABlockedRom_DoesNotKeepThePreviousName()
+    public void ARefusedRom_DoesNotKeepThePreviousName()
     {
         using var f = new Fixture();
         f.Vm.SetRom(Banjo(f));
-        f.Vm.SetRom(f.Dir.File("Conker's Bad Fur Day (Europe).z64", TestData.Rom(1, 2, "X", "NFUP")));
+        f.Vm.SetRom(f.Dir.File("bad.z64", new byte[64]));
         Assert.False(f.Vm.IsRomValid);
         Assert.Equal("", f.Vm.GameName);
     }

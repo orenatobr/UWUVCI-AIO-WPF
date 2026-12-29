@@ -1,3 +1,6 @@
+using SkiaSharp;
+using UWUVCI.Core.Snes;
+
 namespace UWUVCI.Core.Injection;
 
 /// <summary>Everything the user chose for one inject.</summary>
@@ -18,16 +21,28 @@ public sealed record InjectRequest(GameConsole Console, string RomPath, string B
 /// <summary>Runs the inject steps on a temporary copy of the base and packs the result.</summary>
 public static class WupInjector
 {
-    /// <summary>Copies the base to a work folder and applies ROM, meta and images. Returns the work folder.</summary>
+    /// <summary>
+    /// Builds the unpacked title in a work folder and returns it. SNES titles are made around the bundled emulator; N64 ones are a copy of
+    /// the base with the ROM, meta and images applied.
+    /// </summary>
     public static string Prepare(InjectRequest req, string workRoot, Random? rng = null, IProgress<InjectProgress>? progress = null)
     {
-        if (req.Console != GameConsole.N64)
+        if (req.Console is not (GameConsole.N64 or GameConsole.Snes))
             throw new NotSupportedException($"{req.Console} injection is not available in the macOS build yet.");
         if (!File.Exists(req.RomPath)) throw new FileNotFoundException("ROM not found.", req.RomPath);
-        if (!Directory.Exists(req.BaseDir)) throw new DirectoryNotFoundException(req.BaseDir);
+        if (req.Console == GameConsole.N64 && !Directory.Exists(req.BaseDir)) throw new DirectoryNotFoundException(req.BaseDir);
 
         var work = Path.Combine(workRoot, "base");
         if (Directory.Exists(work)) Directory.Delete(work, true);
+
+        if (req.Console == GameConsole.Snes)
+        {
+            progress?.Report(new InjectProgress(25, "Building the title..."));
+            SnesInjector.Inject(work, req.RomPath, req.GameName);
+            progress?.Report(new InjectProgress(70, "Converting images..."));
+            WriteImages(req, Path.Combine(work, "meta"), plainWhenMissing: true);
+            return work;
+        }
 
         progress?.Report(new InjectProgress(5, "Copying base..."));
         CopyDirectory(req.BaseDir, work);
@@ -112,17 +127,27 @@ public static class WupInjector
         return path;
     }
 
-    private static void WriteImages(InjectRequest r, string metaDir)
+    // A base already has images, so a missing one is left alone there. A title built here has none, and gets a plain one.
+    private static void WriteImages(InjectRequest r, string metaDir, bool plainWhenMissing = false)
     {
         void Write(string? src, string file, int w, int h, int bpp)
         {
-            if (src is null) return;
-            File.WriteAllBytes(Path.Combine(metaDir, file), TgaImage.FromImage(File.ReadAllBytes(src), w, h, bpp));
+            if (src is null && !plainWhenMissing) return;
+            var image = src is null ? Plain() : File.ReadAllBytes(src);
+            File.WriteAllBytes(Path.Combine(metaDir, file), TgaImage.FromImage(image, w, h, bpp));
         }
         Write(r.IconPath, "iconTex.tga", 128, 128, 32);
         Write(r.TvBootPath, "bootTvTex.tga", 1280, 720, 24);
         Write(r.DrcBootPath ?? r.TvBootPath, "bootDrcTex.tga", 854, 480, 24);
         Write(r.LogoPath, "bootLogoTex.tga", 170, 42, 32);
+    }
+
+    private static byte[] Plain()
+    {
+        using var bitmap = new SKBitmap(16, 16);
+        bitmap.Erase(SKColors.Black);
+        using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return png.ToArray();
     }
 
     private static void CopyDirectory(string src, string dst)

@@ -21,6 +21,12 @@ public static class InputGuard
     /// <summary>Accepted ROM extensions.</summary>
     public static readonly string[] RomExtensions = [".z64", ".v64", ".n64"];
 
+    /// <summary>Largest SNES ROM the app reads (16 MiB).</summary>
+    public const long MaxSnesRomBytes = 16L * 1024 * 1024;
+
+    /// <summary>Accepted SNES ROM extensions.</summary>
+    public static readonly string[] SnesExtensions = [".sfc", ".smc"];
+
     /// <summary>Accepted image extensions.</summary>
     public static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".bmp"];
 

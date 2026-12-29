@@ -23,7 +23,7 @@ public sealed partial class RomPage : UserControl
 
     private async void OnChoose(object? sender, RoutedEventArgs e)
     {
-        var path = await Pickers.OpenFileAsync(this, "Choose an N64 ROM", Pickers.Roms);
+        var path = await Pickers.OpenFileAsync(this, "Choose a ROM", Vm?.IsSnes == true ? Pickers.SnesRoms : Pickers.Roms);
         if (path is not null) Vm?.SetRom(path);
     }
 

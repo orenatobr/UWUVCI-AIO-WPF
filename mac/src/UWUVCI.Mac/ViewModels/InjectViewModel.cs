@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using UWUVCI.Core.Injection;
 using UWUVCI.Core.Compat;
 using UWUVCI.Core.N64;
+using UWUVCI.Core.Snes;
 using UWUVCI.Mac.Services;
 
 namespace UWUVCI.Mac.ViewModels;
@@ -40,7 +41,7 @@ public sealed record BaseOption(N64Base? Base)
     public string Label => Base?.DisplayName ?? "Choose a base...";
 }
 
-/// <summary>Everything the user decides for one N64 inject, plus the run itself.</summary>
+/// <summary>Everything the user decides for one inject, plus the run itself.</summary>
 public sealed partial class InjectViewModel : ObservableObject
 {
     private const int MaxNameLength = 100;
@@ -84,6 +85,35 @@ public sealed partial class InjectViewModel : ObservableObject
         settings.PropertyChanged += OnSettingsChanged;
     }
 
+    // ---- Console ----
+
+    private GameConsole _console = GameConsole.N64;
+
+    /// <summary>The console of this job, N64 or SNES. Changing it forgets the ROM and what was filled in from it.</summary>
+    public GameConsole Console
+    {
+        get => _console;
+        set
+        {
+            if (_console == value) return;
+            _console = value;
+            ClearRom();
+            Revalidate();
+        }
+    }
+
+    /// <summary>True for an N64 job.</summary>
+    public bool IsN64 => Console == GameConsole.N64;
+
+    /// <summary>True for a SNES job.</summary>
+    public bool IsSnes => Console == GameConsole.Snes;
+
+    /// <summary>True when the console injects into a Virtual Console base the user supplies.</summary>
+    public bool NeedsBase => IsN64;
+
+    /// <summary>What the drop zone accepts.</summary>
+    public string RomHint => IsSnes ? "Accepts .sfc and .smc up to 16 MiB" : "Accepts .z64, .v64 and .n64 up to 128 MiB";
+
     // ---- ROM ----
 
     /// <summary>Why the chosen ROM was refused, or null.</summary>
@@ -98,7 +128,7 @@ public sealed partial class InjectViewModel : ObservableObject
     public RomDetection? Detection => _detection;
 
     /// <summary>True when a ROM is loaded and its game can be injected.</summary>
-    public bool IsRomValid => _detection is { Compat.IsBlocked: false };
+    public bool IsRomValid => _detection is not null && _detection.Compat?.IsBlocked != true;
 
     /// <summary>True when a ROM is loaded, supported or not.</summary>
     public bool HasRom => _detection is not null;
@@ -108,8 +138,7 @@ public sealed partial class InjectViewModel : ObservableObject
     {
         get
         {
-            if (_detection is null) return "";
-            var c = _detection.Compat;
+            if (_detection?.Compat is not { } c) return "";
             if (c.Status == CompatStatus.Unlisted)
                 return "Not in the UWUVCI compatibility list yet, so it is untested. Pick any base.";
             if (c.IsBlocked || c.Bases.Count == 0) return "";
@@ -129,8 +158,8 @@ public sealed partial class InjectViewModel : ObservableObject
 
     // The documented base is chosen even when it is not on disk and has no saved key: it then asks for the key, and downloads
     // the moment a matching one is typed. Bases that are ready only come first among those that are equally good.
-    private BaseOption? Recommended() => _detection is null ? null : CompatList.Pick(
-        _detection.Compat.Bases, _options.Where(o => o.Base is not null), o => o.Base!.Name, o => o.Base!.Region, BaseReady);
+    private BaseOption? Recommended() => _detection?.Compat is not { } compat ? null : CompatList.Pick(
+        compat.Bases, _options.Where(o => o.Base is not null), o => o.Base!.Name, o => o.Base!.Region, BaseReady);
 
     private bool BaseReady(BaseOption o) =>
         Directory.Exists(Path.Combine(_basesRoot, o.Base!.FolderName))
@@ -146,15 +175,23 @@ public sealed partial class InjectViewModel : ObservableObject
     public bool RomInDatabase => _detection?.InDatabase ?? false;
 
     /// <summary>Region in words.</summary>
-    public string RomRegion => _detection is null ? "" : _detection.Profile().Region switch
-    {
-        "US" => "United States",
-        "JP" => "Japan",
-        _ => "Europe",
-    };
+    public string RomRegion => _detection?.Region switch { null => "", "USA" => "United States", var r => r };
+
+    /// <summary>What to say when the ROM is not a known one.</summary>
+    public string UnknownRomNote => IsSnes
+        ? "Not one of the measured games: it runs with two controllers and nothing trimmed."
+        : "Not in the game database. The header title is used and the default profile applies.";
+
+    /// <summary>Number of players of a measured SNES game.</summary>
+    public string RomPlayers => _detection?.Snes is { } game ? game.Players.ToString() : "Not known";
+
+    /// <summary>How the SNES picture will look.</summary>
+    public string RomPicture => _detection?.Snes?.Crop is { } crop && crop != new SnesCrop(0, 0, 0, 0)
+        ? "4:3, with the black margins the game keeps during play trimmed"
+        : "4:3";
 
     /// <summary>Save hardware in words.</summary>
-    public string RomSave => _detection?.Game?.Save switch
+    public string RomSave => !IsN64 ? "" : _detection?.Game?.Save switch
     {
         null => _detection is null ? "" : "Unknown, chosen automatically",
         SaveKind.None => "No save memory",
@@ -170,7 +207,7 @@ public sealed partial class InjectViewModel : ObservableObject
     {
         get
         {
-            if (_detection is null) return "";
+            if (_detection is null || !IsN64) return "";
             var p = _detection.Profile();
             var both = _detection.Game is { Rumble: true, MemPak: true };
             if (p.MemPack) return both ? "Controller Pak, where this game saves (one accessory at a time, so no Rumble)" : "Controller Pak";
@@ -181,19 +218,19 @@ public sealed partial class InjectViewModel : ObservableObject
     }
 
     /// <summary>Whether the game runs with the Expansion Pak.</summary>
-    public string RomExpansionPak => _detection is null ? ""
+    public string RomExpansionPak => _detection is null || !IsN64 ? ""
         : _detection.Profile().ExpansionPak == false ? "Off: this game runs with 4 MB" : "On (8 MB)";
 
     /// <summary>The ini that will be written, read only.</summary>
-    public string IniPreview => _detection?.BuildIni(_communityIni) ?? "";
+    public string IniPreview => IsN64 ? _detection?.BuildIni(_communityIni) ?? "" : "";
 
-    /// <summary>Detects an N64 ROM and fills the detection card.</summary>
+    /// <summary>Detects a ROM of the console and fills the detection card.</summary>
     public void SetRom(string? path)
     {
-        _detection = RomDetector.Detect(path, out var error);
+        _detection = RomDetector.Detect(path, out var error, Console);
         RomError = _detection is null ? error ?? "Choose a ROM."
-            : _detection.Compat.IsBlocked
-                ? _detection.Compat.Unplayable
+            : _detection.Compat is { IsBlocked: true } blocked
+                ? blocked.Unplayable
                     ? "This game is not supported. The UWUVCI compatibility list says it runs but is not playable in Virtual Console."
                     : "This game is not supported yet. The UWUVCI compatibility list marks it as not working in Virtual Console."
                 : null;
@@ -211,7 +248,7 @@ public sealed partial class InjectViewModel : ObservableObject
     private async Task FillIniAsync()
     {
         var detection = _detection;
-        if (detection is null || !IsRomValid) return;
+        if (detection is null || !IsRomValid || !IsN64) return;
         string? ini = null;
         try
         {
@@ -314,7 +351,7 @@ public sealed partial class InjectViewModel : ObservableObject
     public bool IsBaseValid => BaseDir.Length > 0;
 
     /// <summary>True when the base step is satisfied.</summary>
-    public bool IsBaseSatisfied => IsBaseValid;
+    public bool IsBaseSatisfied => !NeedsBase || IsBaseValid;
 
     /// <summary>The selected known base, or null.</summary>
     public N64Base? SelectedBase => SelectedOption.Base;
@@ -638,8 +675,7 @@ public sealed partial class InjectViewModel : ObservableObject
     [RelayCommand]
     private void Cancel() => _cts?.Cancel();
 
-    /// <summary>Clears the job for "Inject another". The base and output folder stay.</summary>
-    public void Reset()
+    private void ClearRom()
     {
         _detection = null;
         _communityIni = null;
@@ -649,6 +685,12 @@ public sealed partial class InjectViewModel : ObservableObject
         _autoName = null;
         _autoImages.Clear();
         foreach (var s in ImageSlots) s.Clear();
+    }
+
+    /// <summary>Clears the job for "Inject another". The console, base and output folder stay.</summary>
+    public void Reset()
+    {
+        ClearRom();
         WideScreen = false;
         DarkFilter = false;
         ResolutionChoice = ResolutionChoice.Auto;
@@ -660,7 +702,7 @@ public sealed partial class InjectViewModel : ObservableObject
         Revalidate();
     }
 
-    internal InjectRequest BuildRequest() => new(GameConsole.N64, _detection!.Path, BaseDir, GameName.Trim())
+    internal InjectRequest BuildRequest() => new(Console, _detection!.Path, NeedsBase ? BaseDir : "", GameName.Trim())
     {
         N64 = new N64Options
         {
@@ -708,7 +750,8 @@ public sealed partial class InjectViewModel : ObservableObject
         {
             nameof(Detection), nameof(IsRomValid), nameof(HasRom), nameof(CompatSummary), nameof(RomFileName), nameof(RomName),
             nameof(RomInDatabase), nameof(RomRegion), nameof(RomSave), nameof(RomControllers),
-            nameof(RomExpansionPak), nameof(IniPreview), nameof(IsBaseValid), nameof(IsBaseSatisfied), nameof(GameNameError),
+            nameof(RomExpansionPak), nameof(IniPreview), nameof(Console), nameof(IsN64), nameof(IsSnes), nameof(NeedsBase), nameof(RomHint),
+            nameof(UnknownRomNote), nameof(RomPlayers), nameof(RomPicture), nameof(IsBaseValid), nameof(IsBaseSatisfied), nameof(GameNameError),
             nameof(IsDetailsValid), nameof(OutputError), nameof(IsOutputValid),
             nameof(HasCommonKey), nameof(CanInject), nameof(SelectedBase), nameof(IsCustomBase), nameof(ShowKeyField),
             nameof(ShowDownload), nameof(DownloadButtonText), nameof(ShowCommonKeyHint), nameof(BaseKeyError),

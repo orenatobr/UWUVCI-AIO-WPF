@@ -3,7 +3,7 @@
 A native Apple Silicon port of the UWUVCI Wii U Virtual Console injector, built with Avalonia 12 on .NET 10.
 The conversion and packing logic lives in `src/UWUVCI.Core`. `src/UWUVCI.Mac` is the window around it.
 
-You bring your own legally obtained ROM, base game and keys. The app ships none of them.
+You bring your own legally obtained ROM and keys, and for N64 a base game. The app ships none of them.
 
 ## Install
 
@@ -17,7 +17,7 @@ It downloads the latest release, checks its SHA-256, installs `UWUVCI.app` into 
 
 ## Scope
 
-Only Nintendo 64 works today. NES, Super Nintendo, Game Boy Advance, Nintendo DS, TurboGrafx-16 and MSX are listed in the picker but disabled, because Core does not implement them yet. Wii and GameCube are left out on purpose: inject those with TeconMoon's injector. Each card has a small line art icon (a pad, handheld or keyboard silhouette drawn as vector geometry, no logos) in its own accent colour.
+Super Nintendo and Nintendo 64 work today. NES, Game Boy Advance, Nintendo DS, TurboGrafx-16 and MSX are listed in the picker but disabled, because Core does not implement them yet. Wii and GameCube are left out on purpose: inject those with TeconMoon's injector. Each card has a small line art icon (a pad, handheld or keyboard silhouette drawn as vector geometry, no logos) in its own accent colour.
 
 The flow is a single window with a step list: console, ROM, base, name and images, N64 options, output. You can drop a ROM or choose one, and a card shows what was detected (game, region, save type, controller accessory, Expansion Pak) with a read only preview of the ini that will be written. The base is chosen from a dropdown of the 11 N64 Virtual Console bases, as in the original UWUVCI. Choosing one downloads it automatically: the first time you type that base's title key (the app checks it against a stored hash and ships no keys), it is saved in `settings.json` and later picks download with no prompt. A base already downloaded under the app folder is reused at once. Downloads need the common key from Settings. A decrypted folder (`code`, `content`, `meta`) is still available below the dropdown as a secondary option. The Wii U common key is set once in Settings.
 
@@ -25,9 +25,25 @@ The app always injects into the official Virtual Console emulator of a base titl
 
 Settings are stored in `~/Library/Application Support/UWUVCI/settings.json` with file mode 600. The log is `~/Library/Logs/UWUVCI/uwuvci.log`. Keys are never written to the log.
 
+## Super Nintendo
+
+A SNES title is [Snes9x GX](https://github.com/dborth/snes9xgx) 5.1.0 with the ROM (`.sfc` or `.smc`) and that game's settings in the title's
+`content/`. No Virtual Console base and no title key: only the common key, to pack. The emulator is inside the app; its patches and build
+script are in [`emulators/`](emulators/README.md).
+
+- Boots straight into the game, in a 4:3 column on the 16:9 screens (TV and GamePad), with Sharp Bilinear upscaling.
+- For the 64 games measured so far (`src/UWUVCI.Core/Snes/Data/snes-games.tsv`, by ROM hash): the black lines a game keeps during play are
+  trimmed, and a four player game gets four pads. Cinematic letterboxes are left alone. Any other game runs with two pads and nothing trimmed.
+- A Wii U Pro Controller that is on is Player 1.
+- Saves go to `sd:/snes9xgx/saves`, named after the ROM. HOME opens the emulator's menu; Exit returns to the Wii U.
+- Art is from [libretro-thumbnails](https://github.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System), inside the
+  Virtual Console frames of the Windows app.
+- The boot movie is a second of black and the boot sound is silence, both made for this app. The console needs the movie (error 157-1101
+  without it).
+
 ## Compatibility check
 
-When you pick a ROM the app looks the game up in the [UWUVCI compatibility list](https://github.com/UWUVCI-PRIME/UWUVCI-Compatibility) (the Windows app does the same for every console):
+For N64. When you pick a ROM the app looks the game up in the [UWUVCI compatibility list](https://github.com/UWUVCI-PRIME/UWUVCI-Compatibility) (the Windows app does the same for every console):
 
 - **Works, or works with issues:** the documented base is selected for you. A base already on disk or with a saved title key is preferred among equally good ones. When the app cannot download the best documented base, it says which one it is.
 - **Every report says it does not work:** the game is refused ("not supported yet"). Reports for the ROM's region win; with none, the other regions decide. So Conker's Bad Fur Day and Jet Force Gemini cannot be packed from the app (the `uwuvci-cli` commands are not gated).
@@ -70,7 +86,7 @@ keep 640 x 480. The Options step can force either size. Values and measurements 
 
 ## Command line
 
-`src/UWUVCI.Cli` builds titles without the window: `detect`, `vc-layout`, `vc-pack`, `native-layout` and `native-pack`, `base-download` (run it with no arguments for the usage). `tools/cemu-test.sh` runs a title in Cemu and captures only its window. The steps for checking a Virtual Console inject are in [docs/TESTING_VC.md](docs/TESTING_VC.md).
+`src/UWUVCI.Cli` builds titles without the window: `snes-layout`, `snes-pack`, `detect`, `vc-layout`, `vc-pack`, `native-layout` and `native-pack`, `base-download` (run it with no arguments for the usage). `tools/cemu-test.sh` runs a title in Cemu and captures only its window. The steps for checking a Virtual Console inject are in [docs/TESTING_VC.md](docs/TESTING_VC.md).
 
 ## Build, run, test
 

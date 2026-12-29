@@ -12,6 +12,10 @@ public static class Cli
             unencrypted, in <out-dir>/base. Run <out-dir>/base/code/*.rpx in Cemu to test it. The base is not changed.
         uwuvci-cli vc-pack <rom> <base-dir> <name> <out-dir> --key <32 hex> [--pak on|off] [--save-type auto|sram|flash|eeprom] [--widescreen] [--no-dark-filter] [--shadow-ellipses | --no-shadow-ellipses] [--pacing none|timer|vsync] [--canvas <w>x<h>] [--no-copy-depth] [--no-copy-color] [--shadow-always | --no-shadow-always] [--no-sample-both] [--ini <Section.Key=Value>]... [--community-ini <file>] [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
             Same, then encrypt into an installable title with your Wii U common key.
+        uwuvci-cli snes-layout <rom> <name> <out-dir> [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
+            Build the unpacked SNES title around the bundled Snes9x GX, in <out-dir>/base. Run its code/snes9xgx-wiiu.rpx in Cemu to test it.
+        uwuvci-cli snes-pack <rom> <name> <out-dir> --key <32 hex> [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
+            Same, then encrypt into an installable title with your Wii U common key.
         uwuvci-cli base-download <title-id> <dest-dir>
             Download and decrypt a base from the Nintendo CDN into <dest-dir>. The keys come from the environment so
             they never appear in a command line or a log: UWUVCI_TITLE_KEY and UWUVCI_COMMON_KEY (32 hex each).
@@ -30,6 +34,8 @@ public static class Cli
             {
                 ["detect", var rom] => Detect(rom, output),
                 ["base-download", var titleId, var dest] => BaseDownload(titleId, dest, output),
+                ["snes-layout", var rom, var name, var outDir, ..var rest] => Snes(rom, name, outDir, rest, false, output),
+                ["snes-pack", var rom, var name, var outDir, ..var rest] => Snes(rom, name, outDir, rest, true, output),
                 ["vc-layout", var rom, var baseDir, var name, var outDir, ..var rest] => Vc(rom, baseDir, name, outDir, rest, false, output),
                 ["vc-pack", var rom, var baseDir, var name, var outDir, ..var rest] => Vc(rom, baseDir, name, outDir, rest, true, output),
                 ["native-layout", var rom, var name, var outDir, ..var rest] => Native(rom, name, outDir, rest, false, output, error),
@@ -157,6 +163,34 @@ public static class Cli
         Directory.Delete(work, true);
         output.WriteLine($"Base: {target}");
         output.WriteLine($"Run in Cemu: {Path.Combine(target, "code")}/<app>.rpx");
+        return 0;
+    }
+
+    private static readonly string[] ImageOptions = ["--key", "--icon", "--boot-tv", "--boot-drc", "--logo"];
+
+    private static int Snes(string rom, string name, string outDir, string[] rest, bool pack, TextWriter output)
+    {
+        for (int i = 0; i < rest.Length; i += 2)
+            if (!ImageOptions.Contains(rest[i])) throw new ArgumentException($"unknown option '{rest[i]}' (run with no arguments for the usage).");
+        var req = new InjectRequest(GameConsole.Snes, rom, "", name)
+        {
+            IconPath = Option(rest, "--icon"), TvBootPath = Option(rest, "--boot-tv"),
+            DrcBootPath = Option(rest, "--boot-drc"), LogoPath = Option(rest, "--logo"),
+        };
+        Directory.CreateDirectory(outDir);
+        if (pack)
+        {
+            var key = Option(rest, "--key") ?? throw new ArgumentException("--key is required to pack (32 hex characters).");
+            output.WriteLine($"Title: {WupInjector.Run(req, outDir, key)}");
+            return 0;
+        }
+        var work = Path.Combine(outDir, "work");
+        var prepared = WupInjector.Prepare(req, work);
+        var target = Path.Combine(outDir, "base");
+        if (Directory.Exists(target)) Directory.Delete(target, true);
+        Directory.Move(prepared, target);
+        Directory.Delete(work, true);
+        output.WriteLine($"Title folder: {target}");
         return 0;
     }
 

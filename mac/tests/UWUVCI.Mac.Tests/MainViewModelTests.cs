@@ -9,12 +9,12 @@ public class MainViewModelTests
         new(f.Settings, f.Vm) { RevealAction = reveal ?? (_ => { }) };
 
     [Fact]
-    public void Consoles_ListEveryConsole_OnlyN64Enabled()
+    public void Consoles_ListEveryConsole_OnlySnesAndN64Enabled()
     {
         using var f = new Fixture();
         var vm = Make(f);
         Assert.Equal(Enum.GetValues<GameConsole>().Length, vm.Consoles.Count);
-        Assert.Single(vm.Consoles, c => c.Available);
+        Assert.Equal([GameConsole.Snes, GameConsole.N64], vm.Consoles.Where(c => c.Available).Select(c => c.Console));
         var nes = vm.Consoles.Single(c => c.Console == GameConsole.Nes);
         Assert.False(nes.Available);
         Assert.Contains("not available in the macOS build yet", nes.Note, StringComparison.OrdinalIgnoreCase);
@@ -46,7 +46,7 @@ public class MainViewModelTests
     {
         using var f = new Fixture();
         var vm = Make(f);
-        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Available));
+        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Console == GameConsole.N64));
         vm.NextCommand.Execute(null);
         Assert.Equal(WizardStep.Rom, vm.Step);
         Assert.False(vm.NextCommand.CanExecute(null));
@@ -77,7 +77,7 @@ public class MainViewModelTests
         vm.GoToCommand.Execute(details);
         Assert.Equal(WizardStep.Console, vm.Step);
 
-        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Available));
+        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Console == GameConsole.N64));
         f.MakeValid();
         Assert.True(details.IsEnabled);
         vm.GoToCommand.Execute(details);
@@ -91,7 +91,7 @@ public class MainViewModelTests
     {
         using var f = new Fixture();
         var vm = Make(f);
-        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Available));
+        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Console == GameConsole.N64));
         f.MakeValid();
         var done = () => vm.Steps.Where(s => s.IsComplete).Select(s => s.Step).ToArray();
 
@@ -120,7 +120,7 @@ public class MainViewModelTests
         using var f = new Fixture();
         string? revealed = null;
         var vm = Make(f, p => revealed = p);
-        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Available));
+        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Console == GameConsole.N64));
         f.MakeValid();
         await f.Vm.InjectCommand.ExecuteAsync(null);
         Assert.True(vm.IsDone);
@@ -161,7 +161,7 @@ public class MainViewModelTests
         using var f = new Fixture(key: "");
         var vm = Make(f);
         Assert.Contains("Nintendo 64", vm.NextHint);
-        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Available));
+        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Console == GameConsole.N64));
         Assert.Equal("", vm.NextHint);
         vm.Step = WizardStep.Rom;
         Assert.Contains("ROM", vm.NextHint);

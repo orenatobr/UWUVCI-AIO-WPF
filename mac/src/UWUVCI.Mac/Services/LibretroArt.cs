@@ -1,13 +1,15 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using UWUVCI.Core.Compat;
+using UWUVCI.Core.Injection;
 
 namespace UWUVCI.Mac.Services;
 
 /// <summary>Which libretro-thumbnails entry shows a game, from the list of file names shipped with the app.</summary>
 public static partial class LibretroArt
 {
-    private static readonly Lazy<ILookup<string, (string Name, string Kinds)>> Index = new(Load);
+    private static readonly Lazy<ILookup<string, (string Name, string Kinds)>> N64 = new(() => Load("libretro-n64.tsv"));
+    private static readonly Lazy<ILookup<string, (string Name, string Kinds)>> Snes = new(() => Load("libretro-snes.tsv"));
 
     /// <summary>Retail games the ROM database writes differently from libretro (database, libretro).</summary>
     internal static readonly (string Database, string Libretro)[] Aliases =
@@ -76,10 +78,13 @@ public static partial class LibretroArt
     /// <param name="names">File, database and header names of the ROM, with or without dump tags.</param>
     /// <param name="region">"USA", "Europe" or "Japan".</param>
     /// <param name="kind">One of <c>b</c>, <c>t</c>, <c>s</c>, <c>l</c>.</param>
-    public static string? Find(IReadOnlyList<string> names, string region, char kind) =>
-        names.Select(n => Matching(TitleKey(n))
+    /// <param name="console">N64 or SNES.</param>
+    public static string? Find(IReadOnlyList<string> names, string region, char kind, GameConsole console = GameConsole.N64) =>
+        names.Select(n => Matching(console == GameConsole.Snes ? Snes.Value : N64.Value, TitleKey(n))
                 .Where(e => e.Kinds.Contains(kind))
                 .OrderBy(e => Unfinished().IsMatch(e.Name))
+                // A file named after the dump wins over its revisions and other editions.
+                .ThenBy(e => e.Name != n)
                 .ThenBy(e => e.Name.Contains(region, StringComparison.Ordinal) ? 0
                     : e.Name.Contains("USA", StringComparison.Ordinal) ? 1
                     : e.Name.Contains("Europe", StringComparison.Ordinal) ? 2 : 3)
@@ -88,16 +93,16 @@ public static partial class LibretroArt
                 .FirstOrDefault())
             .FirstOrDefault(found => found is not null);
 
-    private static IEnumerable<(string Name, string Kinds)> Matching(string key) =>
-        AliasKeys.Value.TryGetValue(key, out var other) ? Index.Value[key].Concat(Index.Value[other]) : Index.Value[key];
+    private static IEnumerable<(string Name, string Kinds)> Matching(ILookup<string, (string Name, string Kinds)> index, string key) =>
+        AliasKeys.Value.TryGetValue(key, out var other) ? index[key].Concat(index[other]) : index[key];
 
     // libretro writes "&" and other characters a file name cannot hold as "_".
     private static string TitleKey(string name) => CompatList.Key(Tags().Replace(name, " ").Replace(" _ ", " & "));
 
-    private static ILookup<string, (string, string)> Load()
+    private static ILookup<string, (string, string)> Load(string resource)
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("libretro-n64.tsv")
-            ?? throw new InvalidOperationException("Embedded libretro-n64.tsv is missing.");
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"Embedded {resource} is missing.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.TrimEnd('\r').Split('\t'))

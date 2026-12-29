@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using UWUVCI.Core.Injection;
 
 namespace UWUVCI.Mac.Services;
 
@@ -11,7 +12,9 @@ namespace UWUVCI.Mac.Services;
 /// <param name="Names">File, database and header names, used to search libretro-thumbnails.</param>
 /// <param name="Region">"USA", "Europe" or "Japan".</param>
 /// <param name="Players">Number of players for the "Players" line of the TV screen, 0 when not known.</param>
-public sealed record ArtRequest(string GameCode, string MenuName, IReadOnlyList<string> Names, string Region, int Players = 0);
+/// <param name="Console">N64 or SNES, which decides where the pictures come from and the Virtual Console frame around them.</param>
+public sealed record ArtRequest(string GameCode, string MenuName, IReadOnlyList<string> Names, string Region, int Players = 0,
+    GameConsole Console = GameConsole.N64);
 
 /// <summary>Images ready for the Wii U menu: file paths, null only when nothing could be written.</summary>
 /// <param name="Icon">The menu icon.</param>
@@ -20,11 +23,12 @@ public sealed record ArtRequest(string GameCode, string MenuName, IReadOnlyList<
 /// <param name="Note">Where they came from, shown to the user.</param>
 public sealed record GameArtFiles(string? Icon, string? TvBoot, string? Logo, string Note);
 
-/// <summary>The name and artwork of an N64 game, so the user does not have to type or find them.</summary>
+/// <summary>The name and artwork of a game, so the user does not have to type or find them.</summary>
 public static partial class GameArt
 {
     private const string Community = "https://raw.githubusercontent.com/UWUVCI-PRIME/UWUVCI-IMAGES/master/n64/";
     private const string Libretro = "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_64/master/";
+    private const string LibretroSnes = "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/master/";
     private const int MaxNameLength = 100;
     private const int MaxLinkBytes = 512;
 
@@ -43,9 +47,21 @@ public static partial class GameArt
     private static byte[]? Compose(Slot slot, byte[] picture, ArtRequest request) => slot.Kind switch
     {
         Kind.Icon => ArtComposer.VcIcon(picture),
-        Kind.Tv => ArtComposer.VcTv(picture, request.MenuName, request.Players),
+        Kind.Tv => ArtComposer.VcTv(picture, request.MenuName, request.Players, Frame(request)),
         _ => ArtComposer.Fit(picture, slot.Width, slot.Height),
     };
+
+    // The N64 frame is ArtComposer's own; the SNES ones are those of the Windows app, by region.
+    private static byte[]? Frame(ArtRequest request)
+    {
+        if (request.Console != GameConsole.Snes) return null;
+        var name = request.Region switch { "Europe" => "SNES-PAL.png", "Japan" => "SFAM.png", _ => "SNES-USA.png" };
+        using var stream = typeof(GameArt).Assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidOperationException($"Embedded {name} is missing.");
+        var bytes = new byte[stream.Length];
+        stream.ReadExactly(bytes);
+        return bytes;
+    }
 
     /// <summary>
     /// Gets every menu image of a game: from UWUVCI-IMAGES by game code, then from libretro-thumbnails by
@@ -57,6 +73,7 @@ public static partial class GameArt
     /// <param name="ct">Cancels the downloads.</param>
     public static async Task<GameArtFiles> FetchAsync(HttpClient http, string cacheDir, ArtRequest request, CancellationToken ct)
     {
+        // UWUVCI-IMAGES is by N64 game code; a SNES request has none.
         var (icon, tv) = await FromCommunityAsync(http, cacheDir, request.GameCode, ct).ConfigureAwait(false);
         var community = icon is not null || tv is not null;
         var libretro = false;
@@ -71,7 +88,7 @@ public static partial class GameArt
                 return found;
             }
             drawn = true;
-            var path = Path.Combine(cacheDir, "drawn", Hash($"{request.MenuName}|{request.Players}|{Composition}"), slot.File);
+            var path = Path.Combine(cacheDir, "drawn", Hash($"{CacheKey(request)}|{Composition}"), slot.File);
             var card = slot.Kind == Kind.Logo
                 ? ArtComposer.Placeholder(request.MenuName, slot.Width, slot.Height)
                 : Compose(slot, ArtComposer.Placeholder(request.MenuName, 640, 480), request);
@@ -125,14 +142,17 @@ public static partial class GameArt
     {
         foreach (var kind in slot.Folders)
         {
-            if (LibretroArt.Find(request.Names, request.Region, kind) is not { } name) continue;
-            var path = Path.Combine(cacheDir, "libretro", Hash($"{name}|{request.MenuName}|{request.Players}|{Composition}"), slot.File);
+            if (LibretroArt.Find(request.Names, request.Region, kind, request.Console) is not { } name) continue;
+            var path = Path.Combine(cacheDir, "libretro", Hash($"{name}|{CacheKey(request)}|{Composition}"), slot.File);
             if (File.Exists(path)) return path;
             var folder = kind switch { 'b' => "Named_Boxarts/", 't' => "Named_Titles/", 's' => "Named_Snaps/", _ => "Named_Logos/" };
             try
             {
-                var bytes = await DownloadAsync(http, Libretro + folder, name + ".png", ct).ConfigureAwait(false);
+                var repository = request.Console == GameConsole.Snes ? LibretroSnes : Libretro;
+                var bytes = await DownloadAsync(http, repository + folder, name + ".png", ct).ConfigureAwait(false);
                 if (bytes is null) continue;
+                // A SNES screen is stretched first, so that it fills the frame's box. One ArtComposer refuses is left to be refused below.
+                if (request.Console == GameConsole.Snes && slot.Kind == Kind.Tv && kind is 't' or 's') bytes = ArtComposer.As4By3(bytes) ?? bytes;
                 var composed = Compose(slot, bytes, request);
                 if (composed is not null) return await SaveAsync(path, composed, ct).ConfigureAwait(false);
             }
@@ -143,6 +163,10 @@ public static partial class GameArt
         }
         return null;
     }
+
+    // What the composed image depends on. N64 keys are as they were, so that its cache stays good.
+    private static string CacheKey(ArtRequest r) =>
+        $"{r.MenuName}|{r.Players}" + (r.Console == GameConsole.Snes ? $"|snes|{r.Region}" : "");
 
     /// <summary>Pause before a second and a third try of a download that timed out or failed; tests set it to zero.</summary>
     internal static TimeSpan RetryDelay { get; set; } = TimeSpan.FromMilliseconds(500);

@@ -1,0 +1,17 @@
+diff --git a/source/input.cpp b/source/input.cpp
+index 65e5287..f02c219 100644
+--- a/source/input.cpp
++++ b/source/input.cpp
+@@ -108,9 +108,10 @@ void ResetControls(int consoleCtrl, int wiiCtrl)
+ 	}
+ 
+ 	/*** Wii U Pro Controller / Gamepad (DRC) ***/
+-	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && (wiiCtrl == INPUT_HW_WUPC || wiiCtrl == INPUT_HW_DRC)))
++	// Each on its own when asked by name, both when all are reset: a reset of all used to leave the Pro without buttons.
++	for (int hw : { INPUT_HW_WUPC, INPUT_HW_DRC })
++	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && wiiCtrl == hw))
+ 	{
+-        int hw = (wiiCtrl == INPUT_HW_WUPC) ? INPUT_HW_WUPC : INPUT_HW_DRC;
+ 		i=0;
+ 		btnmap[CTRL_PAD][hw][i++] = INPUT_BTN_A;
+ 		btnmap[CTRL_PAD][hw][i++] = INPUT_BTN_B;

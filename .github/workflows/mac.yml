@@ -6,6 +6,7 @@ on:
     paths: ["mac/**", ".github/workflows/mac.yml"]
   pull_request:
     paths: ["mac/**", ".github/workflows/mac.yml"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,12 +26,13 @@ jobs:
       - name: Test
         run: dotnet test mac/UWUVCI.Mac.slnx -c Release --no-build
 
-  # The macOS arm64 runner pool is often at capacity: GitHub then cancels the job after about 15 minutes with
-  # "The job was not acquired by Runner of type hosted". That is not a defect of the code (test-linux builds and
-  # tests the same solution), so this job reports its result but never turns the workflow red.
+  # Only on demand (Actions > macOS > Run workflow, or: gh workflow run macOS). The hosted macOS arm64 pool is often at
+  # capacity and GitHub then cancels the job after about 15 minutes, which fails the run for no defect of the code.
+  # test-linux builds and tests the same solution on every push and pull request; releases are packaged on a Mac with
+  # mac/scripts/release-macos.sh.
   build:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
-    continue-on-error: true
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

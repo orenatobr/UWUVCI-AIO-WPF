@@ -5,11 +5,18 @@ The app builds its titles around an emulator instead of a Virtual Console base. 
 
 | Folder | Emulator | Upstream source | License |
 |---|---|---|---|
+| `fceugx/` | FCE Ultra GX 4.1.0 | [dborth/fceugx](https://github.com/dborth/fceugx), tag `4.1.0` | GPL (FCEUX core) |
 | `snes9xgx/` | Snes9x GX 5.1.0 | [dborth/snes9xgx](https://github.com/dborth/snes9xgx), tag `5.1.0` | GPL; its Snes9x core is free for non-commercial use only |
 | `our64/` | Our64 1.4.0 | [Ch0nbo/Our64](https://github.com/Ch0nbo/Our64), commit `a1d9cc4` | GPL-2.0-or-later. It carries Not64 and GLideN64 (GPL-2.0), CafeGLSL (MIT), FatFs (BSD style), cheat list `mupencheat.txt` (GPL-2.0-or-later) |
 
-Each `build.sh` needs Docker. The committed binaries have run on a Wii U. A rebuild of Our64 differs from the committed one only in the
+Each `build.sh` needs Docker. The Snes9x GX and Our64 binaries have run on a Wii U. A rebuild of Our64 differs from the committed one only in the
 build date and time written in its log header.
+
+## fceugx patches
+
+- `pro-controller-first.patch`: a Wii U Pro Controller that is on is Player 1, unless another order is chosen in the menu.
+- `gamepad-start-select.patch`: FCE Ultra GX 4.1.0 maps GamePad + to Select and − to Start, the reverse of the Pro Controller.
+- `sharp-filter-off-on-cemu.patch`: the same as for Snes9x GX below.
 
 ## snes9xgx patches
 

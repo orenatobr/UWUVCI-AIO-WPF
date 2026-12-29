@@ -10,6 +10,7 @@ namespace UWUVCI.Mac.Views;
 internal static class Pickers
 {
     public static readonly FilePickerFileType Roms = new("N64 ROM") { Patterns = ["*.z64", "*.v64", "*.n64"] };
+    public static readonly FilePickerFileType NesRoms = new("NES ROM") { Patterns = ["*.nes"] };
     public static readonly FilePickerFileType SnesRoms = new("SNES ROM") { Patterns = ["*.sfc", "*.smc"] };
     public static readonly FilePickerFileType Images = new("Image") { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp"] };
 

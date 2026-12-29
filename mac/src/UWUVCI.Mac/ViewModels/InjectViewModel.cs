@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using UWUVCI.Core.Injection;
 using UWUVCI.Core.N64;
+using UWUVCI.Core.Nes;
 using UWUVCI.Core.Snes;
 using UWUVCI.Mac.Services;
 
@@ -55,7 +56,7 @@ public sealed partial class InjectViewModel : ObservableObject
 
     private GameConsole _console = GameConsole.N64;
 
-    /// <summary>The console of this job, N64 or SNES. Changing it forgets the ROM and what was filled in from it.</summary>
+    /// <summary>The console of this job, NES, SNES or N64. Changing it forgets the ROM and what was filled in from it.</summary>
     public GameConsole Console
     {
         get => _console;
@@ -68,11 +69,19 @@ public sealed partial class InjectViewModel : ObservableObject
         }
     }
 
+    /// <summary>True for a NES job.</summary>
+    public bool IsNes => Console == GameConsole.Nes;
+
     /// <summary>True for a SNES job.</summary>
     public bool IsSnes => Console == GameConsole.Snes;
 
     /// <summary>What the drop zone accepts.</summary>
-    public string RomHint => IsSnes ? "Accepts .sfc and .smc up to 16 MiB" : "Accepts .z64, .v64 and .n64 up to 128 MiB";
+    public string RomHint => Console switch
+    {
+        GameConsole.Nes => "Accepts .nes up to 8 MiB",
+        GameConsole.Snes => "Accepts .sfc and .smc up to 16 MiB",
+        _ => "Accepts .z64, .v64 and .n64 up to 128 MiB",
+    };
 
     // ---- ROM ----
 
@@ -99,12 +108,15 @@ public sealed partial class InjectViewModel : ObservableObject
     public string RomRegion => _detection?.Region switch { null => "", "USA" => "United States", var r => r };
 
     /// <summary>What to say when the ROM is not a known one.</summary>
-    public string UnknownRomNote => IsSnes
-        ? "Not one of the measured games: it runs with two controllers and nothing trimmed."
-        : "Not in the game database. The header title is used.";
+    public string UnknownRomNote => Console switch
+    {
+        GameConsole.Nes => "Not one of the measured games: it runs with two controllers and the top and bottom lines trimmed.",
+        GameConsole.Snes => "Not one of the measured games: it runs with two controllers and nothing trimmed.",
+        _ => "Not in the game database. The header title is used.",
+    };
 
     /// <summary>Number of players, when known.</summary>
-    public string RomPlayers => (_detection?.Snes?.Players ?? _detection?.Game?.Players) is { } n and > 0 ? n.ToString() : "Not known";
+    public string RomPlayers => (_detection?.Nes?.Players ?? _detection?.Snes?.Players ?? _detection?.Game?.Players) is { } n and > 0 ? n.ToString() : "Not known";
 
     /// <summary>How the picture will look.</summary>
     public string RomPicture
@@ -112,6 +124,14 @@ public sealed partial class InjectViewModel : ObservableObject
         get
         {
             if (_detection is null) return "";
+            if (IsNes)
+                return (_detection.Nes ?? NesGames.Default).Overscan switch
+                {
+                    NesOverscan.None => "4:3",
+                    NesOverscan.Vertical => "4:3, without the top and bottom lines a TV did not show",
+                    NesOverscan.Horizontal => "4:3, without the side columns a TV did not show",
+                    _ => "4:3, without the borders a TV did not show",
+                };
             if (IsSnes)
                 return _detection.Snes?.Crop is { } crop && crop != new SnesCrop(0, 0, 0, 0)
                     ? "4:3, with the black margins the game keeps during play trimmed"
@@ -391,7 +411,7 @@ public sealed partial class InjectViewModel : ObservableObject
         foreach (var n in new[]
         {
             nameof(Detection), nameof(IsRomValid), nameof(RomFileName), nameof(RomName), nameof(RomInDatabase), nameof(RomRegion),
-            nameof(Console), nameof(IsSnes), nameof(RomHint), nameof(UnknownRomNote), nameof(RomPlayers), nameof(RomPicture),
+            nameof(Console), nameof(IsNes), nameof(IsSnes), nameof(RomHint), nameof(UnknownRomNote), nameof(RomPlayers), nameof(RomPicture),
             nameof(GameNameError), nameof(IsDetailsValid), nameof(OutputError), nameof(IsOutputValid), nameof(HasCommonKey), nameof(CanInject),
         })
             OnPropertyChanged(n);

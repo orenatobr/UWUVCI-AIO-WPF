@@ -67,6 +67,14 @@ public class ScreenshotTests
     });
 
     [Fact]
+    public Task NesRomDetected_Light() => Render("13-nes-rom-light", ThemeVariant.Light, (f, vm) =>
+    {
+        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Console == GameConsole.Nes));
+        f.Vm.SetRom(f.Dir.File("Super Game (USA).nes", [.. "NES\u001a"u8, .. new byte[12 + 0x4000]]));
+        vm.Step = WizardStep.Rom;
+    });
+
+    [Fact]
     public Task ConsolePage_Light() => Render("01-console-light", ThemeVariant.Light, (_, vm) => SelectN64(vm));
 
     [Fact]

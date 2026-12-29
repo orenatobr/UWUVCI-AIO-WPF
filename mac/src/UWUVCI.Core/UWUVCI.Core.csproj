@@ -21,11 +21,13 @@
 
   <!-- The bundled emulators (built by mac/emulators/*/build.sh) and the files every emulator title needs. -->
   <ItemGroup>
+    <EmbeddedResource Include="..\..\emulators\fceugx\fceugx-wiiu.rpx" LogicalName="fceugx-wiiu.rpx" />
     <EmbeddedResource Include="..\..\emulators\snes9xgx\snes9xgx-wiiu.rpx" LogicalName="snes9xgx-wiiu.rpx" />
     <EmbeddedResource Include="Emulator\Template\app.xml" LogicalName="app.xml" />
     <EmbeddedResource Include="Emulator\Template\cos.xml" LogicalName="cos.xml" />
     <EmbeddedResource Include="Emulator\Template\meta.xml" LogicalName="meta.xml" />
     <EmbeddedResource Include="Emulator\Template\bootMovie.h264" LogicalName="bootMovie.h264" />
+    <EmbeddedResource Include="Nes\Data\nes-games.tsv" LogicalName="nes-games.tsv" />
     <EmbeddedResource Include="Snes\Data\snes-games.tsv" LogicalName="snes-games.tsv" />
     <EmbeddedResource Include="..\..\emulators\our64\our64.rpx" LogicalName="our64.rpx" />
     <EmbeddedResource Include="N64\Data\our64-games.tsv" LogicalName="our64-games.tsv" />

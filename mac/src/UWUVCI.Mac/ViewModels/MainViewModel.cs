@@ -123,8 +123,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Tells the user what is missing on the open page, empty when nothing is.</summary>
     public string NextHint => Step switch
     {
-        WizardStep.Console => SelectedConsole is null ? "Choose Super Nintendo or Nintendo 64 to continue." : "",
-        WizardStep.Rom => Inject.IsRomValid ? "" : Inject.IsSnes ? "Choose a SNES ROM to continue." : "Choose an N64 ROM to continue.",
+        WizardStep.Console => SelectedConsole is null ? "Choose NES, Super Nintendo or Nintendo 64 to continue." : "",
+        WizardStep.Rom => Inject.IsRomValid ? ""
+            : Inject.IsNes ? "Choose a NES ROM to continue." : Inject.IsSnes ? "Choose a SNES ROM to continue." : "Choose an N64 ROM to continue.",
         WizardStep.Details => Inject.IsDetailsValid ? "" : "Enter a game name (and fix any image error) to continue.",
         _ => !Inject.HasCommonKey ? "Add your Wii U common key in Settings to inject."
             : !Inject.IsOutputValid ? "Choose a valid output folder." : "",

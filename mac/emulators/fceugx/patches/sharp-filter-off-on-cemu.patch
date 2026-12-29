@@ -1,0 +1,23 @@
+diff --git a/source/drivers/wut/WutEmulatorVideo.cpp b/source/drivers/wut/WutEmulatorVideo.cpp
+index 00f6881..cac2cdb 100644
+--- a/source/drivers/wut/WutEmulatorVideo.cpp
++++ b/source/drivers/wut/WutEmulatorVideo.cpp
+@@ -14,6 +14,7 @@
+ #include "WutScaleFX.h"
+ #include "WutOutputFilter.h"
+ #include "WutUpscaleFilters.h"
++#include "WutPlatform.h"
+ #include "shaders/Texture2DShader.h"
+ #include "../../fceugx.h"
+ #include "../../videosupport.h"
+@@ -325,7 +326,9 @@ void WutEmulatorVideo::drawQuad()
+ 		shader->draw(GX2_PRIMITIVE_MODE_QUADS, 4);
+ 	};
+ 
+-	const bool sharp = EmuSettings.videoUpscalingFilter == UPSCALE_SHARP_BILINEAR;
++	// Cemu cannot compile the output filter shader and leaves the screen black, so it is left out there.
++	const bool sharp = EmuSettings.videoUpscalingFilter == UPSCALE_SHARP_BILINEAR &&
++		!static_cast<WutPlatform*>(platform)->isCemu();
+ 	const float scanlines = EmuSettings.videoScanlines ? SCANLINE_STRENGTH : 0.0f;
+ 
+ 	// Output filter: sharp bilinear and/or scanlines. Returns false if it is unavailable.

@@ -1,0 +1,14 @@
+diff --git a/source/pad.cpp b/source/pad.cpp
+index 195f6f0..00e6a61 100644
+--- a/source/pad.cpp
++++ b/source/pad.cpp
+@@ -132,8 +132,8 @@ void ResetControls(int consoleCtrl, int hardwareProfile)
+ 		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_B;
+ 		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_X;
+ 		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_A;
+-		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_PLUS;
+ 		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_MINUS;
++		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_PLUS;
+ 		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_UP;
+ 		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_DOWN;
+ 		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_LEFT;

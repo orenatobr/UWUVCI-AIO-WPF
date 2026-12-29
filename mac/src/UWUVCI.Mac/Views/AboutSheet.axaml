@@ -10,10 +10,10 @@
       <ScrollViewer MaxHeight="400" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="16" Margin="0,0,16,0">
           <TextBlock TextWrapping="Wrap"
-                     Text="This is a native macOS port of UWUVCI, a tool that turns a game into a Wii U title. You bring your own legally obtained ROM and common key. The app ships neither and does not download any ROM. Super Nintendo titles run on Snes9x GX and Nintendo 64 titles on Our64, both included." />
+                     Text="This is a native macOS port of UWUVCI, a tool that turns a game into a Wii U title. You bring your own legally obtained ROM and common key. The app ships neither and does not download any ROM. NES titles run on FCE Ultra GX, Super Nintendo titles on Snes9x GX and Nintendo 64 titles on Our64, all included." />
 
           <StackPanel Spacing="4">
-            <TextBlock Text="Why only Super Nintendo and Nintendo 64?" Classes="label" />
+            <TextBlock Text="Why only NES, Super Nintendo and Nintendo 64?" Classes="label" />
             <TextBlock Classes="muted" Text="They are the consoles implemented in the macOS build so far. The other consoles are listed but disabled until their conversion steps are ported." />
           </StackPanel>
           <StackPanel Spacing="4">

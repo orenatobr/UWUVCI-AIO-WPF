@@ -80,6 +80,14 @@ public sealed class SnesTests
         Assert.True(f.Vm.NeedsBase);
     }
 
+    [Fact]
+    public void As4By3_StretchesAScreen_AndRefusesAHugeOne()
+    {
+        Assert.NotNull(ArtComposer.As4By3(ArtComposer.Placeholder("x", 256, 224)));
+        Assert.Null(ArtComposer.As4By3(ArtComposer.Placeholder("x", 9000, 16)));
+        Assert.Null(ArtComposer.As4By3([1, 2, 3]));
+    }
+
     private sealed class Recorder : HttpMessageHandler
     {
         public List<string> Urls { get; } = [];

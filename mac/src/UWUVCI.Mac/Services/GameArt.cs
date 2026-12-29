@@ -2,7 +2,6 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using SkiaSharp;
 using UWUVCI.Core.Injection;
 
 namespace UWUVCI.Mac.Services;
@@ -62,17 +61,6 @@ public static partial class GameArt
         var bytes = new byte[stream.Length];
         stream.ReadExactly(bytes);
         return bytes;
-    }
-
-    // A SNES screen is 256 x 224 and was shown as 4:3: stretched, so that the frame's box is filled as the Windows app fills it.
-    private static byte[] As4By3(byte[] picture)
-    {
-        using var source = SKImage.FromEncodedData(picture);
-        if (source is null) return picture;
-        using var surface = SKSurface.Create(new SKImageInfo(400, 300));
-        surface.Canvas.DrawImage(source, SKRect.Create(400, 300), new SKSamplingOptions(SKCubicResampler.Mitchell));
-        using var png = surface.Snapshot().Encode(SKEncodedImageFormat.Png, 100);
-        return png.ToArray();
     }
 
     /// <summary>
@@ -163,7 +151,8 @@ public static partial class GameArt
                 var repository = request.Console == GameConsole.Snes ? LibretroSnes : Libretro;
                 var bytes = await DownloadAsync(http, repository + folder, name + ".png", ct).ConfigureAwait(false);
                 if (bytes is null) continue;
-                if (request.Console == GameConsole.Snes && slot.Kind == Kind.Tv && kind is 't' or 's') bytes = As4By3(bytes);
+                // A SNES screen is stretched first, so that it fills the frame's box. One ArtComposer refuses is left to be refused below.
+                if (request.Console == GameConsole.Snes && slot.Kind == Kind.Tv && kind is 't' or 's') bytes = ArtComposer.As4By3(bytes) ?? bytes;
                 var composed = Compose(slot, bytes, request);
                 if (composed is not null) return await SaveAsync(path, composed, ct).ConfigureAwait(false);
             }

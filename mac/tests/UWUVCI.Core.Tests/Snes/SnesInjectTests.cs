@@ -97,6 +97,14 @@ public sealed class SnesInjectTests : IDisposable
     }
 
     [Fact]
+    public void Prepare_ALineBreakInTheNames_AddsNoLineToTheAutoboot()
+    {
+        var title = Prepare(Rom("a\nrom = x.sfc"), "Game\r\nrom = y");
+        Assert.Equal("title = Game__rom = y\nrom = a_rom = x.sfc\n", File.ReadAllText(Path.Combine(title, "content", "autoboot.ini")));
+        Assert.True(File.Exists(Path.Combine(title, "content", "a_rom = x.sfc")));
+    }
+
+    [Fact]
     public void Prepare_NotARom_Throws() =>
         Assert.Throws<InvalidDataException>(() => Prepare(Rom("bad.sfc", 100)));
 }

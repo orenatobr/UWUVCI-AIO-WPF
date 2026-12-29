@@ -5,9 +5,14 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$1" out="${2:-$here/snes9xgx-wiiu.rpx}"
-git clone --quiet --depth 1 --branch 5.1.0 https://github.com/dborth/snes9xgx.git "$work"
+# Snes9x GX 5.1.0 and the build image, by hash: a moved tag cannot change what goes into the app.
+commit=2a2191767da1d20a0f14acf243acbf7540071be5
+image=ghcr.io/extremscorner/libogc2@sha256:bd932fefde13640c5f79e957f2c48106d45978e4e2b02148d9b4b3f322390abb
+git init --quiet "$work"
+git -C "$work" fetch --quiet --depth 1 https://github.com/dborth/snes9xgx.git "$commit"
+git -C "$work" checkout --quiet FETCH_HEAD
 for p in "$here"/patches/*.patch; do git -C "$work" apply "$p"; done
-docker run --rm -v "$(cd "$work" && pwd):/src" ghcr.io/extremscorner/libogc2:latest bash -c '
+docker run --rm -v "$(cd "$work" && pwd):/src" "$image" bash -c '
   set -e
   { apt-get update && apt-get install -y gettext git; } >/dev/null
   fetch() { git init --quiet "$2" && git -C "$2" fetch --quiet --depth 1 "https://github.com/dborth/$1.git" "$3" && git -C "$2" checkout --quiet FETCH_HEAD; }

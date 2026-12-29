@@ -14,13 +14,13 @@ public static class SnesInjector
         if (new FileInfo(romPath).Length > MaxRomBytes) throw new InvalidDataException("This is not a SNES ROM.");
         var data = File.ReadAllBytes(romPath);
         var game = SnesGames.Find(SnesRom.Hash(data)) ?? SnesGames.Default; // validates before anything is written
-        var romName = Path.GetFileName(romPath);
+        var romName = EmulatorTitle.SafeName(Path.GetFileName(romPath));
         var name = gameName.Trim().Length > 0 ? gameName : Path.GetFileNameWithoutExtension(romName);
 
         // What Snes9x GX looks for in /vol/content (its bundle.h): the ROM, its name and the settings for this game.
         var content = EmulatorTitle.Create(titleDir, "snes9xgx-wiiu.rpx", "Snes9x GX", name, data);
         File.WriteAllBytes(Path.Combine(content, romName), data);
-        File.WriteAllText(Path.Combine(content, "autoboot.ini"), $"title = {name.Replace("|", " - ")}\nrom = {romName}\n");
+        File.WriteAllText(Path.Combine(content, "autoboot.ini"), $"title = {EmulatorTitle.SafeName(name.Replace("|", " - "))}\nrom = {romName}\n");
         File.WriteAllText(Path.Combine(content, "settings.xml"), Snes9xSettings.Build(game));
     }
 }

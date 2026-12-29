@@ -16,6 +16,16 @@ public static class ArtComposer
     /// <summary>Shows the whole picture on a transparent frame. Null for unreadable images.</summary>
     public static byte[]? Fit(byte[] source, int width, int height) => Place(source, width, height, Math.Min);
 
+    /// <summary>The whole picture stretched to 400 x 300, the 4:3 a 256 x 224 SNES screen was shown at. Null for unreadable images.</summary>
+    public static byte[]? As4By3(byte[] source)
+    {
+        using var image = SKImage.FromEncodedData(source);
+        if (image is null || image.Width > MaxSourceSide || image.Height > MaxSourceSide) return null;
+        using var surface = SKSurface.Create(new SKImageInfo(400, 300));
+        surface.Canvas.DrawImage(image, SKRect.Create(400, 300), new SKSamplingOptions(SKCubicResampler.Mitchell));
+        return Png(surface);
+    }
+
     /// <summary>A plain card with the game name, one line per <c>|</c> part.</summary>
     public static byte[] Placeholder(string name, int width, int height)
     {

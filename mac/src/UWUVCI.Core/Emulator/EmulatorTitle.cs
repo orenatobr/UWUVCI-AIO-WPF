@@ -13,6 +13,13 @@ internal static class EmulatorTitle
 {
     private const int SoundSamples = 48_000; // one second at 48 kHz
 
+    /// <summary>
+    /// A ROM file name fit for the title and for the text files that name it: control characters (a line break would add a line of its own)
+    /// and the characters the console's file systems reserve become <c>_</c>. A usual name is kept as it is, so its saves are still found.
+    /// </summary>
+    public static string SafeName(string name) =>
+        string.Concat(name.Select(c => char.IsControl(c) || "\\/:*?\"<>|".Contains(c) ? '_' : c));
+
     /// <summary>Writes <c>code</c> and <c>meta</c> (without images) and an empty <c>content</c> under <paramref name="titleDir"/>.</summary>
     /// <param name="titleDir">Folder of the title, created.</param>
     /// <param name="rpx">File name of the emulator, also the embedded resource it is read from.</param>

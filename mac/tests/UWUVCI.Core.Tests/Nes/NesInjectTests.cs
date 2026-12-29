@@ -46,6 +46,20 @@ public sealed class NesInjectTests : IDisposable
         Assert.Equal("1", Value("spriteLimit"));
     }
 
+    [Theory]
+    [InlineData("btnmapping_pad_wupc")]
+    [InlineData("btnmapping_pad_wiidrc")]
+    [InlineData("btnmapping_pad_classic")]
+    [InlineData("btnmapping_pad_gcpad")]
+    public void Settings_MapAToAAndBToB_WithNoTurbo(string pad)
+    {
+        var buttons = XDocument.Parse(FceuxSettings.Build(new NesGame(1, NesOverscan.None))).Descendants("controller")
+            .Single(c => (string?)c.Attribute("name") == pad).Elements("button")
+            .Select(b => $"{(string?)b.Attribute("number")}={(string?)b.Attribute("assignment")}");
+        // NES B, NES A, turbo B, turbo A; the emulator's A is 1 and its B is 2.
+        Assert.Equal(["0=2", "1=1", "2=0", "3=0"], buttons);
+    }
+
     [Fact]
     public void Settings_FourPlayers_GetFourPads() =>
         Assert.Contains("name=\"controller\" value=\"3\"", FceuxSettings.Build(new NesGame(4, NesOverscan.Vertical)));

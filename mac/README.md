@@ -35,6 +35,7 @@ A NES title is FCE Ultra GX 4.1.0 with the ROM (`.nes`, iNES header) and that ga
   Any other game has only the top and bottom cut, with two pads.
 - The console's 8 sprite limit stays on.
 - A Wii U Pro Controller that is on is Player 1. On the GamePad, + is Start and − is Select.
+- A is A and B is B. X and Y do nothing: no button is mapped to turbo.
 - Saves go to `sd:/fceugx/saves`, named after the ROM; the game resumes where it was left (the emulator's default Save Mode).
   HOME opens the emulator's menu; Exit returns to the Wii U.
 - Art is from [libretro-thumbnails](https://github.com/libretro-thumbnails/Nintendo_-_Nintendo_Entertainment_System), inside the

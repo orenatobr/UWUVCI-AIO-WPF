@@ -17,6 +17,9 @@
     <EmbeddedResource Include="Data\vc-tv-n64.png" LogicalName="vc-tv-n64.png" />
     <EmbeddedResource Include="Data\vc-icon-frame.png" LogicalName="vc-icon-frame.png" />
     <!-- The same for NES and SNES: their libretro file names, and the Windows app's TV frames. -->
+    <!-- Genesis: the Windows app has no frame for it, so this one is drawn from its NES frame. -->
+    <EmbeddedResource Include="Data\libretro-genesis.tsv" LogicalName="libretro-genesis.tsv" />
+    <EmbeddedResource Include="Data\vc-tv-genesis.png" LogicalName="vc-tv-genesis.png" />
     <EmbeddedResource Include="Data\libretro-nes.tsv" LogicalName="libretro-nes.tsv" />
     <EmbeddedResource Include="..\..\..\UWUVCI AIO WPF\Resources\NES.png" LogicalName="NES.png" />
     <EmbeddedResource Include="Data\libretro-snes.tsv" LogicalName="libretro-snes.tsv" />

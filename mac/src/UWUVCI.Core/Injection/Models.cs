@@ -9,6 +9,8 @@ public enum GameConsole
     Snes,
     /// <summary>Nintendo 64.</summary>
     N64,
+    /// <summary>Sega Genesis / Mega Drive.</summary>
+    Genesis,
     /// <summary>Game Boy Advance.</summary>
     Gba,
     /// <summary>Nintendo DS.</summary>

@@ -14,7 +14,7 @@ public class MainViewModelTests
         using var f = new Fixture();
         var vm = Make(f);
         Assert.Equal(Enum.GetValues<GameConsole>().Length, vm.Consoles.Count);
-        Assert.Equal([GameConsole.Nes, GameConsole.Snes, GameConsole.N64], vm.Consoles.Where(c => c.Available).Select(c => c.Console));
+        Assert.Equal([GameConsole.Nes, GameConsole.Snes, GameConsole.N64, GameConsole.Genesis], vm.Consoles.Where(c => c.Available).Select(c => c.Console));
         var gba = vm.Consoles.Single(c => c.Console == GameConsole.Gba);
         Assert.False(gba.Available);
         Assert.Contains("not available in the macOS build yet", gba.Note, StringComparison.OrdinalIgnoreCase);

@@ -22,6 +22,7 @@
   <!-- The bundled emulators (built by mac/emulators/*/build.sh) and the files every emulator title needs. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\emulators\fceugx\fceugx-wiiu.rpx" LogicalName="fceugx-wiiu.rpx" />
+    <EmbeddedResource Include="..\..\emulators\genplusgx\genplusgx-wiiu.rpx" LogicalName="genplusgx-wiiu.rpx" />
     <EmbeddedResource Include="..\..\emulators\snes9xgx\snes9xgx-wiiu.rpx" LogicalName="snes9xgx-wiiu.rpx" />
     <EmbeddedResource Include="Emulator\Template\app.xml" LogicalName="app.xml" />
     <EmbeddedResource Include="Emulator\Template\cos.xml" LogicalName="cos.xml" />

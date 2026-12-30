@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using UWUVCI.Core.Injection;
 using UWUVCI.Mac.Services;
 
 namespace UWUVCI.Mac.ViewModels;
@@ -123,9 +124,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Tells the user what is missing on the open page, empty when nothing is.</summary>
     public string NextHint => Step switch
     {
-        WizardStep.Console => SelectedConsole is null ? "Choose NES, Super Nintendo or Nintendo 64 to continue." : "",
+        WizardStep.Console => SelectedConsole is null ? "Choose NES, Super Nintendo, Nintendo 64 or Sega Genesis to continue." : "",
         WizardStep.Rom => Inject.IsRomValid ? ""
-            : Inject.IsNes ? "Choose a NES ROM to continue." : Inject.IsSnes ? "Choose a SNES ROM to continue." : "Choose an N64 ROM to continue.",
+            : Inject.Console switch
+            {
+                GameConsole.Nes => "Choose a NES ROM to continue.",
+                GameConsole.Snes => "Choose a SNES ROM to continue.",
+                GameConsole.Genesis => "Choose a Genesis ROM to continue.",
+                _ => "Choose an N64 ROM to continue.",
+            },
         WizardStep.Details => Inject.IsDetailsValid ? "" : "Enter a game name (and fix any image error) to continue.",
         _ => !Inject.HasCommonKey ? "Add your Wii U common key in Settings to inject."
             : !Inject.IsOutputValid ? "Choose a valid output folder." : "",

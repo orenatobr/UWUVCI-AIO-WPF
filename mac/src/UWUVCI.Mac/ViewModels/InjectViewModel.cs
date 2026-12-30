@@ -56,7 +56,7 @@ public sealed partial class InjectViewModel : ObservableObject
 
     private GameConsole _console = GameConsole.N64;
 
-    /// <summary>The console of this job, NES, SNES or N64. Changing it forgets the ROM and what was filled in from it.</summary>
+    /// <summary>The console of this job, NES, SNES, N64 or Genesis. Changing it forgets the ROM and what was filled in from it.</summary>
     public GameConsole Console
     {
         get => _console;
@@ -79,6 +79,7 @@ public sealed partial class InjectViewModel : ObservableObject
     public string RomHint => Console switch
     {
         GameConsole.Nes => "Accepts .nes up to 8 MiB",
+        GameConsole.Genesis => "Accepts .md, .gen and .bin up to 8 MiB",
         GameConsole.Snes => "Accepts .sfc and .smc up to 16 MiB",
         _ => "Accepts .z64, .v64 and .n64 up to 128 MiB",
     };
@@ -110,6 +111,7 @@ public sealed partial class InjectViewModel : ObservableObject
     /// <summary>What to say when the ROM is not a known one.</summary>
     public string UnknownRomNote => Console switch
     {
+        GameConsole.Genesis => "Genesis games need no settings of their own: the emulator reads the region and the pad from the ROM.",
         GameConsole.Nes => "Not one of the measured games: it runs with two controllers and the top and bottom lines trimmed.",
         GameConsole.Snes => "Not one of the measured games: it runs with two controllers and nothing trimmed.",
         _ => "Not in the game database. The header title is used.",
@@ -124,6 +126,7 @@ public sealed partial class InjectViewModel : ObservableObject
         get
         {
             if (_detection is null) return "";
+            if (Console == GameConsole.Genesis) return "4:3, sharp pixels";
             if (IsNes)
                 return (_detection.Nes ?? NesGames.Default).Overscan switch
                 {

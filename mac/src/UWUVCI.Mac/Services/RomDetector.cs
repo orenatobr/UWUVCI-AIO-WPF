@@ -1,3 +1,4 @@
+using UWUVCI.Core.Genesis;
 using UWUVCI.Core.Injection;
 using UWUVCI.Core.N64;
 using UWUVCI.Core.Nes;
@@ -10,6 +11,13 @@ public sealed class RomDetection
 {
     private readonly N64Game? _game;
     private readonly RomHeader _header = null!; // N64 only
+
+    // A Genesis ROM has no table of measured games.
+    internal RomDetection(string path, GameConsole console)
+    {
+        Path = path;
+        Console = console;
+    }
 
     internal RomDetection(string path, NesGame? nes)
     {
@@ -44,7 +52,7 @@ public sealed class RomDetection
     /// <summary>Canonical path of the ROM.</summary>
     public string Path { get; }
 
-    /// <summary>Game name from the database, or the header title for unknown ROMs. A NES or SNES game goes by its file name.</summary>
+    /// <summary>Game name from the database, or the header title for unknown ROMs. A game of another console goes by its file name.</summary>
     public string Name => Console != GameConsole.N64 ? MenuName.Replace("|", " - ") : _game?.Name ?? _header.Title;
 
     /// <summary>The name to show in the Wii U menu. Unknown ROMs go by their file name.</summary>
@@ -66,7 +74,7 @@ public sealed class RomDetection
         : new(_header.GameCode, MenuName, [System.IO.Path.GetFileNameWithoutExtension(Path), _game?.Name ?? "", _header.Title],
             Region, _game?.Players ?? 0);
 
-    /// <summary>"USA", "Europe" or "Japan": from the N64 header, or from the tag in a NES or SNES file name.</summary>
+    /// <summary>"USA", "Europe" or "Japan": from the N64 header, or from the tag in another console's file name.</summary>
     public string Region
     {
         get
@@ -93,6 +101,7 @@ public static class RomDetector
     {
         var (max, extensions) = console switch
         {
+            GameConsole.Genesis => (InputGuard.MaxGenesisRomBytes, InputGuard.GenesisExtensions),
             GameConsole.Nes => (InputGuard.MaxNesRomBytes, InputGuard.NesExtensions),
             GameConsole.Snes => (InputGuard.MaxSnesRomBytes, InputGuard.SnesExtensions),
             _ => (InputGuard.MaxRomBytes, InputGuard.RomExtensions),
@@ -106,6 +115,12 @@ public static class RomDetector
         try
         {
             var bytes = File.ReadAllBytes(check.Path!);
+            if (console == GameConsole.Genesis)
+            {
+                GenesisInjector.Check(bytes);
+                error = null;
+                return new RomDetection(check.Path!, console);
+            }
             if (console == GameConsole.Nes)
             {
                 var game = NesGames.Find(NesRom.Hash(bytes));

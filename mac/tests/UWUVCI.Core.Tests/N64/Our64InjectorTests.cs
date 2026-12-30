@@ -103,13 +103,10 @@ public sealed class Our64InjectorTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(title, "content/seed/shaders")));
     }
 
-    [Theory]
-    [InlineData("NBKE")]
-    [InlineData("NJFE")]
-    [InlineData("NTUE")]
-    public void Prepare_RunsTheListedGamesAtCounterFactor1(string code)
+    [Fact]
+    public void Prepare_RunsBanjoKazooieAtCounterFactor1()
     {
-        var title = _f.Prepare(_f.Rom(code + ".z64", Our64Fixture.Bytes(1, 2, "GAME", code)));
+        var title = _f.Prepare(_f.Rom("Banjo-Kazooie.z64", Our64Fixture.Bytes(0xCD7559AC, 0xB26CF5AE, "Banjo-Kazooie", "NBKE")));
 
         Assert.Equal("1\n", Read(title, "content/seed/count-per-op"));
     }

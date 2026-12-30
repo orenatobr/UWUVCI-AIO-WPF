@@ -85,9 +85,9 @@ An N64 title is Our64 1.4.0, patched to run one game, with the ROM (`.z64`, `.v6
   holds it, else 480p), auto resume and the margins, measured on the US releases. Any other game runs at 480p with the usual overscan
   margin cut.
 - A Wii U Pro Controller that is on is Player 1.
-- Banjo-Kazooie, Jet Force Gemini and Turok run at counter factor 1 (twice the emulated CPU work per frame, as Our64 does for
-  Banjo-Tooie). Writing `2` into `count-per-op` in the game's SD folder gives Our64's own factor back (a deleted file is copied
-  again at the next start).
+- Banjo-Kazooie runs at counter factor 1 (twice the emulated CPU work per frame, as Our64 does for Banjo-Tooie), on trial.
+  Writing `2` into `count-per-op` in its SD folder gives Our64's own factor back (a deleted file is copied again at the next
+  start).
 - Banjo-Kazooie's rumble pulses are held, as Our64 does for Resident Evil 2: the game dims the motor by running it for one frame
   out of a few, too short for a Wii U motor to be felt.
 - Saves, states, settings and the log go to `sd:/wiiu/our64-wup/<code>-<crc>/`. The title's settings are copied there only when absent:

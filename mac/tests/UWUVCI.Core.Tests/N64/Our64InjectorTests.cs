@@ -103,6 +103,21 @@ public sealed class Our64InjectorTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(title, "content/seed/shaders")));
     }
 
+    [Theory]
+    [InlineData("NBKE")]
+    [InlineData("NJFE")]
+    [InlineData("NTUE")]
+    public void Prepare_RunsTheListedGamesAtCounterFactor1(string code)
+    {
+        var title = _f.Prepare(_f.Rom(code + ".z64", Our64Fixture.Bytes(1, 2, "GAME", code)));
+
+        Assert.Equal("1\n", Read(title, "content/seed/count-per-op"));
+    }
+
+    [Fact]
+    public void Prepare_LeavesOtherGamesAtOur64sOwnCounterFactor() =>
+        Assert.False(File.Exists(Path.Combine(_f.Prepare(_f.MarioKart()), "content/seed/count-per-op")));
+
     [Fact]
     public void Prepare_WithoutTheReleaseFiles_Throws() =>
         Assert.Throws<FileNotFoundException>(() => WupInjector.Prepare(

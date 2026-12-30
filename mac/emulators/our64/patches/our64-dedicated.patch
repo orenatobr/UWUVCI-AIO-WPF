@@ -197,7 +197,7 @@ index ebab5e3..ead3d2a 100644
  		g_view.missing = g_view.usb ? ROMS_NO_DRIVE : ROMS_NO_FOLDER;
  	} else {
 diff --git a/player/source/main.c b/player/source/main.c
-index 5f47889..a282f6a 100644
+index 5f47889..ca9d896 100644
 --- a/player/source/main.c
 +++ b/player/source/main.c
 @@ -49,6 +49,7 @@
@@ -224,7 +224,7 @@ index 5f47889..a282f6a 100644
  	snprintf(path, sizeof(path), "%s/edges", root);
  	g_edges_switch = !stat(path, &st);
  	if (g_edges_switch)
-@@ -2595,8 +2605,29 @@ static int play_game(int index)
+@@ -2595,16 +2605,39 @@ static int play_game(int index)
  			player_pak_by_caller(0x00400000);
  			report_line("PAK: Armorines: the code asking for a Rumble Pak picks the Pak");
  		}
@@ -255,8 +255,21 @@ index 5f47889..a282f6a 100644
 +		player_pak_rumble_only();
  	/* Resident Evil 2's motor pulses end before a controller read sees them
  	 * (GitHub issue 64, input_wiiu.c). Every Western version by its header
- 	 * name, Biohazard 2 by its checksums. */
-@@ -3236,6 +3267,18 @@ static int emu_thread(int argc, const char **argv)
+-	 * name, Biohazard 2 by its checksums. */
++	 * name, Biohazard 2 by its checksums. Banjo-Kazooie sets its strength by
++	 * running the motor for one VI out of every few: too short to feel here. */
+ 	{
+-		int held = !strncmp(fixname, "Resident Evil II", 16) || (fix->crc1 == 0x7EAE2488 && fix->crc2 == 0x9D40A35A);
++		int held = !strncmp(fixname, "Resident Evil II", 16) || (fix->crc1 == 0x7EAE2488 && fix->crc2 == 0x9D40A35A) ||
++		           !strncmp(fixname, "Banjo-Kazooie", 13);
+ 		input_rumble_short_pulses(held);
+ 		if (held)
+-			report_line("INPUT: each rumble pulse is held (Resident Evil 2's are too short to read)");
++			report_line("INPUT: each rumble pulse is held (this game's are too short to read or feel)");
+ 	}
+ 	/* A Transfer Pak game: a Game Boy game's save from RetroArch, a Virtual
+ 	 * Console inject or OurGB, when there is one, goes in port 1's Transfer
+@@ -3236,6 +3269,18 @@ static int emu_thread(int argc, const char **argv)
  			report_line("AUTOSTART: %s%s", file, autostart < 0 ? " is not in Our ROMs" : "");
  		}
  	}
@@ -275,7 +288,7 @@ index 5f47889..a282f6a 100644
  	/* The updater: where Our64 runs from, and the start-up check (not on the test runs above). */
  	update_startup(autostart < 0 && !g_sweep_s);
  	int mode = autostart >= 0 || g_sweep_s ? (s.mode >= 0 ? s.mode : 0) : run_prompt(&s, damaged, line);
-@@ -3248,7 +3291,15 @@ static int emu_thread(int argc, const char **argv)
+@@ -3248,7 +3293,15 @@ static int emu_thread(int argc, const char **argv)
  	ui_set_mode(mode);
  	input_set_joining(1);
  	if (autostart >= 0) {
@@ -292,7 +305,7 @@ index 5f47889..a282f6a 100644
  		writer_stop();
  		return 0;
  	}
-@@ -3333,6 +3384,8 @@ int main(int argc, char **argv)
+@@ -3333,6 +3386,8 @@ int main(int argc, char **argv)
  	if (!sound)
  		report_line("No sound: AX did not start.");
  	const char *root = report_sd_root();

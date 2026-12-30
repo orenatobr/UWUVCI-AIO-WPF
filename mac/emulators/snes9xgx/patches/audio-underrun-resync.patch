@@ -1,0 +1,22 @@
+diff --git a/source/drivers/wut/WutEmulatorAudio.cpp b/source/drivers/wut/WutEmulatorAudio.cpp
+index 2ffd8c6..6cd378d 100644
+--- a/source/drivers/wut/WutEmulatorAudio.cpp
++++ b/source/drivers/wut/WutEmulatorAudio.cpp
+@@ -212,8 +212,15 @@ void WutEmulatorAudio::syncQueuedFrames() {
+ 	uint32_t hwFrame = AXGetVoiceCurrentOffsetEx(voiceL, ringL);
+ 	uint32_t consumed = (hwFrame - lastHwFrame + RING_FRAMES) % RING_FRAMES;
+ 
+-	if (consumed > queuedFrames)
+-		consumed = queuedFrames;
++	// Underrun: the playhead passed what was written. Keeping count from here
++	// would leave it ahead of writeOffset for good, and the writer would keep
++	// lapping it (noise that builds up). Restart: the voices re-arm once enough
++	// is queued again.
++	if (consumed > queuedFrames) {
++		stop();
++		queuedFrames = 0;
++		return;
++	}
+ 
+ 	queuedFrames -= consumed;
+ 	lastHwFrame = hwFrame;

@@ -25,6 +25,8 @@ build date and time written in its log header.
   (its default), so the Pro did nothing in game.
 - `sharp-filter-off-on-cemu.patch`: Cemu cannot compile the Sharp Bilinear shader and shows a black screen, so the filter is
   left out when running in Cemu. On the console it is the emulator's own code path and default.
+- `audio-underrun-resync.patch`: after one long enough stall the audio playhead stayed ahead of the writer, which then kept
+  lapping it: noise that builds up, a stutter, and again. The voices now restart on an underrun.
 
 ## our64 patch
 

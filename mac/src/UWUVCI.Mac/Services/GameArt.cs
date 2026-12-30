@@ -12,7 +12,7 @@ namespace UWUVCI.Mac.Services;
 /// <param name="Names">File, database and header names, used to search libretro-thumbnails.</param>
 /// <param name="Region">"USA", "Europe" or "Japan".</param>
 /// <param name="Players">Number of players for the "Players" line of the TV screen, 0 when not known.</param>
-/// <param name="Console">NES, SNES or N64, which decides where the pictures come from and the Virtual Console frame around them.</param>
+/// <param name="Console">NES, SNES, N64 or Genesis, which decides where the pictures come from and the Virtual Console frame around them.</param>
 public sealed record ArtRequest(string GameCode, string MenuName, IReadOnlyList<string> Names, string Region, int Players = 0,
     GameConsole Console = GameConsole.N64);
 
@@ -28,6 +28,7 @@ public static partial class GameArt
 {
     private const string Community = "https://raw.githubusercontent.com/UWUVCI-PRIME/UWUVCI-IMAGES/master/n64/";
     private const string Libretro = "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_64/master/";
+    private const string LibretroGenesis = "https://raw.githubusercontent.com/libretro-thumbnails/Sega_-_Mega_Drive_-_Genesis/master/";
     private const string LibretroNes = "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Entertainment_System/master/";
     private const string LibretroSnes = "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/master/";
     private const int MaxNameLength = 100;
@@ -56,7 +57,8 @@ public static partial class GameArt
     private static byte[]? Frame(ArtRequest request)
     {
         if (request.Console == GameConsole.N64) return null;
-        var name = request.Console == GameConsole.Nes ? "NES.png"
+        var name = request.Console == GameConsole.Genesis ? "vc-tv-genesis.png"
+            : request.Console == GameConsole.Nes ? "NES.png"
             : request.Region switch { "Europe" => "SNES-PAL.png", "Japan" => "SFAM.png", _ => "SNES-USA.png" };
         using var stream = typeof(GameArt).Assembly.GetManifestResourceStream(name)
             ?? throw new InvalidOperationException($"Embedded {name} is missing.");
@@ -75,7 +77,7 @@ public static partial class GameArt
     /// <param name="ct">Cancels the downloads.</param>
     public static async Task<GameArtFiles> FetchAsync(HttpClient http, string cacheDir, ArtRequest request, CancellationToken ct)
     {
-        // UWUVCI-IMAGES is by N64 game code; a NES or SNES request has none.
+        // UWUVCI-IMAGES is by N64 game code; a request for another console has none.
         var (icon, tv) = await FromCommunityAsync(http, cacheDir, request.GameCode, ct).ConfigureAwait(false);
         var community = icon is not null || tv is not null;
         var libretro = false;
@@ -144,8 +146,9 @@ public static partial class GameArt
 
     private static async Task<string?> FromLibretroAsync(HttpClient http, string cacheDir, ArtRequest request, Slot slot, CancellationToken ct)
     {
-        // NES box art stands upright and loses its top and bottom in the square icon; the Virtual Console's NES icons are title screens.
-        var folders = request.Console == GameConsole.Nes && slot.Kind == Kind.Icon ? "tsb" : slot.Folders;
+        // NES and Genesis boxes stand upright and lose their top and bottom in the square icon, and a US Genesis box has a "GENESIS"
+        // strip down one side: their icons are title screens, as the Virtual Console's NES icons are.
+        var folders = request.Console is GameConsole.Nes or GameConsole.Genesis && slot.Kind == Kind.Icon ? "tsb" : slot.Folders;
         foreach (var kind in folders)
         {
             if (LibretroArt.Find(request.Names, request.Region, kind, request.Console) is not { } name) continue;
@@ -154,10 +157,10 @@ public static partial class GameArt
             var folder = kind switch { 'b' => "Named_Boxarts/", 't' => "Named_Titles/", 's' => "Named_Snaps/", _ => "Named_Logos/" };
             try
             {
-                var repository = request.Console switch { GameConsole.Nes => LibretroNes, GameConsole.Snes => LibretroSnes, _ => Libretro };
+                var repository = request.Console switch { GameConsole.Genesis => LibretroGenesis, GameConsole.Nes => LibretroNes, GameConsole.Snes => LibretroSnes, _ => Libretro };
                 var bytes = await DownloadAsync(http, repository + folder, name + ".png", ct).ConfigureAwait(false);
                 if (bytes is null) continue;
-                // A NES or SNES screen is stretched to 4:3 first, as a TV showed it. One ArtComposer refuses is left to be refused below.
+                // A NES, SNES or Genesis screen is stretched to 4:3 first, as a TV showed it. One ArtComposer refuses is left to be refused below.
                 if (request.Console != GameConsole.N64 && kind is 't' or 's') bytes = ArtComposer.As4By3(bytes) ?? bytes;
                 var composed = Compose(slot, bytes, request);
                 if (composed is not null) return await SaveAsync(path, composed, ct).ConfigureAwait(false);

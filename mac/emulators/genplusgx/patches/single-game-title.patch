@@ -1,0 +1,298 @@
+diff --git a/gx/config.c b/gx/config.c
+index b631e39..de26341 100644
+--- a/gx/config.c
++++ b/gx/config.c
+@@ -261,6 +261,9 @@ static int config_load(void)
+ 
+ void config_save(void)
+ {
++#ifdef HW_WUP
++  if (bundle_rom[0]) return;
++#endif
+   /* open configuration file */
+   char fname[MAXPATHLEN];
+   sprintf (fname, "%s/config.ini", DEFAULT_PATH);
+@@ -495,7 +498,11 @@ void config_default(void)
+   pico32x_config_default();
+ 
+   /* try to restore user config */
++#ifdef HW_WUP
++  int loaded = bundle_rom[0] ? 0 : config_load();
++#else
+   int loaded = config_load();
++#endif
+   
+ #ifdef HW_RVL
+   /* initialize WPAD timeout */
+@@ -539,12 +546,34 @@ void config_default(void)
+   /* inform user if default config is used */
+   if (!loaded)
+   {
++#ifdef HW_WUP
++    if (!bundle_rom[0])
++#endif
+     GUI_WaitPrompt("Warning","Default Settings restored");
+     gx_input_SetDefault();
+   }
+ 
++#ifdef HW_WUP
++  if (bundle_rom[0])
++  {
++    config.aspect = 1;               /* the 4:3 area itself is set by game_rect (wiiu_video.c) */
++    config.overscan = 0;             /* no console border: the game fills the area */
++    config.bilinear = 2;             /* SHARP */
++    config.autocrop = 0;
++    config.bezel[0] = 0;
++    config.ntsc = 0;
++    config.lcd = 0;
++    config.xshift = config.yshift = 0;
++    config.h40_extra_columns = 0;    /* no widescreen hack */
++    config.s_auto |= 1;              /* load and write the cartridge's save */
++  }
++#endif
++
+   /* default emulated inputs */
+   input.system[0] = SYSTEM_GAMEPAD;
+   input.system[1] = (config.input[1].device != -1) ? SYSTEM_GAMEPAD : NO_SYSTEM;
++#ifdef HW_WUP
++  if (bundle_rom[0]) input.system[1] = SYSTEM_GAMEPAD;
++#endif
+   input_init();
+ }
+diff --git a/gx/fileio/history.c b/gx/fileio/history.c
+index a28219f..c650a19 100644
+--- a/gx/fileio/history.c
++++ b/gx/fileio/history.c
+@@ -92,6 +92,9 @@ void history_add_file(char *filepath, char *filename, u8 filetype)
+ 
+ void history_save()
+ {
++#ifdef HW_WUP
++  if (bundle_rom[0]) return;
++#endif
+   /* open file */
+   char fname[MAXPATHLEN];
+   sprintf (fname, "%s/history.ini", DEFAULT_PATH);
+diff --git a/gx/gamesettings.c b/gx/gamesettings.c
+index fb4ca1a..bfb56d8 100644
+--- a/gx/gamesettings.c
++++ b/gx/gamesettings.c
+@@ -254,6 +254,9 @@ int gamesettings_active(void)
+ 
+ void gamesettings_save(void)
+ {
++#ifdef HW_WUP
++  if (bundle_rom[0]) return;
++#endif
+   char path[MAXPATHLEN];
+   unsigned int i;
+   FILE *fp;
+@@ -286,6 +289,9 @@ void gamesettings_save(void)
+ 
+ void gamesettings_load(void)
+ {
++#ifdef HW_WUP
++  if (bundle_rom[0]) return;
++#endif
+   char path[MAXPATHLEN];
+ 
+   /* back to the global options */
+diff --git a/gx/gx_input.c b/gx/gx_input.c
+index 3797d35..956b2e6 100644
+--- a/gx/gx_input.c
++++ b/gx/gx_input.c
+@@ -1827,6 +1827,28 @@ void gx_input_SetDefault(void)
+   while (i < 4);
+ #endif
+ 
++#ifdef HW_WUP
++  if (bundle_rom[0])
++  {
++    for (i=0; i<4; i++)
++    {
++      u32 *classic = config.wpad_keymap[4*WPAD_EXP_CLASSIC + i];
++      classic[KEY_BUTTONA] = WPAD_CLASSIC_BUTTON_A;
++      classic[KEY_BUTTONB] = WPAD_CLASSIC_BUTTON_B;
++      classic[KEY_BUTTONC] = WPAD_CLASSIC_BUTTON_Y;
++      classic[KEY_BUTTONX] = WPAD_CLASSIC_BUTTON_X;
++      classic[KEY_BUTTONY] = WPAD_CLASSIC_BUTTON_FULL_L;
++      classic[KEY_BUTTONZ] = WPAD_CLASSIC_BUTTON_FULL_R;
++    }
++    config.wpad_keymap[4*3][KEY_BUTTONA] = WIIDRC_BUTTON_A;
++    config.wpad_keymap[4*3][KEY_BUTTONB] = WIIDRC_BUTTON_B;
++    config.wpad_keymap[4*3][KEY_BUTTONC] = WIIDRC_BUTTON_Y;
++    config.wpad_keymap[4*3][KEY_BUTTONX] = WIIDRC_BUTTON_X;
++    config.wpad_keymap[4*3][KEY_BUTTONY] = WIIDRC_BUTTON_L;
++    config.wpad_keymap[4*3][KEY_BUTTONZ] = WIIDRC_BUTTON_R;
++  }
++#endif
++
+   /* Autodetect Gamecube Controllers */
+   VIDEO_WaitVSync();
+   exp = PAD_ScanPads();
+@@ -2019,6 +2041,44 @@ void gx_input_Config(u8 chan, u8 device, u8 type)
+ 
+ }
+ 
++#ifdef HW_WUP
++/* Player 1 is the first Pro Controller that is on, else the GamePad. Player 2 is
++   the second Pro Controller, else the GamePad, else another Wii controller. */
++static void bundle_assign_pads(void)
++{
++  int chan, pros = 0, pro[2] = {0, 0};
++  for (chan = 0; chan < 4; chan++)
++  {
++    const wiiu_wpad_state *s = wiiu_wpad(chan);
++    if (s->connected && (s->ext == WIIU_EXT_PRO) && (pros < 2)) pro[pros++] = chan;
++  }
++
++  if (pros)
++  {
++    config.input[0].device = 3;
++    config.input[0].port = pro[0];
++    config.input[1].device = (pros > 1) ? 3 : 4;
++    config.input[1].port = (pros > 1) ? pro[1] : 0;
++    return;
++  }
++
++  config.input[0].device = 4;
++  config.input[0].port = 0;
++  config.input[1].device = -1;
++  for (chan = 0; chan < 4; chan++)
++  {
++    u32 exp = 255;
++    WPAD_Probe(chan, &exp);
++    if (exp != 255)
++    {
++      config.input[1].device = (exp == WPAD_EXP_CLASSIC) ? 3 : (exp == WPAD_EXP_NUNCHUK) ? 2 : 1;
++      config.input[1].port = chan;
++      break;
++    }
++  }
++}
++#endif
++
+ void gx_input_UpdateEmu(void)
+ {
+   /* Update GC controllers status */
+@@ -2029,6 +2089,8 @@ void gx_input_UpdateEmu(void)
+   WPAD_ScanPads();
+ 
+ #ifdef HW_WUP
++  if (bundle_rom[0]) bundle_assign_pads();
++
+   /* Fast-forward on and off: R3 (GamePad, Pro Controller), - and + (Wii
+      Remote, Classic Controller). Not with HOME, which the Wii U takes. */
+   {
+diff --git a/gx/main.c b/gx/main.c
+index 71a4443..1f5cb8e 100644
+--- a/gx/main.c
++++ b/gx/main.c
+@@ -396,7 +396,7 @@ void reloadrom(void)
+ 
+ #ifdef HW_WUP
+   /* RetroAchievements: the game is told before the cheats change its ROM */
+-  cheevos_game_start();
++  if (!bundle_rom[0]) cheevos_game_start();
+ #endif
+ 
+   /* Sega 32X game: loaded by PicoDrive already (gx/pico32x.c) */
+@@ -543,6 +543,20 @@ void shutdown(void)
+ const char *wiiu_app_version(void) { return WIIU_VERSION; }
+ #endif
+ 
++#ifdef HW_WUP
++char bundle_rom[256];
++
++/* /vol/content is named with the fs: device, as sd: is the default one */
++static void bundle_load(void)
++{
++  FILE *fp = fopen("fs:/vol/content/genplusgx.ini", "r");
++  if (!fp) return;
++  if (fgets(bundle_rom, sizeof(bundle_rom), fp))
++    bundle_rom[strcspn(bundle_rom, "\r\n")] = 0;
++  fclose(fp);
++}
++#endif
++
+ int main (int argc, char *argv[])
+ {
+ #ifdef HW_RVL
+@@ -745,6 +759,9 @@ int main (int argc, char *argv[])
+     ext = (external_t *)calloc(1, sizeof(external_t));
+     if (!ext) return (0);
+   }
++#endif
++#ifdef HW_WUP
++  bundle_load();
+ #endif
+   history_default();
+   config_default();
+@@ -752,11 +769,21 @@ int main (int argc, char *argv[])
+ 
+ #ifdef HW_WUP
+   /* RetroAchievements: the login with the token kept, if any */
+-  cheevos_init();
++  if (!bundle_rom[0]) cheevos_init();
+ #endif
+ 
+   /* file autoloading */
+   int autoload = config.autoload;
++#ifdef HW_WUP
++  if (bundle_rom[0])
++  {
++    /* the only recent game, without writing the history to the SD card */
++    autoload = 1;
++    snprintf(history.entries[0].filepath, MAXJOLIET, "fs:/vol/content/");
++    snprintf(history.entries[0].filename, MAXJOLIET, "%s", bundle_rom);
++    history.entries[0].filetype = 0;
++  }
++#endif
+ 
+   /* autodetect loader arguments */
+   if ((argc >= 3) && (argv[1] != NULL) && (argv[2] != NULL))
+@@ -793,8 +820,11 @@ int main (int argc, char *argv[])
+   /* the leftovers of an update not installed, and a look for a newer
+      version on GitHub (wiiu/wiiu_update.c): it runs while the disclaimer
+      is read, the notice is in the main menu as soon as it shows */
+-  wiiu_update_cleanup();
+-  wiiu_update_check_background();
++  if (!bundle_rom[0])
++  {
++    wiiu_update_cleanup();
++    wiiu_update_check_background();
++  }
+ #endif
+ 
+   /* show disclaimer before entering menu */
+diff --git a/gx/osd.h b/gx/osd.h
+index bebdde4..372b4b5 100644
+--- a/gx/osd.h
++++ b/gx/osd.h
+@@ -52,7 +52,9 @@
+ /* where the saves folder is: DEFAULT_PATH on the SD card, or on the USB drive
+    with the Saves Device setting on USB */
+ extern const char *saves_base(void);
+-extern void saves_base_reset(void);
++extern void saves_base_reset(void);
++/* title of one game: its ROM is in /vol/content (main.c). Empty otherwise */
++extern char bundle_rom[256];
+ #define SAVES_BASE saves_base()
+ #else
+ #define SAVES_BASE DEFAULT_PATH
+diff --git a/wiiu/wiiu_video.c b/wiiu/wiiu_video.c
+index a08555d..f3284ff 100644
+--- a/wiiu/wiiu_video.c
++++ b/wiiu/wiiu_video.c
+@@ -1544,6 +1544,11 @@ static SDL_Rect game_rect(void)
+ {
+   SDL_Rect r;
+   int xscale, yscale;
++  if (bundle_rom[0])
++  {
++    r.x = 80; r.y = 0; r.w = 480; r.h = 480;
++    return r;
++  }
+   aspect_ratio(&xscale, &yscale);
+   r.w = xscale * 2;
+   r.h = yscale * 4;

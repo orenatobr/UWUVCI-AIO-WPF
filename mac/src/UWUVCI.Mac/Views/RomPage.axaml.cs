@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using UWUVCI.Core.Injection;
 using UWUVCI.Mac.ViewModels;
 
 namespace UWUVCI.Mac.Views;
@@ -23,7 +24,14 @@ public sealed partial class RomPage : UserControl
 
     private async void OnChoose(object? sender, RoutedEventArgs e)
     {
-        var path = await Pickers.OpenFileAsync(this, "Choose a ROM", Vm?.IsNes == true ? Pickers.NesRoms : Vm?.IsSnes == true ? Pickers.SnesRoms : Pickers.Roms);
+        var roms = Vm?.Console switch
+        {
+            GameConsole.Nes => Pickers.NesRoms,
+            GameConsole.Snes => Pickers.SnesRoms,
+            GameConsole.Genesis => Pickers.GenesisRoms,
+            _ => Pickers.Roms,
+        };
+        var path = await Pickers.OpenFileAsync(this, "Choose a ROM", roms);
         if (path is not null) Vm?.SetRom(path);
     }
 

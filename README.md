@@ -5,7 +5,7 @@
  ## macOS (Apple Silicon)
 
  This fork adds a native macOS app in [`mac/`](mac/README.md). It runs without Wine, packs titles with a
- managed encrypter. It builds NES titles around the bundled FCE Ultra GX, SNES titles around Snes9x GX and N64 titles around Our64, with no base. Install it with:
+ managed encrypter. It builds NES titles around the bundled FCE Ultra GX, SNES titles around Snes9x GX, N64 titles around Our64 and Genesis titles around Genesis Plus GX, with no base. Install it with:
 
  ```
  curl -fsSL https://raw.githubusercontent.com/orenatobr/UWUVCI-AIO-WPF/main/mac/install.sh | bash
@@ -25,20 +25,17 @@
 
  ## Systems Supported
  
- * DS
- * GBA
  * N64
  * Snes
  * Nes
- * Turbo Grafx
- * MSX
+ * Genesis
 
 Wii and GameCube injects are not part of this project: use TeconMoon's injector for those.
  
  ## Questions and Concerns
  
- Check out our discord:
- * https://discord.gg/mPZpqJJVmZ
+ Contact:
+ * https://orenatobr.com
  
  Written help:
  * [UWUVCI guides](https://uwuvci-prime.github.io/UWUVCI-Resources/)

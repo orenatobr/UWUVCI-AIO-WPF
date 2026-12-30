@@ -5,12 +5,25 @@ The app builds its titles around an emulator instead of a Virtual Console base. 
 
 | Folder | Emulator | Upstream source | License |
 |---|---|---|---|
+| `genplusgx/` | Genesis Plus GX ULTIMATE for Wii U | [cassiojsl/Genesis-Plus-GX-ULTIMATE-for-Wii-U](https://github.com/cassiojsl/Genesis-Plus-GX-ULTIMATE-for-Wii-U), tag `wiiu-v1.4.0`, commit `a2e2da2` | [Non-commercial](genplusgx/LICENSE.txt); a modified build must come with its complete source |
 | `fceugx/` | FCE Ultra GX 4.1.0 | [dborth/fceugx](https://github.com/dborth/fceugx), tag `4.1.0` | GPL (FCEUX core) |
 | `snes9xgx/` | Snes9x GX 5.1.0 | [dborth/snes9xgx](https://github.com/dborth/snes9xgx), tag `5.1.0` | GPL; its Snes9x core is free for non-commercial use only |
 | `our64/` | Our64 1.4.0 | [Ch0nbo/Our64](https://github.com/Ch0nbo/Our64), commit `a1d9cc4` | GPL-2.0-or-later. It carries Not64 and GLideN64 (GPL-2.0), CafeGLSL (MIT), FatFs (BSD style), cheat list `mupencheat.txt` (GPL-2.0-or-later) |
 
 Each `build.sh` needs Docker. The Snes9x GX and Our64 binaries have run on a Wii U. A rebuild of Our64 differs from the committed one only in the
 build date and time written in its log header.
+
+## genplusgx patch
+
+`single-game-title.patch` (the sources use CRLF line endings, so the patch does too):
+
+- One game mode: a title that has `content/genplusgx.ini` starts the ROM named in it. Nothing but saves is written to the SD card:
+  no configuration, history or per game settings.
+- Fixed settings: 4:3 and the sharp filter, no borders, no update check and no RetroAchievements.
+- A Wii U Pro Controller that is on is Player 1, and the GamePad is then Player 2.
+- The buttons listed in [the app's README](../README.md#sega-genesis), with no turbo.
+
+With no such file it is the plain port.
 
 ## fceugx patches
 

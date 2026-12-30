@@ -1,4 +1,5 @@
 using SkiaSharp;
+using UWUVCI.Core.Genesis;
 using UWUVCI.Core.N64;
 using UWUVCI.Core.Nes;
 using UWUVCI.Core.Snes;
@@ -26,7 +27,7 @@ public static class WupInjector
     /// <summary>Builds the unpacked title in a work folder and returns it.</summary>
     public static string Prepare(InjectRequest req, string workRoot, IProgress<InjectProgress>? progress = null)
     {
-        if (req.Console is not (GameConsole.Nes or GameConsole.Snes or GameConsole.N64))
+        if (req.Console is not (GameConsole.Nes or GameConsole.Snes or GameConsole.N64 or GameConsole.Genesis))
             throw new NotSupportedException($"{req.Console} injection is not available in the macOS build yet.");
         if (!File.Exists(req.RomPath)) throw new FileNotFoundException("ROM not found.", req.RomPath);
 
@@ -36,6 +37,7 @@ public static class WupInjector
         progress?.Report(new InjectProgress(25, "Building the title..."));
         if (req.Console == GameConsole.Nes) NesInjector.Inject(work, req.RomPath, req.GameName);
         else if (req.Console == GameConsole.Snes) SnesInjector.Inject(work, req.RomPath, req.GameName);
+        else if (req.Console == GameConsole.Genesis) GenesisInjector.Inject(work, req.RomPath, req.GameName);
         else Our64Injector.Inject(work, req.RomPath, req.GameName, req.Our64Dir);
         progress?.Report(new InjectProgress(70, "Converting images..."));
         WriteImages(req, Path.Combine(work, "meta"));

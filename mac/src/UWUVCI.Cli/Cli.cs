@@ -15,6 +15,10 @@ public static class Cli
             Build the unpacked NES title around the bundled FCE Ultra GX, in <out-dir>/base. Run its code/fceugx-wiiu.rpx in Cemu to test it.
         uwuvci-cli nes-pack <rom> <name> <out-dir> --key <32 hex> [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
             Same, then encrypt into an installable title with your Wii U common key.
+        uwuvci-cli genesis-layout <rom> <name> <out-dir> [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
+            Build the unpacked Genesis title around the bundled Genesis Plus GX, in <out-dir>/base. Run its code/genplusgx-wiiu.rpx in Cemu to test it.
+        uwuvci-cli genesis-pack <rom> <name> <out-dir> --key <32 hex> [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
+            Same, then encrypt into an installable title with your Wii U common key.
         uwuvci-cli snes-layout <rom> <name> <out-dir> [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
             Build the unpacked SNES title around the bundled Snes9x GX, in <out-dir>/base. Run its code/snes9xgx-wiiu.rpx in Cemu to test it.
         uwuvci-cli snes-pack <rom> <name> <out-dir> --key <32 hex> [--icon <png>] [--boot-tv <png>] [--boot-drc <png>] [--logo <png>]
@@ -36,6 +40,8 @@ public static class Cli
                 ["n64-pack", var rom, var name, var outDir, ..var rest] => Build(GameConsole.N64, rom, name, outDir, rest, true, output),
                 ["nes-layout", var rom, var name, var outDir, ..var rest] => Build(GameConsole.Nes, rom, name, outDir, rest, false, output),
                 ["nes-pack", var rom, var name, var outDir, ..var rest] => Build(GameConsole.Nes, rom, name, outDir, rest, true, output),
+                ["genesis-layout", var rom, var name, var outDir, ..var rest] => Build(GameConsole.Genesis, rom, name, outDir, rest, false, output),
+                ["genesis-pack", var rom, var name, var outDir, ..var rest] => Build(GameConsole.Genesis, rom, name, outDir, rest, true, output),
                 ["snes-layout", var rom, var name, var outDir, ..var rest] => Build(GameConsole.Snes, rom, name, outDir, rest, false, output),
                 ["snes-pack", var rom, var name, var outDir, ..var rest] => Build(GameConsole.Snes, rom, name, outDir, rest, true, output),
                 _ => Fail(error, Usage),

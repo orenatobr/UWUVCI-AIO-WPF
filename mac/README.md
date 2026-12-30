@@ -17,11 +17,11 @@ It downloads the latest release, checks its SHA-256, installs `UWUVCI.app` into 
 
 ## Scope
 
-NES, Super Nintendo and Nintendo 64 work today. Game Boy Advance, Nintendo DS, TurboGrafx-16 and MSX are listed in the picker but disabled, because Core does not implement them yet. Wii and GameCube are left out on purpose: inject those with TeconMoon's injector. Each card has a small line art icon (a pad, handheld or keyboard silhouette drawn as vector geometry, no logos) in its own accent colour.
+NES, Super Nintendo, Nintendo 64 and Sega Genesis work today. Game Boy Advance, Nintendo DS, TurboGrafx-16 and MSX are listed in the picker but disabled, because Core does not implement them yet. Wii and GameCube are left out on purpose: inject those with TeconMoon's injector. Each card has a small line art icon (a pad, handheld or keyboard silhouette drawn as vector geometry, no logos) in its own accent colour.
 
 The flow is a single window with a step list: console, ROM, name and images, output. You can drop a ROM or choose one, and a card shows what was detected (game, region, players, how the picture will look).
 
-Each title carries its own emulator and the ROM: [FCE Ultra GX](https://github.com/dborth/fceugx) for NES, [Snes9x GX](https://github.com/dborth/snes9xgx) for Super Nintendo, [Our64](https://github.com/Ch0nbo/Our64) for Nintendo 64. No Virtual Console base and no title key: only the common key, to pack. The emulators are inside the app; their patches and build scripts are in [`emulators/`](emulators/README.md).
+Each title carries its own emulator and the ROM: [FCE Ultra GX](https://github.com/dborth/fceugx) for NES, [Snes9x GX](https://github.com/dborth/snes9xgx) for Super Nintendo, [Our64](https://github.com/Ch0nbo/Our64) for Nintendo 64, [Genesis Plus GX](https://github.com/cassiojsl/Genesis-Plus-GX-ULTIMATE-for-Wii-U) for Sega Genesis. No Virtual Console base and no title key: only the common key, to pack. The emulators are inside the app; their patches and build scripts are in [`emulators/`](emulators/README.md).
 
 Settings are stored in `~/Library/Application Support/UWUVCI/settings.json` with file mode 600. The log is `~/Library/Logs/UWUVCI/uwuvci.log`. Keys are never written to the log. Title keys and bases saved by earlier versions are no longer used; the keys stay in `settings.json` and the bases in `~/Library/Application Support/UWUVCI/bases`, which you can delete.
 
@@ -55,6 +55,22 @@ A SNES title is Snes9x GX 5.1.0 with the ROM (`.sfc` or `.smc`) and that game's 
   Virtual Console frames of the Windows app.
 - The boot movie is a second of black and the boot sound is silence, both made for this app. The console needs the movie (error 157-1101
   without it).
+
+## Sega Genesis
+
+A Genesis title is Genesis Plus GX (the ULTIMATE Wii U port) with the ROM (`.md`, `.gen` or `.bin` with a cartridge header) in the title's `content/`.
+Interleaved `.smd` dumps and 32X games are refused.
+
+- Boots straight into the game, 4:3 on the 16:9 screens (TV and GamePad), with sharp pixels.
+- No per game settings: the emulator reads the region and the 3 or 6 button pad from the ROM.
+- A Wii U Pro Controller that is on is Player 1, and the GamePad is then Player 2.
+- A, B and Y are A, B and C. On a 6 button game X, L and R are X, Y and Z. + is Start, - is Mode.
+- Only the saves go to the SD card, in `sd:/wiiu/apps/genplusultimate/saves`, named after the ROM. HOME opens the emulator's menu;
+  what is changed there lasts until the title is closed.
+- Art is from [libretro-thumbnails](https://github.com/libretro-thumbnails/Sega_-_Mega_Drive_-_Genesis), inside a Virtual Console
+  frame drawn for this app (the Windows app has none for Genesis). The icon is the title screen.
+- The boot movie and sound are the same as for Super Nintendo.
+- Genesis Plus GX is free for non-commercial use only: see [its license](emulators/genplusgx/LICENSE.txt).
 
 ## Nintendo 64
 

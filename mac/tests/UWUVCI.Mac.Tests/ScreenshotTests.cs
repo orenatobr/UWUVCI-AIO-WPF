@@ -75,6 +75,14 @@ public class ScreenshotTests
     });
 
     [Fact]
+    public Task GenesisRomDetected_Light() => Render("15-genesis-rom-light", ThemeVariant.Light, (f, vm) =>
+    {
+        vm.SelectConsoleCommand.Execute(vm.Consoles.Single(c => c.Console == GameConsole.Genesis));
+        f.Vm.SetRom(f.Dir.File("Super Game (USA).md", GenesisTests.Image()));
+        vm.Step = WizardStep.Rom;
+    });
+
+    [Fact]
     public Task ConsolePage_Light() => Render("01-console-light", ThemeVariant.Light, (_, vm) => SelectN64(vm));
 
     [Fact]

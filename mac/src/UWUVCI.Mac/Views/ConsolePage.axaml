@@ -7,7 +7,7 @@
     <StackPanel Spacing="4">
       <TextBlock Text="Choose a console" Classes="title" />
       <TextBlock Classes="muted"
-                 Text="Pick the system your game runs on. The macOS build does NES, Super Nintendo and Nintendo 64." />
+                 Text="Pick the system your game runs on. The macOS build does NES, Super Nintendo, Nintendo 64 and Sega Genesis." />
     </StackPanel>
 
     <ItemsControl ItemsSource="{Binding Consoles}" AutomationProperties.Name="Consoles">

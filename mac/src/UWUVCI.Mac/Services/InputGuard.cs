@@ -21,6 +21,12 @@ public static class InputGuard
     /// <summary>Accepted ROM extensions.</summary>
     public static readonly string[] RomExtensions = [".z64", ".v64", ".n64"];
 
+    /// <summary>Largest Genesis ROM the app reads (8 MiB).</summary>
+    public const long MaxGenesisRomBytes = 8L * 1024 * 1024;
+
+    /// <summary>Accepted Genesis ROM extensions.</summary>
+    public static readonly string[] GenesisExtensions = [".md", ".gen", ".bin"];
+
     /// <summary>Largest NES ROM the app reads (8 MiB).</summary>
     public const long MaxNesRomBytes = 8L * 1024 * 1024;
 

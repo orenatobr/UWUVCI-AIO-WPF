@@ -89,7 +89,7 @@ index d0f5d68..833c4b2 100644
   * (Zach, 2026-10-19): every port whose controller is gone is free again.
   * How many were freed. */
 diff --git a/player/source/input_wiiu.c b/player/source/input_wiiu.c
-index 92bcc25..81d32fd 100644
+index 92bcc25..f2e6a08 100644
 --- a/player/source/input_wiiu.c
 +++ b/player/source/input_wiiu.c
 @@ -207,9 +207,12 @@ int input_connected_count(void)
@@ -172,6 +172,15 @@ index 92bcc25..81d32fd 100644
  		}
  		uint32_t pressed = raw[id].buttons & ~g_last[id];
  		g_last[id] = raw[id].buttons;
+@@ -571,6 +606,8 @@ void input_read(void)
+ 		r.buttons &= ~g_withheld[id];
+ 		g_keys[port] = input_eval(&g_maps[g_type[id]], &r);
+ 	}
++	int first = g_ports.owner[0];
++	ui_pro_first(first >= 0 && g_type[first] == INPUT_PRO);
+ }
+ 
+ void input_set_joining(int on) { g_joining = on; }
 diff --git a/player/source/library_wiiu.c b/player/source/library_wiiu.c
 index ebab5e3..ead3d2a 100644
 --- a/player/source/library_wiiu.c
@@ -197,7 +206,7 @@ index ebab5e3..ead3d2a 100644
  		g_view.missing = g_view.usb ? ROMS_NO_DRIVE : ROMS_NO_FOLDER;
  	} else {
 diff --git a/player/source/main.c b/player/source/main.c
-index 5f47889..a9a7f5d 100644
+index 5f47889..deb7e6f 100644
 --- a/player/source/main.c
 +++ b/player/source/main.c
 @@ -49,6 +49,7 @@
@@ -208,7 +217,42 @@ index 5f47889..a9a7f5d 100644
  
  #include <malloc.h>
  #include <gx2/event.h>
-@@ -1733,6 +1734,15 @@ static void read_test_switches(const char *root)
+@@ -584,6 +585,8 @@ int player_sync_before(void) { return g_sync_before; }
+ 
+ /* The last VI had no idle time: the game is behind real time. */
+ static int g_vi_late;
++/* The last VI moved the schedule: more than two vsyncs behind (the TV clock only). */
++static int g_vi_moved;
+ 
+ /* How far emulated time is ahead of real time: the last VI's real time plus
+  * the part of a VI period the CPU has run since, minus now. A game behind
+@@ -965,6 +968,7 @@ void new_vi(void)
+ 	g_audio_wait_per_vi += (idle_us - g_audio_wait_per_vi) / 16;
+ 	OSTime now = OSGetSystemTime();
+ 	uint32_t vs_count;
++	g_vi_moved = 0; /* ponytail: without the TV clock the cap stays fixed */
+ 	OSTime vs_t;
+ 	if (g_tv_clock && video_tv_vsync(&vs_count, &vs_t)) {
+ 		/* The vsync now, counted on from the last one known; this VI is due at
+@@ -983,7 +987,8 @@ void new_vi(void)
+ 		 * after one vsync starved audio where Conker is CPU-bound: 10 underruns
+ 		 * a minute instead of 1 (2026-11-05). */
+ 		if ((int32_t)(k_now - g_tv_vi_k) > 2 || (int32_t)(g_tv_vi_k - k_now) > 4) {
+-			g_tvp.behind += (int32_t)(k_now - g_tv_vi_k) > 2;
++			g_vi_moved = (int32_t)(k_now - g_tv_vi_k) > 2;
++			g_tvp.behind += g_vi_moved;
+ 			g_tvp.ahead += (int32_t)(g_tv_vi_k - k_now) > 4;
+ 			g_tv_vi_k = k_now;
+ 		}
+@@ -1019,6 +1024,7 @@ void new_vi(void)
+ 	} else if (now - g_next_vi > 4 * g_vi_period)
+ 		g_next_vi = now;
+ 	g_vi_late = idle_us < 1000;
++	gfx_task_cap_vi(g_vi_moved);
+ 	/* The controllers again after the wait, so the frame the game runs next
+ 	 * gets input from now, not from before the sleep: Smash slept ~6.7 ms a
+ 	 * VI between the read above (HOME, pauses) and its next frame (400 ms a
+@@ -1733,6 +1739,15 @@ static void read_test_switches(const char *root)
  	}
  	snprintf(path, sizeof(path), "%s/capture-at-start", root);
  	g_capture_at_start = !stat(path, &st);
@@ -224,20 +268,33 @@ index 5f47889..a9a7f5d 100644
  	snprintf(path, sizeof(path), "%s/edges", root);
  	g_edges_switch = !stat(path, &st);
  	if (g_edges_switch)
-@@ -2410,7 +2420,11 @@ static int play_game(int index)
- 	 * VIs a second with 6-31 audio underruns per 10 s; at 24, 59.3 and 1;
- 	 * with no cap the game fell to 22 frames a second (console, 2026-11-18).
- 	 * The N64 ends the rap's tasks at 16-23 ms (ares). */
+@@ -2400,17 +2415,14 @@ static int play_game(int index)
+ 	 * DK64's below) stops the game just the same while a long task runs, and
+ 	 * lets the usual 10-15 ms ones run beside the CPU. */
+ 	const int rayman2 = !strncmp(fixname, "Rayman 2", 8);
+-	/* DK64: its graphics tasks took up to 33 ms of emulated time here, waiting
+-	 * on the decoder, against 16-23 ms on the N64 (ares, DK Rap); the rap's
+-	 * frames went to 3 VIs and it fell behind its music: 20-26 game frames a
+-	 * second where ares holds 30 (issue 28). With the CPU waiting for a task
+-	 * still in flight at 16 ms it held 30, at 59.9 VIs a second (console,
+-	 * 2026-11-15). Every region is "DONKEY KONG 64". 24 ms, not 16: at 16
+-	 * Cranky's dialogue held nearly every task at the cap and fell to 52-58
+-	 * VIs a second with 6-31 audio underruns per 10 s; at 24, 59.3 and 1;
+-	 * with no cap the game fell to 22 frames a second (console, 2026-11-18).
+-	 * The N64 ends the rap's tasks at 16-23 ms (ares). */
 -	gfx_set_task_cap_ms(!strncmp(fixname, "DONKEY KONG 64", 14) || rayman2 ? 24 : 0);
-+	/* Banjo-Kazooie: with no cap a task's wait on the decoder kept many scenes at 20 frames a second.
-+	 * At 24 it held 30 but slowed in heavy scenes (54 VIs a second, audio underruns); at 28 it held 29 over
-+	 * 9 minutes at 60 VIs a second, with no underrun after the first second (console, 2026-12-31). */
-+	gfx_set_task_cap_ms(!strncmp(fixname, "Banjo-Kazooie", 13) ? 28
-+	                    : !strncmp(fixname, "DONKEY KONG 64", 14) || rayman2 ? 24 : 0);
++	/* The graphics task cap moves by itself (plugins.c). It replaces fixed values for DK64 and Banjo-Kazooie:
++	 * with no cap both fell to about 22 frames a second, and a value that held one scene slowed another
++	 * (console, 2026-11-18 to 2026-12-31). Rayman 2 keeps a fixed one: it crashes when a task stays in flight
++	 * while it runs on (issue 43), so its cap must never be lifted. */
++	if (rayman2)
++		gfx_set_task_cap_ms(24);
++	else
++		gfx_task_cap_auto();
  	if (g_task_test_n) {
  		int mode = g_task_test[g_task_test_run % g_task_test_n];
  		char l1[48], l2[64];
-@@ -2595,16 +2609,39 @@ static int play_game(int index)
+@@ -2595,16 +2607,39 @@ static int play_game(int index)
  			player_pak_by_caller(0x00400000);
  			report_line("PAK: Armorines: the code asking for a Rumble Pak picks the Pak");
  		}
@@ -282,7 +339,31 @@ index 5f47889..a9a7f5d 100644
  	}
  	/* A Transfer Pak game: a Game Boy game's save from RetroArch, a Virtual
  	 * Console inject or OurGB, when there is one, goes in port 1's Transfer
-@@ -3236,6 +3273,18 @@ static int emu_thread(int argc, const char **argv)
+@@ -2709,8 +2744,14 @@ static int play_game(int index)
+ 			g_tv_vi_k = video_tv_vsync(&c, &t) ? c : 0;
+ 			report_line("VIDEO: the TV's vsync is the VI clock, audio follows%s",
+ 			            g_tv_cadence ? " (a PAL game on a 59.94 Hz TV: every fifth VI two vsyncs)" : is_pal() ? " (a PAL game on a 50 Hz TV)" : "");
+-		} else
++		} else {
+ 			report_line("VIDEO: the old pacing (%s)", old ? "old-pacing" : "an NTSC game on a 50 Hz TV");
++			/* The automatic cap sees a slowdown by the TV clock's schedule: without it, the fixed values that
++			 * were measured (console, DK64 2026-11-18, Banjo-Kazooie 2026-12-31). */
++			if (strncmp(fixname, "Rayman 2", 8) && !g_task_test_n)
++				gfx_set_task_cap_ms(!strncmp(fixname, "Banjo-Kazooie", 13) ? 28
++				                    : !strncmp(fixname, "DONKEY KONG 64", 14) ? 24 : 0);
++		}
+ 		video_set_tv_clock(g_tv_clock);
+ 		video_set_frame_check(!is_pal() || g_tv_clock);
+ 		audio_set_unpaced(g_tv_clock);
+@@ -2807,6 +2848,7 @@ static int play_game(int index)
+ 		saves_game_id(id, sizeof(id), ROM_HEADER.Name, ROM_HEADER.CRC1);
+ 		report_line("GAME: %s (%s): %.0f min%s, %u audio underruns", played, id,
+ 		            (report_now_us() - g_sweep_t0_us) / 60e6, low, audio_underruns() - g_sweep_under0);
++		gfx_task_cap_report();
+ 		{
+ 			extern unsigned int our64_edge_branches, our64_edge_pads, our64_edge_retries, our64_edge_pending_calls,
+ 				our64_edge_slow_calls;
+@@ -3236,6 +3278,18 @@ static int emu_thread(int argc, const char **argv)
  			report_line("AUTOSTART: %s%s", file, autostart < 0 ? " is not in Our ROMs" : "");
  		}
  	}
@@ -301,7 +382,7 @@ index 5f47889..a9a7f5d 100644
  	/* The updater: where Our64 runs from, and the start-up check (not on the test runs above). */
  	update_startup(autostart < 0 && !g_sweep_s);
  	int mode = autostart >= 0 || g_sweep_s ? (s.mode >= 0 ? s.mode : 0) : run_prompt(&s, damaged, line);
-@@ -3248,7 +3297,15 @@ static int emu_thread(int argc, const char **argv)
+@@ -3248,7 +3302,15 @@ static int emu_thread(int argc, const char **argv)
  	ui_set_mode(mode);
  	input_set_joining(1);
  	if (autostart >= 0) {
@@ -318,7 +399,7 @@ index 5f47889..a9a7f5d 100644
  		writer_stop();
  		return 0;
  	}
-@@ -3333,6 +3390,8 @@ int main(int argc, char **argv)
+@@ -3333,6 +3395,8 @@ int main(int argc, char **argv)
  	if (!sound)
  		report_line("No sound: AX did not start.");
  	const char *root = report_sd_root();
@@ -349,11 +430,117 @@ index f6657ac..b52ba2f 100644
  	return item >= 0 && item < ITEMS ? g_item[item] : "";
  }
  
+diff --git a/player/source/player.h b/player/source/player.h
+index 0971deb..3b1d81f 100644
+--- a/player/source/player.h
++++ b/player/source/player.h
+@@ -210,6 +210,10 @@ void gfx_task_times(double *ms, double *max_ms, uint32_t *n); /* plugins.c: grap
+ double gfx_event_wait_us(void);   /* plugins.c: time the GFX_INT event waited for decoding (total) */
+ uint32_t gfx_yields(void);        /* plugins.c: yield requests answered while a task was decoding (total) */
+ uint32_t gfx_tasks_posted(void);  /* plugins.c: graphics tasks sent to the graphics core (total) */
++void gfx_task_cap_auto(void);      /* plugins.c: the cap moves by itself with what the Wii U can do */
++void gfx_task_cap_vi(int moved);
++int gfx_task_cap_now(void);
++void gfx_task_cap_report(void);
+ double player_ahead_us(void);     /* main.c: how far emulated time runs ahead of real time */
+ void timeline_note(char kind, unsigned long a, unsigned long b, unsigned long c, unsigned long d); /* plugins.c */
+ void timeline_write(void);
 diff --git a/player/source/plugins.c b/player/source/plugins.c
-index 66d9337..1557c65 100644
+index 66d9337..c092b4e 100644
 --- a/player/source/plugins.c
 +++ b/player/source/plugins.c
-@@ -635,9 +635,22 @@ static void stick_trace(int port, const BUTTONS *k)
+@@ -5,6 +5,7 @@
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <coreinit/time.h>
+ #include <gctypes.h>
+ #include "main/winlnxdefs.h"
+@@ -104,6 +105,19 @@ static uint32_t g_task_counts_n;
+  * interrupts come no later than an N64's would (gfx_set_task_cap_ms). */
+ static double g_task_cap_ms;
+ static uint32_t g_task_capped; /* tasks the CPU waited for at the cap */
++/* The automatic cap, for every game: no per-game value. It starts at the lowest step and moves with what the
++ * Wii U can do. The VI schedule moving (more than two vsyncs behind) twice within 2 s means the wait costs
++ * speed: one step up, the last one being no cap, so a scene the decoder cannot draw in time drops to a lower
++ * frame rate instead of slowing down. A step that holds for 2 s is tried one lower again; each try that fails
++ * doubles that wait, up to 16 s. One move alone is a hitch (loading, the SD card). */
++static const int kCapStep[] = { 24, 28, 32, 0 };
++enum { CAP_STEPS = 4, CAP_PAIR_VIS = 120, CAP_PROBE_VIS = 120, CAP_PROBE_MAX_VIS = 960 };
++static struct {
++	int on, changed, lowered;   /* changed: a step was taken; lowered: the last one was down */
++	unsigned step, vis, moved;  /* VIs at this step, and the VI there of the last move (0 none) */
++	unsigned probe;             /* quiet VIs before the next step down */
++	uint32_t at[CAP_STEPS];     /* VIs spent at each step, for the report */
++} g_cap;
+ /* A game's frame pace (frame_pace.h): VIs each task's frame takes on the
+  * N64 (0: no hold), the VI the last task ended at; Mario Kart 64's split
+  * screen (mk64_pace.h) and its build found; the frame floor. */
+@@ -280,7 +294,61 @@ int gfx_int_event(void)
+ 
+ double gfx_event_wait_us(void) { return g_gfx_event_wait_us; }
+ 
+-void gfx_set_task_cap_ms(double ms) { g_task_cap_ms = ms; }
++void gfx_set_task_cap_ms(double ms)
++{
++	g_task_cap_ms = ms;
++	g_cap.on = 0;
++}
++
++static void cap_step(unsigned step)
++{
++	g_cap.lowered = step < g_cap.step;
++	g_cap.changed = 1;
++	g_cap.step = step;
++	g_cap.vis = g_cap.moved = 0;
++	g_task_cap_ms = kCapStep[step];
++}
++
++void gfx_task_cap_auto(void)
++{
++	memset(&g_cap, 0, sizeof(g_cap));
++	g_cap.on = 1;
++	g_cap.probe = CAP_PROBE_VIS;
++	g_task_cap_ms = kCapStep[0];
++}
++
++int gfx_task_cap_now(void) { return (int)g_task_cap_ms; }
++
++/* Each VI, with whether the schedule moved because the emulator was behind. */
++void gfx_task_cap_vi(int moved)
++{
++	if (!g_cap.on)
++		return;
++	g_cap.at[g_cap.step]++;
++	g_cap.vis++;
++	if (!moved) {
++		if (g_cap.lowered && !g_cap.moved && g_cap.vis == CAP_PAIR_VIS)
++			g_cap.probe = CAP_PROBE_VIS; /* the lower step held */
++		if (g_cap.step && g_cap.vis - g_cap.moved >= g_cap.probe)
++			cap_step(g_cap.step - 1);
++		return;
++	}
++	const int fresh = g_cap.changed && g_cap.vis < CAP_PAIR_VIS; /* just stepped: one move is enough */
++	const int second = g_cap.moved && g_cap.vis - g_cap.moved < CAP_PAIR_VIS;
++	g_cap.moved = g_cap.vis;
++	if (g_cap.step == CAP_STEPS - 1 || (!fresh && !second))
++		return;
++	if (fresh && g_cap.lowered && g_cap.probe < CAP_PROBE_MAX_VIS)
++		g_cap.probe *= 2; /* that try failed */
++	cap_step(g_cap.step + 1);
++}
++
++void gfx_task_cap_report(void)
++{
++	if (g_cap.on)
++		report_line("GAME: graphics cap (automatic): 24 ms %u s, 28 ms %u s, 32 ms %u s, none %u s; %u tasks waited for", g_cap.at[0] / 60,
++		            g_cap.at[1] / 60, g_cap.at[2] / 60, g_cap.at[3] / 60, (unsigned)g_task_capped);
++}
+ uint32_t gfx_tasks_capped(void) { return g_task_capped; }
+ 
+ static uint32_t mk64_rd(uint32_t a, void *ctx)
+@@ -635,9 +703,22 @@ static void stick_trace(int port, const BUTTONS *k)
  	report_line("STICK: VI %u port %d %s (x %d y %d)", player_vis(), port + 1,
  	            now < 0 ? "left" : now > 0 ? "right" : "centre", x, y);
  }
@@ -571,8 +758,22 @@ index 637ff79..54b975f 100644
  // Lines only, as sharp across as the frame.
  static const char kTvScanlinesShader[] =
  	TV_PIXEL_COMMON
+diff --git a/player/source/ui.h b/player/source/ui.h
+index 293dcda..813e077 100644
+--- a/player/source/ui.h
++++ b/player/source/ui.h
+@@ -185,6 +185,9 @@ void ui_resume(void);           /* the game runs again: its frames show, and the
+  * the TV. */
+ void ui_set_mode(int mode);
+ int  ui_mode(void);
++/* A Pro Controller is player 1: TV only until it is not. ui_mode() keeps the
++ * player's own choice. */
++void ui_pro_first(int on);
+ void ui_restore_screens(void);  /* leaving: the GamePad screen back on */
+ /* The frozen game's picture for a save state: its 4:3 middle, THUMB_W x
+  * THUMB_H RGB565 (all zero when there is no frame). After a UI_PAUSE show. */
 diff --git a/player/source/ui_wiiu.cpp b/player/source/ui_wiiu.cpp
-index e71a1a9..1a67980 100644
+index e71a1a9..1129a31 100644
 --- a/player/source/ui_wiiu.cpp
 +++ b/player/source/ui_wiiu.cpp
 @@ -13,6 +13,7 @@
@@ -604,6 +805,43 @@ index e71a1a9..1a67980 100644
  		return frame;
  	if (g_shaped.surface.image != nullptr && (g_shaped.surface.width != wide || g_shaped.surface.height != h)) {
  		MEMFreeToDefaultHeap(g_shaped.surface.image);
+@@ -828,8 +832,12 @@ extern "C" void ui_redraw(void)
+ 
+ extern "C" void ui_thumbnail(uint16_t * out) { video_call(thumb_on_graphics_core, out); }
+ 
+-extern "C" void ui_set_mode(int mode)
++static int g_mode_asked = MODE_BOTH; // the player's screen mode
++static bool g_pro_first;              // a Pro Controller is player 1: TV only, whatever was asked
++
++static void show_mode()
+ {
++	const int mode = g_pro_first ? int(MODE_TV) : g_mode_asked;
+ 	g_mode = mode;
+ 	audio_route(mode != MODE_GAMEPAD, mode != MODE_TV);
+ 	VPADSetLcdMode(VPAD_CHAN_0, mode == MODE_TV ? VPAD_LCD_OFF : VPAD_LCD_ON);
+@@ -838,7 +846,21 @@ extern "C" void ui_set_mode(int mode)
+ 	report_line("UI: screen mode %s", mode_name(mode));
+ }
+ 
+-extern "C" int ui_mode(void) { return g_mode; }
++extern "C" void ui_set_mode(int mode)
++{
++	g_mode_asked = mode;
++	show_mode();
++}
++
++extern "C" void ui_pro_first(int on)
++{
++	if (g_pro_first == (on != 0))
++		return;
++	g_pro_first = on != 0;
++	show_mode();
++}
++
++extern "C" int ui_mode(void) { return g_mode_asked; }
+ 
+ extern "C" void ui_resume(void) { video_call(resume_on_graphics_core, nullptr); }
+ 
 diff --git a/player/source/video.cpp b/player/source/video.cpp
 index e5c3c5d..3e53421 100644
 --- a/player/source/video.cpp

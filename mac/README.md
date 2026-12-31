@@ -84,15 +84,16 @@ An N64 title is Our64 1.4.0, patched to run one game, with the ROM (`.z64`, `.v6
 - For the 31 games measured so far (`src/UWUVCI.Core/N64/Data/our64-games.tsv`, by game code): resolution (720p where the console
   holds it, else 480p), auto resume and the margins, measured on the US releases. Any other game runs at 480p with the usual overscan
   margin cut.
-- A Wii U Pro Controller that is on is Player 1.
+- A Wii U Pro Controller that is on is Player 1. While Player 1 is on a Pro Controller the picture goes to the TV only and the
+  GamePad screen is off.
 - Banjo-Kazooie runs at counter factor 1 (twice the emulated CPU work per frame, as Our64 does for Banjo-Tooie), on trial.
   Writing `2` into `count-per-op` in its SD folder gives Our64's own factor back (a deleted file is copied again at the next
   start).
 - Banjo-Kazooie's rumble pulses are held, as Our64 does for Resident Evil 2: the game dims the motor by running it for one frame
   out of a few, too short for a Wii U motor to be felt.
-- Banjo-Kazooie's graphics tasks are capped at 28 ms of emulated time, as Our64 does at 24 ms for Donkey Kong 64: with no cap
-  the wait on the Wii U's decoder kept many scenes at 20 frames a second. At 24 ms heavy scenes slowed down and broke the
-  audio.
+- The wait on the Wii U's graphics decoder is capped, and the cap moves by itself in every game (24, 28, 32 ms of emulated time, or
+  none): it goes up when the emulator falls behind and is tried lower again after a quiet stretch. No fixed value suited every
+  scene. Rayman 2 keeps 24 ms, which it needs to run at all.
 - Saves, states, settings and the log go to `sd:/wiiu/our64-wup/<code>-<crc>/`. The title's settings are copied there only when absent:
   delete that folder to take the values of a rebuilt title.
 - How well a game runs is up to Our64. In Cemu both Castlevanias stay black (Cemu cannot translate their exact texture coordinate

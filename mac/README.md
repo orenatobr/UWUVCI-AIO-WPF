@@ -116,6 +116,10 @@ arm64 with no Rosetta, Wine or Java.
 
 Scope of the optimization: that is all. Packing takes seconds, so there is no hot path worth parallelizing, and no Metal or Accelerate work was done because the app does no GPU or numeric work. The Wii U title itself is produced by the same steps as on Windows, so performance on the console does not depend on the Mac.
 
+## Rebuilding an installed title
+
+A title built again from the same ROM can be installed over the old one. WUP Installer GX2 only installs, and the console then keeps the old file table, so every package gets a higher title version (the hours since 2026) and new content ids. A title rebuilt by an earlier build of this app could read its new content at the old offsets: delete it in Data Management and install again.
+
 ## Command line
 
 `src/UWUVCI.Cli` builds titles without the window: `detect`, `nes-layout`, `nes-pack`, `snes-layout`, `snes-pack`, `n64-layout` and `n64-pack` (run it with no arguments for the usage). `tools/cemu-test.sh` runs a title in Cemu and captures only its window.

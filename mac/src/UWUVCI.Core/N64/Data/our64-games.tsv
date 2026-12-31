@@ -1,7 +1,7 @@
 code	resolution	autoresume	overscan	why
-NSME	720p	on	4,3,7,9	developer benchmark v1.2.0: 720p holds (6 mistimed/min)
-NFXE	720p	on	8,8,7,9	developer benchmark v1.2.0: 720p holds (6 mistimed/min)
-NKTE	720p	on	4,3,0,3	developer benchmark v1.2.0: 720p holds (8 mistimed, 2 skipped/min)
+NSME	480p	on	4,3,7,9	480p by choice: looks good and leaves headroom (720p holds (6 mistimed/min))
+NFXE	480p	on	8,8,7,9	480p by choice: looks good and leaves headroom (720p holds (6 mistimed/min))
+NKTE	480p	on	4,3,0,3	480p by choice: looks good and leaves headroom (720p holds (8 mistimed, 2 skipped/min))
 NBKE	480p	on	20,15,12,15	720p: 9 mistimed, 3 skipped/min
 NPDE	480p	on	4,4,11,11	720p: 8 mistimed, 19 skipped/min
 CFZE	480p	on	12,12,15,17	720p: 86 mistimed, 28 skipped/min

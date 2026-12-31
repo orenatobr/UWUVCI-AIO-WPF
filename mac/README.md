@@ -86,8 +86,8 @@ An N64 title is Our64 1.4.0, patched to run one game, with the ROM (`.z64`, `.v6
   `~/Library/Application Support/UWUVCI/our64-1.4.0`.
 - 4:3 on both screens with a `Sharp` filter. The black margin a game draws is cut and the rest stretched over the 4:3 area; Zelda's
   letterbox is turned off by a cheat that starts on.
-- For the 31 games measured so far (`src/UWUVCI.Core/N64/Data/our64-games.tsv`, by game code): resolution (720p where the console
-  holds it, else 480p), auto resume and the margins, measured on the US releases. Any other game runs at 480p with the usual overscan
+- For the 31 games measured so far (`src/UWUVCI.Core/N64/Data/our64-games.tsv`, by game code): resolution (480p for all of them), auto
+  resume and the margins, measured on the US releases. Any other game runs at 480p with the usual overscan
   margin cut.
 - A Wii U Pro Controller that is on is Player 1. While Player 1 is on a Pro Controller the picture goes to the TV only and the
   GamePad screen is off.

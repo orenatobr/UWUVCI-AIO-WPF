@@ -1,0 +1,69 @@
+diff --git a/source/drivers/wut/WutVideoDriver.cpp b/source/drivers/wut/WutVideoDriver.cpp
+index f543ef5..96ab9da 100644
+--- a/source/drivers/wut/WutVideoDriver.cpp
++++ b/source/drivers/wut/WutVideoDriver.cpp
+@@ -520,6 +520,8 @@ void WutVideoDriver::flushDrawQueue()
+ 	drawQueue.clear();
+ }
+ 
++extern bool ProIsPlayerOne(); // the input code
++
+ void WutVideoDriver::presentBuffer()
+ {
+ 	if(!isForeground())
+@@ -533,6 +535,11 @@ void WutVideoDriver::presentBuffer()
+ 	WHBGfxBeginRender();
+ 
+ 	WHBGfxFinishRenderTV();
++	if (ProIsPlayerOne()) // a Pro Controller as player 1: TV only, the GamePad gets black
++	{
++		WHBGfxBeginRenderDRC();
++		WHBGfxClearColor(0.0f, 0.0f, 0.0f, 1.0f);
++	}
+ 	WHBGfxFinishRenderDRC();
+ 
+ 	GX2SwapScanBuffers();
+diff --git a/source/pad.cpp b/source/pad.cpp
+index a9b24bf..c56d2a2 100644
+--- a/source/pad.cpp
++++ b/source/pad.cpp
+@@ -35,6 +35,26 @@ static constexpr int proFirst(int chan, int pro)
+ }
+ static_assert(proFirst(1, 1) == 0 && proFirst(0, 1) == 1 && proFirst(0, 0) == 0 && proFirst(2, 4) == 2, "Pro first");
+ 
++// The first channel with a Pro Controller on, or 4. An order chosen in the pause menu stands.
++static int proSeat()
++{
++	const bool chosen = playerMapping[0] != 0 || playerMapping[1] != 1 || playerMapping[2] != 2 || playerMapping[3] != 3;
++	int pro = chosen ? 4 : 0;
++	while (pro < 4 && !(controller[pro] && controller[pro]->getPadData().hw_connected[INPUT_HW_WUPC]))
++		pro++;
++	return pro;
++}
++
++// Is player 1 on a Pro Controller? Then the picture goes to the TV only.
++bool ProIsPlayerOne()
++{
++	const int pro = proSeat();
++	for (int i = 0; i < 4; i++)
++		if (playerMapping[proFirst(i, pro)] == 0)
++			return controller[i] && controller[i]->getPadData().hw_connected[INPUT_HW_WUPC];
++	return false;
++}
++
+ static uint32 JSReturn = 0;
+ void *InputDPR;
+ 
+@@ -650,11 +670,7 @@ void GetJoy()
+ 		return; // JSReturn is 0
+ 	}
+ 
+-	// The first channel with a Pro Controller on, or 4. An order chosen in the pause menu stands.
+-	const bool chosen = playerMapping[0] != 0 || playerMapping[1] != 1 || playerMapping[2] != 2 || playerMapping[3] != 3;
+-	int pro = chosen ? 4 : 0;
+-	while (pro < 4 && !(controller[pro] && controller[pro]->getPadData().hw_connected[INPUT_HW_WUPC]))
+-		pro++;
++	const int pro = proSeat();
+ 
+ 	for (i = 0; i < 4; i++)
+ 		pad[playerMapping[proFirst(i, pro)]] = DecodeJoy(i);

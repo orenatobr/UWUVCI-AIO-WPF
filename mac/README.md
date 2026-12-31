@@ -84,7 +84,16 @@ An N64 title is Our64 1.4.0, patched to run one game, with the ROM (`.z64`, `.v6
 - For the 31 games measured so far (`src/UWUVCI.Core/N64/Data/our64-games.tsv`, by game code): resolution (720p where the console
   holds it, else 480p), auto resume and the margins, measured on the US releases. Any other game runs at 480p with the usual overscan
   margin cut.
-- A Wii U Pro Controller that is on is Player 1.
+- A Wii U Pro Controller that is on is Player 1. While Player 1 is on a Pro Controller the picture goes to the TV only and the
+  GamePad screen is off.
+- Banjo-Kazooie runs at counter factor 1 (twice the emulated CPU work per frame, as Our64 does for Banjo-Tooie), on trial.
+  Writing `2` into `count-per-op` in its SD folder gives Our64's own factor back (a deleted file is copied again at the next
+  start).
+- Banjo-Kazooie's rumble pulses are held, as Our64 does for Resident Evil 2: the game dims the motor by running it for one frame
+  out of a few, too short for a Wii U motor to be felt.
+- The wait on the Wii U's graphics decoder is capped, and the cap moves by itself in every game (24, 28, 32 ms of emulated time, or
+  none): it goes up when the emulator falls behind and is tried lower again after a quiet stretch. No fixed value suited every
+  scene. Rayman 2 keeps 24 ms, which it needs to run at all.
 - Saves, states, settings and the log go to `sd:/wiiu/our64-wup/<code>-<crc>/`. The title's settings are copied there only when absent:
   delete that folder to take the values of a rebuilt title.
 - How well a game runs is up to Our64. In Cemu both Castlevanias stay black (Cemu cannot translate their exact texture coordinate
@@ -110,6 +119,10 @@ each, one M series Mac). The bundle grows from 109 MB to 128 MB. Packing and ima
 arm64 with no Rosetta, Wine or Java.
 
 Scope of the optimization: that is all. Packing takes seconds, so there is no hot path worth parallelizing, and no Metal or Accelerate work was done because the app does no GPU or numeric work. The Wii U title itself is produced by the same steps as on Windows, so performance on the console does not depend on the Mac.
+
+## Rebuilding an installed title
+
+A title built again from the same ROM can be installed over the old one. WUP Installer GX2 only installs, and the console then keeps the old file table, so every package gets a higher title version (the hours since 2026) and new content ids. A title rebuilt by an earlier build of this app could read its new content at the old offsets: delete it in Data Management and install again.
 
 ## Command line
 

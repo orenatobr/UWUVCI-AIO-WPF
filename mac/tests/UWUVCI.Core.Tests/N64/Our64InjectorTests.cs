@@ -104,6 +104,18 @@ public sealed class Our64InjectorTests : IDisposable
     }
 
     [Fact]
+    public void Prepare_RunsBanjoKazooieAtCounterFactor1()
+    {
+        var title = _f.Prepare(_f.Rom("Banjo-Kazooie.z64", Our64Fixture.Bytes(0xCD7559AC, 0xB26CF5AE, "Banjo-Kazooie", "NBKE")));
+
+        Assert.Equal("1\n", Read(title, "content/seed/count-per-op"));
+    }
+
+    [Fact]
+    public void Prepare_LeavesOtherGamesAtOur64sOwnCounterFactor() =>
+        Assert.False(File.Exists(Path.Combine(_f.Prepare(_f.MarioKart()), "content/seed/count-per-op")));
+
+    [Fact]
     public void Prepare_WithoutTheReleaseFiles_Throws() =>
         Assert.Throws<FileNotFoundException>(() => WupInjector.Prepare(
             _f.Request(_f.MarioKart()) with { Our64Dir = Path.Combine(_f.Dir.FullName, "nothing") }, Path.Combine(_f.Dir.FullName, "w")));

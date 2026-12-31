@@ -33,7 +33,7 @@ internal sealed class TestBase : IDisposable
         "<?xml version=\"1.0\" encoding=\"utf-8\"?><menu type=\"complex\" access=\"777\">" +
         string.Concat(new[] { "ja", "en", "fr", "de", "it", "es", "zhs", "ko", "nl", "pt", "ru", "zht" }
             .SelectMany(l => new[] { $"<longname_{l}>Old</longname_{l}>", $"<shortname_{l}>Old</shortname_{l}>" })) +
-        "<product_code>WUP-N-OLD0</product_code><title_id>0005000212345678</title_id><group_id>00001234</group_id><drc_use>65537</drc_use></menu>";
+        "<title_version type=\"unsignedInt\" length=\"4\">0</title_version><product_code>WUP-N-OLD0</product_code><title_id>0005000212345678</title_id><group_id>00001234</group_id><drc_use>65537</drc_use></menu>";
 
     public void Dispose() => Root.Delete(true);
 }

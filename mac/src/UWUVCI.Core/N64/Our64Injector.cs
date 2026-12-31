@@ -66,6 +66,10 @@ public static class Our64Injector
         }
         File.WriteAllText(Path.Combine(Dir("seed"), "GLideN64.custom.ini"), ini);
 
+        // Banjo-Kazooie at counter factor 1 (twice the emulated CPU work per frame), as Our64 runs Banjo-Tooie, on the same
+        // engine. A trial: Cemu shows no difference in the scenes measured. The file is Our64's own per game switch.
+        if (header.GameCode == "NBKE") File.WriteAllText(Path.Combine(Dir("seed"), "count-per-op"), "1\n");
+
         // The release's precompiled shaders for this game, named as Our64 names the file. A game without them compiles its own.
         var shaderName = new string(internalName.Select(c => char.IsAsciiLetterOrDigit(c) ? c : '_').ToArray()).TrimEnd('_');
         foreach (var ext in new[] { ".keys", ".pack" })

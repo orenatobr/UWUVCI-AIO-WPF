@@ -57,7 +57,7 @@ public class WupInjectorTests
         using var f = new Our64Fixture();
         var output = WupInjector.Run(f.Request(f.MarioKart(), "Pack Test"), f.Dir.FullName, new string('0', 32));
         Assert.EndsWith("[WUP][N64] Pack Test", output);
-        foreach (var file in new[] { "title.tmd", "title.tik", "title.cert", "00000000.app" })
+        foreach (var file in new[] { "title.tmd", "title.tik", "title.cert" })
             Assert.True(File.Exists(Path.Combine(output, file)), file);
         var id = Convert.ToHexString(File.ReadAllBytes(Path.Combine(output, "title.tmd")).AsSpan(0x18C, 8)); // title id in the TMD header
         Assert.NotEqual("0000000000000000", id);

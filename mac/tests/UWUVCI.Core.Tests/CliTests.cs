@@ -18,7 +18,7 @@ public class CliTests
         var (code, o, _) = Run("detect", f.MarioKart());
         Assert.Equal(0, code);
         Assert.Contains("Mario Kart 64", o);
-        Assert.Contains("720p, auto resume on, crop 4,3,0,3", o);
+        Assert.Contains("480p, auto resume on, crop 4,3,0,3", o);
         Assert.DoesNotContain("defaults", o);
     }
 

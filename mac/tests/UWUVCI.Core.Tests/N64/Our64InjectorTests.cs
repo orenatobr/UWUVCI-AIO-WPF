@@ -67,7 +67,7 @@ public sealed class Our64InjectorTests : IDisposable
 
         Assert.Equal(File.ReadAllBytes(_f.MarioKart("copy.z64")), File.ReadAllBytes(Path.Combine(title, "content", "rom", "Mario Kart 64 (USA).z64")));
         Assert.Equal("NKTE-3E5055B6\nMario Kart 64 (USA).z64\n", Read(title, "content/our64-game.txt"));
-        Assert.Contains("Resolution = 720p", Read(title, "content/seed/config/settings.cfg"));
+        Assert.Contains("Resolution = 480p", Read(title, "content/seed/config/settings.cfg"));
         Assert.Contains("Picture = 4:3", Read(title, "content/seed/config/settings.cfg"));
         Assert.Equal(
             "[KEPT]\nx=1\n\n[MARIOKART64]\nframeBufferEmulation\\OverscanNtscLeft=4\nframeBufferEmulation\\OverscanNtscRight=3\n" +

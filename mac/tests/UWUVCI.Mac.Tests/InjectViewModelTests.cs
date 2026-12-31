@@ -52,7 +52,7 @@ public class InjectViewModelTests
     {
         using var f = new Fixture();
         f.Vm.SetRom(f.Dir.File("mk.z64", TestData.Rom(0x3E5055B6, 0x2E92DA52, "MARIOKART64", "NKTE")));
-        Assert.Equal("4:3 at 720p, with the black margins the game keeps during play trimmed", f.Vm.RomPicture);
+        Assert.Equal("4:3 at 480p, with the black margins the game keeps during play trimmed", f.Vm.RomPicture);
     }
 
     // The Virtual Console compatibility list blocked these; Our64 runs them.

@@ -1,0 +1,73 @@
+diff --git a/Makefile.wiiu b/Makefile.wiiu
+index 8397a70..c3bf6ee 100644
+--- a/Makefile.wiiu
++++ b/Makefile.wiiu
+@@ -68,7 +68,7 @@ CXXFLAGS	:=	$(CFLAGS)
+ ASFLAGS		:=	$(MACHDEP)
+ LDFLAGS		=	-g $(MACHDEP) $(RPXSPECS) -Wl,-Map,$(notdir $*.map)
+ # the scan buffers that SDL sets, kept to set them again (wiiu_video.c)
+-LDFLAGS		+=	-Wl,--wrap=GX2SetTVBuffer,--wrap=GX2SetDRCBuffer
++LDFLAGS		+=	-Wl,--wrap=GX2SetTVBuffer,--wrap=GX2SetDRCBuffer,--wrap=GX2CopyColorBufferToScanBuffer
+ 
+ # SDL2 + SDL2_ttf + SDL2_image from the devkitPro portlibs
+ PKGCONF		:=	$(DEVKITPRO)/portlibs/wiiu/bin/powerpc-eabi-pkg-config
+diff --git a/wiiu/wiiu_video.c b/wiiu/wiiu_video.c
+index f3284ff..44cfc78 100644
+--- a/wiiu/wiiu_video.c
++++ b/wiiu/wiiu_video.c
+@@ -1233,6 +1233,9 @@ void gxDrawTextureRepeat(gx_texture *texture, s32 x, s32 y, s32 w, s32 h, u8 alp
+ #include <gx2/display.h>
+ #include <gx2/swap.h>
+ #include <gx2/event.h>
++#include <gx2/mem.h>
++#include <gx2/surface.h>
++#include <malloc.h>
+ 
+ extern void __real_GX2SetTVBuffer(void *buffer, uint32_t size, GX2TVRenderMode mode,
+                                   GX2SurfaceFormat format, GX2BufferingMode buffering);
+@@ -1271,6 +1274,45 @@ void __wrap_GX2SetDRCBuffer(void *buffer, uint32_t size, GX2DrcRenderMode mode,
+   __real_GX2SetDRCBuffer(buffer, size, mode, format, buffering);
+ }
+ 
++/* A Pro Controller that is on is player 1 (gx_input.c): the picture goes to the
++   TV only. SDL copies the frame to both screens, so its GamePad copy is wrapped
++   and gets a small black picture (the copy scales it). */
++extern void __real_GX2CopyColorBufferToScanBuffer(const GX2ColorBuffer *buffer, GX2ScanTarget target);
++
++static const GX2ColorBuffer *black_picture(void)
++{
++  static GX2ColorBuffer black;
++  if (!black.surface.image)
++  {
++    black.surface.dim = GX2_SURFACE_DIM_TEXTURE_2D;
++    black.surface.width = 64;
++    black.surface.height = 64;
++    black.surface.depth = 1;
++    black.surface.mipLevels = 1;
++    black.surface.format = GX2_SURFACE_FORMAT_UNORM_R8_G8_B8_A8;
++    black.surface.use = GX2_SURFACE_USE_TEXTURE | GX2_SURFACE_USE_COLOR_BUFFER;
++    black.viewNumSlices = 1;
++    GX2CalcSurfaceSizeAndAlignment(&black.surface);
++    GX2InitColorBufferRegs(&black);
++    black.surface.image = memalign(black.surface.alignment, black.surface.imageSize);
++    if (!black.surface.image)
++      return NULL;
++    memset(black.surface.image, 0, black.surface.imageSize);
++    GX2Invalidate(GX2_INVALIDATE_MODE_CPU, black.surface.image, black.surface.imageSize);
++  }
++  return &black;
++}
++
++void __wrap_GX2CopyColorBufferToScanBuffer(const GX2ColorBuffer *buffer, GX2ScanTarget target)
++{
++  int chan;
++  if (target == GX2_SCAN_TARGET_DRC)
++    for (chan = 0; chan < 4; chan++)
++      if (wiiu_wpad(chan)->connected && wiiu_wpad(chan)->ext == WIIU_EXT_PRO && black_picture())
++        buffer = black_picture();
++  __real_GX2CopyColorBufferToScanBuffer(buffer, target);
++}
++
+ /* the picture is shown; when that took long (a menu was open in it), the
+    display is set up again for the next ones */
+ static void present(void)

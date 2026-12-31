@@ -6,7 +6,7 @@
 AppName=UWUVCI AIO
 AppId=UWUVCI AIO
 AppVersion=3.N2
-VersionInfoVersion=3.100.6.0
+VersionInfoVersion=3.100.7.0
 DefaultDirName={userdocs}\UWUVCI_AIO
 UninstallDisplayIcon={app}\UWUVCI AIO.exe
 OutputBaseFilename=UWUVCI_INSTALLER

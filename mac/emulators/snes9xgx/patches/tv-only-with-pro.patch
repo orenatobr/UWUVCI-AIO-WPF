@@ -1,8 +1,34 @@
 diff --git a/source/drivers/wut/WutVideoDriver.cpp b/source/drivers/wut/WutVideoDriver.cpp
-index 124b999..87433f8 100644
+index 124b999..876372e 100644
 --- a/source/drivers/wut/WutVideoDriver.cpp
 +++ b/source/drivers/wut/WutVideoDriver.cpp
-@@ -520,6 +520,8 @@ void WutVideoDriver::flushDrawQueue()
+@@ -26,6 +26,7 @@
+ #include <gx2/texture.h>
+ #include <whb/gfx.h>
+ #include <proc_ui/procui.h>
++#include <vpad/input.h>
+ 
+ #include "../Platform.h"
+ #include "WutVideoDriver.h"
+@@ -203,8 +204,17 @@ void WutVideoDriver::setFullViewport(OutputTarget target) const
+ 	GX2SetViewport(0.0f, 0.0f, (float)targetWidth[(int)target], (float)targetHeight[(int)target], 0.0f, 1.0f);
+ }
+ 
++// The GamePad screen off, and back on; only a change is sent.
++static void setLcdOff(bool off)
++{
++	static bool isOff = false;
++	if (off != isOff)
++		VPADSetLcdMode(VPAD_CHAN_0, (isOff = off) ? VPAD_LCD_OFF : VPAD_LCD_ON);
++}
++
+ void WutVideoDriver::shutdown()
+ {
++	setLcdOff(false); // leaving
+ 	OSCancelAlarm(&frameTimerAlarm);
+ 	WHBGfxShutdown();
+ }
+@@ -520,10 +530,13 @@ void WutVideoDriver::flushDrawQueue()
  	drawQueue.clear();
  }
  
@@ -11,11 +37,18 @@ index 124b999..87433f8 100644
  void WutVideoDriver::presentBuffer()
  {
  	if(!isForeground())
-@@ -533,6 +535,11 @@ void WutVideoDriver::presentBuffer()
+ 	{
++		setLcdOff(false);
+ 		drawQueue.clear();
+ 		return;
+ 	}
+@@ -533,6 +546,13 @@ void WutVideoDriver::presentBuffer()
  	WHBGfxBeginRender();
  
  	WHBGfxFinishRenderTV();
-+	if (ProIsPlayerOne()) // a Pro Controller as player 1: TV only, the GamePad gets black
++	const bool pro = ProIsPlayerOne();
++	setLcdOff(pro);
++	if (pro) // a Pro Controller as player 1: TV only, the GamePad screen off (and black under it)
 +	{
 +		WHBGfxBeginRenderDRC();
 +		WHBGfxClearColor(0.0f, 0.0f, 0.0f, 1.0f);

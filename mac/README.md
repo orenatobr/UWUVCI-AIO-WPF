@@ -35,7 +35,7 @@ A NES title is FCE Ultra GX 4.1.0 with the ROM (`.nes`, iNES header) and that ga
   Any other game has only the top and bottom cut, with two pads.
 - The console's 8 sprite limit stays on.
 - A Wii U Pro Controller that is on is Player 1. On the GamePad, + is Start and − is Select.
-- While Player 1 is on a Pro Controller the picture goes to the TV only: the GamePad screen is black.
+- While Player 1 is on a Pro Controller the picture goes to the TV only: the GamePad screen is off.
 - A is A and B is B. X and Y do nothing: no button is mapped to turbo.
 - Saves go to `sd:/fceugx/saves`, named after the ROM; the game resumes where it was left (the emulator's default Save Mode).
   HOME opens the emulator's menu; Exit returns to the Wii U.
@@ -51,7 +51,7 @@ A SNES title is Snes9x GX 5.1.0 with the ROM (`.sfc` or `.smc`) and that game's 
 - For the 64 games measured so far (`src/UWUVCI.Core/Snes/Data/snes-games.tsv`, by ROM hash): the black lines a game keeps during play are
   trimmed, and a four player game gets four pads. Cinematic letterboxes are left alone. Any other game runs with two pads and nothing trimmed.
 - A Wii U Pro Controller that is on is Player 1. While Player 1 is on a Pro Controller the
-  picture goes to the TV only: the GamePad screen is black.
+  picture goes to the TV only: the GamePad screen is off.
 - The controllers' motors are sent a command only when something asks for a change (the menus' taps). Snes9x GX stopped them again every
   frame, which on a console stalled the game for more than a tenth of a second now and then.
 - Saves go to `sd:/snes9xgx/saves`, named after the ROM. HOME opens the emulator's menu; Exit returns to the Wii U.
@@ -68,7 +68,7 @@ Interleaved `.smd` dumps and 32X games are refused.
 - Boots straight into the game, 4:3 on the 16:9 screens (TV and GamePad), with sharp pixels.
 - No per game settings: the emulator reads the region and the 3 or 6 button pad from the ROM.
 - A Wii U Pro Controller that is on is Player 1, and the GamePad is then Player 2. The picture then goes to the TV only: the
-  GamePad screen is black.
+  GamePad screen is off.
 - A, B and Y are A, B and C. On a 6 button game X, L and R are X, Y and Z. + is Start, - is Mode.
 - Only the saves go to the SD card, in `sd:/wiiu/apps/genplusultimate/saves`, named after the ROM. HOME opens the emulator's menu;
   what is changed there lasts until the title is closed.

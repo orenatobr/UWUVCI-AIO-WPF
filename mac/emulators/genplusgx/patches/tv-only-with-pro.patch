@@ -12,10 +12,18 @@ index 8397a70..c3bf6ee 100644
  # SDL2 + SDL2_ttf + SDL2_image from the devkitPro portlibs
  PKGCONF		:=	$(DEVKITPRO)/portlibs/wiiu/bin/powerpc-eabi-pkg-config
 diff --git a/wiiu/wiiu_video.c b/wiiu/wiiu_video.c
-index f3284ff..44cfc78 100644
+index f3284ff..07d41dc 100644
 --- a/wiiu/wiiu_video.c
 +++ b/wiiu/wiiu_video.c
-@@ -1233,6 +1233,9 @@ void gxDrawTextureRepeat(gx_texture *texture, s32 x, s32 y, s32 w, s32 h, u8 alp
+@@ -105,6 +105,7 @@
+ #include <sys/stat.h>
+ #include <dirent.h>
+ #include <coreinit/thread.h>
++#include <vpad/input.h>
+ #include <coreinit/core.h>
+ #include <coreinit/semaphore.h>
+ #include <coreinit/mutex.h>
+@@ -1233,6 +1234,9 @@ void gxDrawTextureRepeat(gx_texture *texture, s32 x, s32 y, s32 w, s32 h, u8 alp
  #include <gx2/display.h>
  #include <gx2/swap.h>
  #include <gx2/event.h>
@@ -25,7 +33,7 @@ index f3284ff..44cfc78 100644
  
  extern void __real_GX2SetTVBuffer(void *buffer, uint32_t size, GX2TVRenderMode mode,
                                    GX2SurfaceFormat format, GX2BufferingMode buffering);
-@@ -1271,6 +1274,45 @@ void __wrap_GX2SetDRCBuffer(void *buffer, uint32_t size, GX2DrcRenderMode mode,
+@@ -1271,6 +1275,63 @@ void __wrap_GX2SetDRCBuffer(void *buffer, uint32_t size, GX2DrcRenderMode mode,
    __real_GX2SetDRCBuffer(buffer, size, mode, format, buffering);
  }
  
@@ -58,13 +66,31 @@ index f3284ff..44cfc78 100644
 +  return &black;
 +}
 +
++static void lcd_on(void)
++{
++  VPADSetLcdMode(VPAD_CHAN_0, VPAD_LCD_ON);
++}
++
 +void __wrap_GX2CopyColorBufferToScanBuffer(const GX2ColorBuffer *buffer, GX2ScanTarget target)
 +{
-+  int chan;
++  static int off, hooked;
++  int chan, pro = 0;
 +  if (target == GX2_SCAN_TARGET_DRC)
++  {
 +    for (chan = 0; chan < 4; chan++)
-+      if (wiiu_wpad(chan)->connected && wiiu_wpad(chan)->ext == WIIU_EXT_PRO && black_picture())
-+        buffer = black_picture();
++      if (wiiu_wpad(chan)->connected && wiiu_wpad(chan)->ext == WIIU_EXT_PRO)
++        pro = 1;
++    /* the GamePad screen off too, and back on when the Pro goes or the app ends */
++    if (pro != off)
++    {
++      off = pro;
++      VPADSetLcdMode(VPAD_CHAN_0, off ? VPAD_LCD_OFF : VPAD_LCD_ON);
++      if (off && !hooked)
++        hooked = !atexit(lcd_on);
++    }
++    if (pro && black_picture())
++      buffer = black_picture();
++  }
 +  __real_GX2CopyColorBufferToScanBuffer(buffer, target);
 +}
 +

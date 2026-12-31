@@ -90,6 +90,9 @@ An N64 title is Our64 1.4.0, patched to run one game, with the ROM (`.z64`, `.v6
   start).
 - Banjo-Kazooie's rumble pulses are held, as Our64 does for Resident Evil 2: the game dims the motor by running it for one frame
   out of a few, too short for a Wii U motor to be felt.
+- Banjo-Kazooie's graphics tasks are capped at 28 ms of emulated time, as Our64 does at 24 ms for Donkey Kong 64: with no cap
+  the wait on the Wii U's decoder kept many scenes at 20 frames a second. At 24 ms heavy scenes slowed down and broke the
+  audio.
 - Saves, states, settings and the log go to `sd:/wiiu/our64-wup/<code>-<crc>/`. The title's settings are copied there only when absent:
   delete that folder to take the values of a rebuilt title.
 - How well a game runs is up to Our64. In Cemu both Castlevanias stay black (Cemu cannot translate their exact texture coordinate

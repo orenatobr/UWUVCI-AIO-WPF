@@ -50,6 +50,8 @@ A SNES title is Snes9x GX 5.1.0 with the ROM (`.sfc` or `.smc`) and that game's 
 - For the 64 games measured so far (`src/UWUVCI.Core/Snes/Data/snes-games.tsv`, by ROM hash): the black lines a game keeps during play are
   trimmed, and a four player game gets four pads. Cinematic letterboxes are left alone. Any other game runs with two pads and nothing trimmed.
 - A Wii U Pro Controller that is on is Player 1.
+- The controllers' motors are sent a command only when something asks for a change (the menus' taps). Snes9x GX stopped them again every
+  frame, which on a console stalled the game for more than a tenth of a second now and then.
 - Saves go to `sd:/snes9xgx/saves`, named after the ROM. HOME opens the emulator's menu; Exit returns to the Wii U.
 - Art is from [libretro-thumbnails](https://github.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System), inside the
   Virtual Console frames of the Windows app.

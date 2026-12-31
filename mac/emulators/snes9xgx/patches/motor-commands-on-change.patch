@@ -1,0 +1,57 @@
+diff --git a/source/drivers/wut/WutInputDriver.cpp b/source/drivers/wut/WutInputDriver.cpp
+index 7d5172e..6ba3485 100644
+--- a/source/drivers/wut/WutInputDriver.cpp
++++ b/source/drivers/wut/WutInputDriver.cpp
+@@ -16,6 +16,11 @@
+ #include <cmath>
+ #include <algorithm>
+ 
++// What each motor was last told. A command goes out only when that changes: stopping the motors again every frame
++// stalled controller polling for over 100 ms now and then on a real console (the SNES has no rumble to begin with).
++static bool g_wpadMotorOn[4];
++static bool g_vpadMotorOn;
++
+ // Menu-hover rumble pattern for the Wii U GamePad. VPAD supports variable amplitude
+ static uint8_t vpadRumblePattern[6] = {
+ 	0x60, 0x60, 0x60, 0x60, 0x60, 0x60
+@@ -194,6 +199,7 @@ void WutInputDriver::init() {
+ void WutInputDriver::stopAllRumble() {
+ 	for (int i = 0; i < 4; i++) {
+ 		WPADControlMotor((WPADChan)i, FALSE);
++		g_wpadMotorOn[i] = false;
+ 		rumbleRequest[i] = false;
+ 		menuRumbleFrames[i] = 0;
+ 		menuRumbleGapFrames[i] = 0;
+@@ -202,6 +208,7 @@ void WutInputDriver::stopAllRumble() {
+ 		tapGapFrames[i] = 0;
+ 	}
+ 	VPADStopMotor(VPAD_CHAN_0);
++	g_vpadMotorOn = false;
+ }
+ 
+ void WutInputDriver::shutdown() {
+@@ -538,15 +545,22 @@ void WutInputDriver::update() {
+ 		}
+ 
+ 		if (padData.hw_connected[INPUT_HW_WIIMOTE] || padData.hw_connected[INPUT_HW_WUPC]) {
+-			WPADControlMotor((WPADChan)i, (doRumble || tapOnWiimote) ? TRUE : FALSE);
++			const bool on = doRumble || tapOnWiimote;
++			if (on != g_wpadMotorOn[i]) {
++				WPADControlMotor((WPADChan)i, on ? TRUE : FALSE);
++				g_wpadMotorOn[i] = on;
++			}
+ 		}
+ 		if (i == 0) {
+ 			if (doRumble && padData.hw_connected[INPUT_HW_DRC]) {
+ 				VPADControlMotor(VPAD_CHAN_0, vpadRumblePattern, sizeof(vpadRumblePattern));
++				g_vpadMotorOn = true;
+ 			} else if (tapOnGamePad && padData.hw_connected[INPUT_HW_DRC]) {
+ 				VPADControlMotor(VPAD_CHAN_0, vpadTapPattern, sizeof(vpadTapPattern));
+-			} else {
++				g_vpadMotorOn = true;
++			} else if (g_vpadMotorOn) {
+ 				VPADStopMotor(VPAD_CHAN_0);
++				g_vpadMotorOn = false;
+ 			}
+ 		}
+ 	}

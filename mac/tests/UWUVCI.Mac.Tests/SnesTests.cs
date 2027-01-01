@@ -45,7 +45,7 @@ public sealed class SnesTests
         Assert.True(f.Vm.IsRomValid);
         Assert.False(f.Vm.RomInDatabase);
         Assert.Equal("Europe", f.Vm.RomRegion);
-        Assert.Equal("4:3", f.Vm.RomPicture);
+        Assert.Equal("4:3, without the black lines the game draws, measured while it plays", f.Vm.RomPicture);
         var request = Assert.Single(f.Service.ArtRequests);
         Assert.Equal(GameConsole.Snes, request.Console);
         Assert.Equal("Europe", request.Region);

@@ -33,34 +33,31 @@ public sealed class SnesInjectTests : IDisposable
     }
 
     [Fact]
-    public void Games_HasTheMeasuredCrop()
-    {
-        Assert.Contains(SnesGames.All, g => g.Value.Crop.Top > 0);
-        Assert.All(SnesGames.All.Values, g => Snes9xSettings.Build(g)); // every row is inside what the emulator accepts
-    }
+    public void Games_OnlyStarFoxHasSideBars() =>
+        Assert.Equal(16, Assert.Single(SnesGames.All.Values, g => g.Sides > 0).Sides);
 
     [Fact]
-    public void Settings_UnknownGame_Is4By3WithoutCrop()
+    public void Settings_UnknownGame_Is4By3_CroppedByTheEmulatorAsItPlays()
     {
         var doc = XDocument.Parse(Snes9xSettings.Build(SnesGames.Default));
         string Value(string key) => doc.Descendants("setting").Single(s => (string?)s.Attribute("name") == key).Attribute("value")!.Value;
         Assert.Equal("0.75", Value("videoZoomHor"));
+        // The vertical is the emulator's business: it measures the black lines while the game plays.
         Assert.Equal("1", Value("videoZoomVert"));
+        Assert.Equal("0", Value("videoYshift"));
+        Assert.Equal("1", Value("videoAutoCrop"));
+        Assert.Equal("0", Value("videoAutoCropSides"));
         Assert.Equal("6", Value("controller"));
     }
 
     [Fact]
-    public void Settings_CropStretchesWhatIsLeft_AndFourPlayersGetFourPads()
+    public void Settings_SideBarsAndFourPlayers()
     {
-        var doc = XDocument.Parse(Snes9xSettings.Build(new SnesGame(4, new SnesCrop(8, 8, 0, 0))));
+        var doc = XDocument.Parse(Snes9xSettings.Build(new SnesGame(4, 16)));
         string Value(string key) => doc.Descendants("setting").Single(s => (string?)s.Attribute("name") == key).Attribute("value")!.Value;
-        Assert.Equal(224d / 208 * 1.005, double.Parse(Value("videoZoomVert"), System.Globalization.CultureInfo.InvariantCulture), 10);
+        Assert.Equal("16", Value("videoAutoCropSides"));
         Assert.Equal("7", Value("controller"));
     }
-
-    [Fact]
-    public void Settings_CropThatLeavesTheEmulatorRange_Throws() =>
-        Assert.Throws<InvalidDataException>(() => Snes9xSettings.Build(new SnesGame(1, new SnesCrop(60, 60, 0, 0))));
 
     [Fact]
     public void Prepare_BuildsAWholeTitle_WithoutAnyBase()

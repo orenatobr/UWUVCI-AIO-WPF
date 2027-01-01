@@ -135,10 +135,7 @@ public sealed partial class InjectViewModel : ObservableObject
                     NesOverscan.Horizontal => "4:3, without the side columns a TV did not show",
                     _ => "4:3, without the borders a TV did not show",
                 };
-            if (IsSnes)
-                return _detection.Snes?.Crop is { } crop && crop != new SnesCrop(0, 0, 0, 0)
-                    ? "4:3, with the black margins the game keeps during play trimmed"
-                    : "4:3";
+            if (IsSnes) return "4:3, without the black lines the game draws, measured while it plays";
             return Our64Game.Find(_detection.GameCode) is { } game
                 ? $"4:3 at {game.Resolution}, with the black margins the game keeps during play trimmed"
                 : $"4:3 at {Our64Game.Default.Resolution}, with the usual overscan margin trimmed (game not measured)";

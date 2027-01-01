@@ -49,8 +49,11 @@ A NES title is FCE Ultra GX 4.1.0 with the ROM (`.nes`, iNES header) and that ga
 A SNES title is Snes9x GX 5.1.0 with the ROM (`.sfc` or `.smc`) and that game's settings in the title's `content/`.
 
 - Boots straight into the game, in a 4:3 column on the 16:9 screens (TV and GamePad), with Sharp Bilinear upscaling.
-- For the 64 games measured so far (`src/UWUVCI.Core/Snes/Data/snes-games.tsv`, by ROM hash): the black lines a game keeps during play are
-  trimmed, and a four player game gets four pads. Cinematic letterboxes are left alone. Any other game runs with two pads and nothing trimmed.
+- The black lines a game draws at the top and bottom are trimmed by the emulator, which measures every frame as the game plays
+  (`emulators/snes9xgx/autocrop.h`): it trims only after they have held for a second, and gives a line back in the same frame as
+  something is drawn there, so menus and title screens are whole. Cinematic letterboxes and blank screens change nothing.
+- `src/UWUVCI.Core/Snes/Data/snes-games.tsv` (by ROM hash) gives a four player game four pads, and Star Fox its side bars trimmed the
+  same way. Any other game runs with two pads.
 - A Wii U Pro Controller that is on is Player 1. While Player 1 is on a Pro Controller the
   picture goes to the TV only: the GamePad screen is off.
 - The controllers' motors are sent a command only when something asks for a change (the menus' taps). Snes9x GX stopped them again every

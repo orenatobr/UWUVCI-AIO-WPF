@@ -68,6 +68,10 @@ public sealed class NesInjectTests : IDisposable
     public void Games_HoldsTheMeasuredOnes() => Assert.NotEmpty(NesGames.All);
 
     [Fact]
+    public void Games_CutsTheSidesOfAMeasuredGameWithBlankColumns() => // Mega Man 3 (USA)
+        Assert.Equal(new NesGame(1, NesOverscan.Both), NesGames.Find("5b85c1ff632c6ac34742ac87b9c8ddee9a13827caf1212ecfa1d11f1f9dece50"));
+
+    [Fact]
     public void Prepare_BuildsAWholeTitle_WithoutAnyBase()
     {
         var title = Prepare(Rom("Super Game (USA).nes"), "Super Game|The Sequel");

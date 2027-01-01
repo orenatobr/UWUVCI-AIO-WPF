@@ -31,7 +31,8 @@ A NES title is FCE Ultra GX 4.1.0 with the ROM (`.nes`, iNES header) and that ga
 
 - Boots straight into the game, 4:3 on the 16:9 screens (TV and GamePad), with Sharp Bilinear upscaling.
 - The top and bottom lines a TV did not show are cut and the rest fills the height. Measured games are in
-  `src/UWUVCI.Core/Nes/Data/nes-games.tsv` (by ROM hash): Zelda II also loses the 8 pixel columns at the sides, black on its world map.
+  `src/UWUVCI.Core/Nes/Data/nes-games.tsv` (by ROM hash, 26 US releases): 12 of them (Battletoads, Chip 'n Dale 2, Dragon Warrior I to IV,
+  Mega Man 3 to 6, River City Ransom and Zelda II) also lose the 8 pixel columns at the sides, which they leave black.
   Any other game has only the top and bottom cut, with two pads.
 - The console's 8 sprite limit stays on.
 - A Wii U Pro Controller that is on is Player 1. On the GamePad, + is Start and − is Select.

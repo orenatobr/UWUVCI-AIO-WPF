@@ -127,6 +127,41 @@ int main()
 		check(c.bottom == 12, "a margin a line past the measured one is cut again, black above or not");
 	}
 	{
+		// A crop that held is remembered: borders that come back are cut at once, not after the wait.
+		AutoCrop c;
+		run(c, frame(19, 15, 0, 0, 256, 224), 400, 256, 224);
+		check(c.top == 19 && c.bottom == 15, "the crop holds");
+		run(c, frame(0, 0, 0, 0, 256, 224), 5, 256, 224);
+		run(c, frame(19, 15, 0, 0, 256, 224), 10, 256, 224);
+		check(c.top == 19 && c.bottom == 15, "borders seen before are cut at once");
+		run(c, frame(19, 15, 0, 0, 256, 224), 200, 256, 224); // played on: a return that was right
+		run(c, frame(0, 0, 0, 0, 256, 224), 5, 256, 224);
+		run(c, frame(7, 24, 0, 0, 256, 224), 10, 256, 224);
+		check(c.top == 7 && c.bottom == 15, "at once only as far as it is black now and was cut before");
+		run(c, frame(0, 0, 0, 0, 256, 224), 5, 256, 224);
+		run(c, frame(120, 8, 0, 0, 256, 224), 100, 256, 224);
+		check(c.top == 0 && c.bottom == 0, "a mostly black screen brings nothing back");
+	}
+	{
+		// Something blinking in a border: the shortcut is used once, not on every blink.
+		AutoCrop c;
+		run(c, frame(19, 15, 0, 0, 256, 224), 400, 256, 224);
+		run(c, frame(0, 0, 0, 0, 256, 224), 30, 256, 224);
+		run(c, frame(19, 15, 0, 0, 256, 224), 30, 256, 224);
+		run(c, frame(0, 0, 0, 0, 256, 224), 30, 256, 224);
+		run(c, frame(19, 15, 0, 0, 256, 224), 30, 256, 224);
+		check(c.top == 0 && c.bottom == 0, "a shortcut that was wrong is not taken again");
+	}
+	{
+		// N64: the measured margins are remembered from the start, so they are back right after a menu.
+		AutoCrop c;
+		c.maxTop = 12; c.maxBottom = 12; c.raw = true; c.keepLetterbox = false;
+		c.preset();
+		run(c, frame(0, 0, 0, 0, 320, 240), 5, 320, 240);
+		run(c, frame(12, 12, 0, 0, 320, 240), 10, 320, 240);
+		check(c.top == 12 && c.bottom == 12, "the measured margins come back at once");
+	}
+	{
 		// Never cuts: after every frame the crop is inside that frame's margins.
 		AutoCrop c;
 		c.maxSide = 16;

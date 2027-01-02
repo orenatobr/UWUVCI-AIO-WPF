@@ -11,7 +11,7 @@ The app builds its titles around an emulator instead of a Virtual Console base. 
 | `our64/` | Our64 1.4.0 | [Ch0nbo/Our64](https://github.com/Ch0nbo/Our64), commit `a1d9cc4` | GPL-2.0-or-later. It carries Not64 and GLideN64 (GPL-2.0), CafeGLSL (MIT), FatFs (BSD style), cheat list `mupencheat.txt` (GPL-2.0-or-later) |
 
 `autocrop.h` is shared: it trims the black margins a game draws, measured as the game plays (cinematic letterboxes and mostly
-black screens change nothing). Each emulator takes it in through its `video-auto-crop.patch`; `autocrop_test.cpp` tests it alone.
+black screens change nothing). A crop that held is remembered and comes back at once with the same borders. Each emulator takes it in through its `video-auto-crop.patch`; `autocrop_test.cpp` tests it alone.
 
 Each `build.sh` needs Docker. The Snes9x GX and Our64 binaries have run on a Wii U. A rebuild of Our64 differs from the committed one only in the
 build date and time written in its log header.

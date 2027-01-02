@@ -51,8 +51,8 @@ A SNES title is Snes9x GX 5.1.0 with the ROM (`.sfc` or `.smc`) and that game's 
 
 - Boots straight into the game, in a 4:3 column on the 16:9 screens (TV and GamePad), with Sharp Bilinear upscaling.
 - The black lines a game draws at the top and bottom are trimmed by the emulator, which measures every frame as the game plays
-  (`emulators/autocrop.h`, shared by the bundled emulators): it trims only after they have held for a second, and gives a line back in the same frame as
-  something is drawn there, so menus and title screens are whole. Cinematic letterboxes and mostly black screens (a logo, a
+  (`emulators/autocrop.h`, shared by the bundled emulators): it first trims after they have held for a second, gives a line back in the same frame as
+  something is drawn there (so menus and title screens are whole), and trims borders it has already trimmed again at once. Cinematic letterboxes and mostly black screens (a logo, a
   text box, more than 32 black lines or columns) change nothing.
 - `src/UWUVCI.Core/Snes/Data/snes-games.tsv` (by ROM hash) gives a four player game four pads, and Star Fox its side bars trimmed the
   same way. Any other game runs with two pads.

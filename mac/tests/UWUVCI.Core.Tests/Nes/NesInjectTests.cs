@@ -42,6 +42,7 @@ public sealed class NesInjectTests : IDisposable
         Assert.Equal("1", Value("videoAspectRatioCorrection"));
         Assert.Equal(value, Value("hideOverscan"));
         Assert.Equal("1", Value("videoZoomHor"));
+        Assert.Equal("1", Value("videoAutoCrop")); // black lines beyond the fixed cut, measured while it plays
         Assert.Equal("2", Value("controller"));
         Assert.Equal("1", Value("spriteLimit"));
     }

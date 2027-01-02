@@ -1,0 +1,360 @@
+diff --git a/bench/source/report.c b/bench/source/report.c
+index 7782748..d5af053 100644
+--- a/bench/source/report.c
++++ b/bench/source/report.c
+@@ -58,7 +58,7 @@ static struct { uint32_t hash; uint32_t count; } seen[128];
+ static const char *const g_keep_prefix[] = {
+ 	"Our64 ", "OUR ROMS: play ", "Playing ", "GAME: ", "ERROR ", "CRASH", "FAILED", "SAVE FAILED",
+ 	"RESUME FAILED", "SLOW SD", "WATCHDOG", "STALL", "SYSTEM:", "MEMORY:", "GLideN64:", "TPAK: SAVE NOT WRITTEN",
+-	"Closing after", "No sound", "No JIT area", "Graphics did not start", "Core variables",
++	"Closing after", "No sound", "No JIT area", "Graphics did not start", "Core variables", "LIVE CROP",
+ };
+ static bool g_keep_indented;
+ 
+diff --git a/player/Makefile b/player/Makefile
+index faf41db..159c466 100644
+--- a/player/Makefile
++++ b/player/Makefile
+@@ -87,7 +87,7 @@ OFILES		:=	$(addprefix $(BUILD)/not64/,$(NOT64_SRC:.c=.o)) \
+ 			$(addprefix $(BUILD)/bench/,$(BENCH_SRC:.c=.o)) \
+ 			$(BUILD)/source/main.o $(BUILD)/source/dedicated.o $(BUILD)/source/plugins.o $(BUILD)/source/audio.o $(BUILD)/source/video.o \
+ 			$(BUILD)/source/alloc_stats.o $(BUILD)/source/saves.o $(BUILD)/source/saves_wiiu.o $(BUILD)/source/states.o $(BUILD)/source/states_wiiu.o $(BUILD)/source/writer.o $(BUILD)/source/input.o $(BUILD)/source/input_wiiu.o \
+-			$(BUILD)/source/prompt.o $(BUILD)/source/notices.o $(BUILD)/source/ui_wiiu.o $(BUILD)/source/tv_pass.o $(BUILD)/source/ui_draw.o $(BUILD)/source/theme.o $(BUILD)/source/pause.o $(BUILD)/source/pause_wiiu.o \
++			$(BUILD)/source/prompt.o $(BUILD)/source/notices.o $(BUILD)/source/ui_wiiu.o $(BUILD)/source/tv_pass.o $(BUILD)/source/live_crop.o $(BUILD)/source/ui_draw.o $(BUILD)/source/theme.o $(BUILD)/source/pause.o $(BUILD)/source/pause_wiiu.o \
+ 			$(BUILD)/source/library.o $(BUILD)/source/library_wiiu.o $(BUILD)/source/romzip.o $(BUILD)/source/setup.o $(BUILD)/source/setup_wiiu.o $(BUILD)/source/gamedb.o $(BUILD)/source/covertitles.o $(BUILD)/source/covertitles_find.o $(BUILD)/source/covercodes.o $(BUILD)/source/covers.o $(BUILD)/source/covers_wiiu.o $(BUILD)/source/gameopt.o $(BUILD)/source/fixes.o $(BUILD)/source/keyboard_wiiu.o $(BUILD)/source/cheatdb_wiiu.o $(BUILD)/source/cheats.o $(BUILD)/source/cheatstate.o $(BUILD)/source/cheats_ui.o $(BUILD)/source/cheats_wiiu.o \
+ 			$(BUILD)/source/update.o $(BUILD)/source/update_wiiu.o $(BUILD)/cacert_pem.o \
+ 			$(BUILD)/source/tpak.o $(BUILD)/source/tpak_wiiu.o $(BUILD)/source/mocha_wiiu.o $(BUILD)/source/usbfs.o $(BUILD)/source/usbfs_wiiu.o $(BUILD)/source/cpuprof.o $(BUILD)/source/blackbox.o $(BUILD)/minilzo.o $(BUILD)/cxd4.o $(BUILD)/source/gb_tower_hle.o \
+diff --git a/player/source/live_crop.cpp b/player/source/live_crop.cpp
+new file mode 100644
+index 0000000..c259a2e
+--- /dev/null
++++ b/player/source/live_crop.cpp
+@@ -0,0 +1,135 @@
++// See live_crop.h. The frame is on the GPU: it is copied to memory the CPU reads, and looked at once the GPU is
++// done with the copy, so nothing ever waits for it. The crop follows a frame or two behind.
++#include <cstring>
++#include <coreinit/cache.h>
++#include <coreinit/memdefaultheap.h>
++#include <gx2/context.h>
++#include <gx2/event.h>
++#include <gx2/mem.h>
++#include <gx2/state.h>
++
++#include "autocrop.h"
++#include "live_crop.h"
++extern "C" {
++#include "report.h"
++}
++
++extern "C" volatile int our64_overscan[5]; // FrameBuffer.cpp: left, right, top, bottom in 320 x 240 pixels, 1 on PAL
++
++namespace {
++GX2Surface g_copy;
++OSTime g_stamp; // the GPU's time stamp the copy is done at, 0: none in flight
++AutoCrop g_rows, g_columns; // the columns are measured as rows of the picture turned on its side
++float g_uv[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
++
++// What is always cut, whatever the game draws there.
++int floor_left() { return our64_overscan[0] < 4 ? our64_overscan[0] : 4; }
++int floor_right() { return our64_overscan[1] < 4 ? our64_overscan[1] : 4; }
++int floor_bottom() { return our64_overscan[3] < 3 ? our64_overscan[3] : 3; }
++
++void place()
++{
++	const int lines = our64_overscan[4] ? 288 : 240;
++	g_uv[0] = (floor_left() + g_columns.top) / 320.0f;
++	g_uv[1] = g_rows.top / float(lines);
++	g_uv[2] = 1.0f - (floor_right() + g_columns.bottom) / 320.0f;
++	g_uv[3] = 1.0f - (floor_bottom() + g_rows.bottom) / float(lines);
++}
++
++// The game's measured margins are the ceilings, and what is cut until something is drawn in them.
++void seed()
++{
++	static int seeded[4] = { -1, -1, -1, -1 };
++	const int now[4] = { our64_overscan[0], our64_overscan[1], our64_overscan[2], our64_overscan[3] };
++	if (memcmp(seeded, now, sizeof(now)) == 0)
++		return;
++	memcpy(seeded, now, sizeof(now));
++	g_rows.maxTop = now[2];
++	g_rows.maxBottom = now[3] - floor_bottom();
++	g_columns.maxTop = now[0] - floor_left();
++	g_columns.maxBottom = now[1] - floor_right();
++	g_rows.raw = g_columns.raw = true;
++	g_rows.keepLetterbox = g_columns.keepLetterbox = false;
++	// Stray sprites sit in the margins of some games (Mischief Makers has one 8 pixels wide): that is not a picture.
++	g_rows.noise = g_columns.noise = 16;
++	g_rows.preset();
++	g_columns.preset();
++	place();
++}
++
++void look()
++{
++	const int lines = our64_overscan[4] ? 288 : 240;
++	const uint32_t W = g_copy.width, H = g_copy.height, pitch = g_copy.pitch;
++	const uint8_t * pixels = static_cast<const uint8_t *>(g_copy.image);
++	DCInvalidateRange(g_copy.image, g_copy.imageSize);
++	// The part inside what is always cut is looked at.
++	const int left = floor_left(), right = floor_right(), bottom = floor_bottom();
++	const int width = 320 - left - right, height = lines - bottom;
++	// Whether anything in the cell of one N64 pixel is brighter than very dark (RGBA8).
++	auto lit = [&](int x, int y) {
++		x += left;
++		for (uint32_t v = y * H / lines; v < (y + 1) * H / lines; v++)
++			for (uint32_t u = x * W / 320; u < (x + 1) * W / 320; u++) {
++				const uint8_t * p = pixels + (v * pitch + u) * 4;
++				if (p[0] >= 16 || p[1] >= 16 || p[2] >= 16)
++					return true;
++			}
++		return false;
++	};
++	const bool rows = g_rows.update(width, height, lit);
++	const bool columns = g_columns.update(height, width, [&](int x, int y) { return lit(y, x); });
++	place();
++	static int logged;
++	if ((rows || columns) && logged < 200) {
++		logged++;
++		report_line("LIVE CROP: left %d right %d top %d bottom %d (at most %d %d %d %d, frame %ux%u)", left + g_columns.top,
++		            right + g_columns.bottom, g_rows.top, bottom + g_rows.bottom, our64_overscan[0], our64_overscan[1],
++		            our64_overscan[2], our64_overscan[3], unsigned(W), unsigned(H));
++	}
++}
++} // namespace
++
++bool live_crop_wanted()
++{
++	return our64_overscan[0] > 4 || our64_overscan[1] > 4 || our64_overscan[2] > 0 || our64_overscan[3] > 3;
++}
++
++void live_crop_measure(GX2ColorBuffer * frame, GX2ContextState * copy_ctx, float uv[4])
++{
++	seed();
++	const bool done = g_stamp == 0 || GX2GetRetiredTimeStamp() >= g_stamp;
++	if (done && g_stamp != 0)
++		look();
++	memcpy(uv, g_uv, sizeof(g_uv));
++	// Every other frame is enough, and halves what the copy and the look cost.
++	static bool skip;
++	skip = !skip;
++	if (!done || copy_ctx == nullptr)
++		return;
++	g_stamp = 0;
++	if (skip)
++		return;
++	const GX2Surface & from = frame->surface;
++	if (g_copy.image == nullptr || g_copy.width != from.width || g_copy.height != from.height) {
++		if (g_copy.image != nullptr)
++			MEMFreeToDefaultHeap(g_copy.image);
++		g_copy = from;
++		g_copy.tileMode = GX2_TILE_MODE_LINEAR_ALIGNED;
++		g_copy.swizzle = 0;
++		g_copy.use = GX2_SURFACE_USE_TEXTURE;
++		g_copy.mipLevels = 1;
++		g_copy.mipmaps = nullptr;
++		GX2CalcSurfaceSizeAndAlignment(&g_copy);
++		g_copy.image = MEMAllocFromDefaultHeapEx(g_copy.imageSize, g_copy.alignment);
++		if (g_copy.image == nullptr)
++			return; // no memory: the picture stays whole
++		DCInvalidateRange(g_copy.image, g_copy.imageSize);
++	}
++	GX2Invalidate(GX2_INVALIDATE_MODE_COLOR_BUFFER, from.image, from.imageSize);
++	GX2SetContextState(copy_ctx);
++	GX2CopySurface(&frame->surface, 0, 0, &g_copy, 0, 0);
++	GX2Invalidate(GX2_INVALIDATE_MODE_COLOR_BUFFER, g_copy.image, g_copy.imageSize); // out to memory, for the CPU
++	GX2Flush();
++	g_stamp = GX2GetLastSubmittedTimeStamp();
++}
+diff --git a/player/source/live_crop.h b/player/source/live_crop.h
+new file mode 100644
+index 0000000..fe5624f
+--- /dev/null
++++ b/player/source/live_crop.h
+@@ -0,0 +1,11 @@
++// The black margin a game draws, cut while it plays: never more than the margin measured for that game
++// (the Overscan keys of its GLideN64.custom.ini section), and given back where something is drawn in it.
++// The usual TV overscan (4 columns each side, 3 lines at the bottom) stays always cut: games leave garbage there.
++#pragma once
++#include <gx2/surface.h>
++
++// Whether the game's margin goes past what is always cut: if not, there is nothing to measure.
++bool live_crop_wanted();
++
++// Looks at the frame about to be shown. uv comes back as u0, v0, u1, v1: the part of the frame to show.
++void live_crop_measure(GX2ColorBuffer * frame, GX2ContextState * copy_ctx, float uv[4]);
+diff --git a/player/source/tv_pass.cpp b/player/source/tv_pass.cpp
+index abe7fb1..f7ff41c 100644
+--- a/player/source/tv_pass.cpp
++++ b/player/source/tv_pass.cpp
+@@ -74,6 +74,10 @@ TvProgram g_programs[PROGS];
+ GX2ContextState * g_ctx;
+ GX2Sampler g_sampler;
+ gx2::RectVertex * g_quad; // 12: the TV's quad, the GamePad's, then Sharp's (the whole frame)
++// Sharp's part of the frame (u0, v0, u1, v1), and which of the four quads after g_quad + 8 holds it: a new one for each
++// change, as the GPU may still be reading the last.
++float g_part[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
++int g_part_quad;
+ uint32_t g_pad_quad_h;    // the rows the GamePad's quad was made for, 0: not yet
+ bool g_setup_tried, g_setup_ok;
+ 
+@@ -146,7 +150,7 @@ bool setup()
+ 		return g_setup_ok;
+ 	g_setup_tried = true;
+ 	g_ctx = static_cast<GX2ContextState *>(MEMAllocFromDefaultHeapEx(sizeof(GX2ContextState), GX2_CONTEXT_STATE_ALIGNMENT));
+-	g_quad = static_cast<gx2::RectVertex *>(MEMAllocFromDefaultHeapEx(12 * sizeof(gx2::RectVertex), GX2_VERTEX_BUFFER_ALIGNMENT));
++	g_quad = static_cast<gx2::RectVertex *>(MEMAllocFromDefaultHeapEx(24 * sizeof(gx2::RectVertex), GX2_VERTEX_BUFFER_ALIGNMENT));
+ 	for (Timing & t : g_timing)
+ 		t.stamps = static_cast<uint64_t *>(MEMAllocFromDefaultHeapEx(64, 64));
+ 	if (g_ctx == nullptr || g_quad == nullptr || g_timing[TV].stamps == nullptr || g_timing[PAD].stamps == nullptr) {
+@@ -173,6 +177,9 @@ bool setup()
+ 		{ 1.0f,  1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+ 	};
+ 	memcpy(g_quad + 8, whole, sizeof(whole));
++	g_part[0] = g_part[1] = 0.0f;
++	g_part[2] = g_part[3] = 1.0f;
++	g_part_quad = 0;
+ 	GX2Invalidate(GX2_INVALIDATE_MODE_CPU_ATTRIBUTE_BUFFER, g_quad, 3 * sizeof(quad));
+ 	GX2InitSampler(&g_sampler, GX2_TEX_CLAMP_MODE_CLAMP, GX2_TEX_XY_FILTER_MODE_LINEAR);
+ 	g_setup_ok = true;
+@@ -408,6 +415,22 @@ void tv_pass_game_stopped()
+ 		t.shader = -1; // the next game logs its first windows again
+ }
+ 
++void tv_pass_part(const float uv[4])
++{
++	if (g_quad == nullptr || memcmp(uv, g_part, sizeof(g_part)) == 0)
++		return;
++	memcpy(g_part, uv, sizeof(g_part));
++	g_part_quad = (g_part_quad + 1) % 4;
++	const gx2::RectVertex part[4] = {
++		{-1.0f, -1.0f, 0.0f, 1.0f, uv[0], uv[3], 0.0f, 0.0f},
++		{ 1.0f, -1.0f, 0.0f, 1.0f, uv[2], uv[3], 0.0f, 0.0f},
++		{-1.0f,  1.0f, 0.0f, 1.0f, uv[0], uv[1], 0.0f, 0.0f},
++		{ 1.0f,  1.0f, 0.0f, 1.0f, uv[2], uv[1], 0.0f, 0.0f},
++	};
++	memcpy(g_quad + 8 + 4 * g_part_quad, part, sizeof(part));
++	GX2Invalidate(GX2_INVALIDATE_MODE_CPU_ATTRIBUTE_BUFFER, g_quad + 8 + 4 * g_part_quad, sizeof(part));
++}
++
+ bool tv_pass_draw(GX2ColorBuffer * frame, GX2ColorBuffer * out, int shader, bool picture_43, bool clear, bool gamepad)
+ {
+ 	const int target = gamepad ? PAD : TV;
+@@ -442,7 +465,9 @@ bool tv_pass_draw(GX2ColorBuffer * frame, GX2ColorBuffer * out, int shader, bool
+ 	const float pad_rows = interlaced ? 1.0f : float(kTvPadRows);
+ 	const float lines = gamepad ? float(tv_rows_lines(H)) * (kTvPadRows / pad_rows) : field * (interlaced ? 2.0f : 1.0f);
+ 	const bool sharp = shader == SHADER_SHARP;
+-	const GLfloat size[4] = {float(w), float(H), sharp ? float(frame->surface.width) : lines,
++	// Sharp draws g_part of the frame: the TV pixels a frame pixel covers are counted on that part.
++	const GLfloat size[4] = {sharp ? w / (g_part[2] - g_part[0]) : float(w), sharp ? H / (g_part[3] - g_part[1]) : float(H),
++	                         sharp ? float(frame->surface.width) : lines,
+ 	                         sharp ? float(frame->surface.height) : gamepad ? 1.0f / pad_rows : 0.0f};
+ 	// The uniform goes in through the GL layer, which keeps it in the
+ 	// program's register image; GLideN64's own program is current again after.
+@@ -517,7 +542,7 @@ bool tv_pass_draw(GX2ColorBuffer * frame, GX2ColorBuffer * out, int shader, bool
+ 		                 mesh.index + mesh.info.inner, 0, 1); // never empty: the outer cells reach the edge
+ 		mesh.drawn = true;
+ 	} else {
+-		GX2SetAttribBuffer(0, 4 * sizeof(gx2::RectVertex), sizeof(gx2::RectVertex), g_quad + (sharp ? 8 : gamepad ? 4 : 0));
++		GX2SetAttribBuffer(0, 4 * sizeof(gx2::RectVertex), sizeof(gx2::RectVertex), g_quad + (sharp ? 8 + 4 * g_part_quad : gamepad ? 4 : 0));
+ 		GX2DrawEx(GX2_PRIMITIVE_MODE_TRIANGLE_STRIP, 4, 0, 1);
+ 	}
+ 	// Out of the color buffer cache before the copy to the TV's scan buffer reads it.
+diff --git a/player/source/ui_wiiu.cpp b/player/source/ui_wiiu.cpp
+index 1129a31..ac2446b 100644
+--- a/player/source/ui_wiiu.cpp
++++ b/player/source/ui_wiiu.cpp
+@@ -41,6 +41,7 @@
+ #include "ui.h"
+ #include "ui_draw.h"
+ #include "video_ui.h"
++#include "live_crop.h"
+ #include "prompt.h"
+ extern "C" {
+ #include "player.h"
+@@ -642,6 +643,8 @@ static void pad_rows_check(GX2ColorBuffer & cb)
+ }
+ #endif
+ 
++extern "C" volatile int our64_overscan[5], our64_live_crop; // FrameBuffer.cpp
++
+ // A screen's picture through the filter, from the unshaped frame (the pass
+ // places the 4:3 or 16:9 picture itself), or nullptr: none chosen, the
+ // screen is off or shows the GamePad-only card, or the pass cannot run.
+@@ -652,7 +655,8 @@ static GX2ColorBuffer * filtered(GX2ColorBuffer * frame, int which)
+ 	// A screen the mode does not use gets no pass (GamePad only: none for the
+ 	// TV; TV only: none for the GamePad), and its picture's memory goes back.
+ 	// Sharp has nothing to do on the GamePad: its 480 rows take the frame pixel for pixel.
+-	if (g_mode == (pad ? MODE_TV : MODE_GAMEPAD) || (pad && g_shader == SHADER_SHARP)) {
++	// Unless margins are cut while the game plays: then the GamePad goes through the pass too.
++	if (g_mode == (pad ? MODE_TV : MODE_GAMEPAD) || (pad && g_shader == SHADER_SHARP && !live_crop_wanted())) {
+ 		free_fx(fx);
+ 		return nullptr;
+ 	}
+@@ -743,6 +747,15 @@ void ui_gfx_scan(GX2ColorBuffer * frame)
+ 		if (g_copy_ctx != nullptr)
+ 			GX2SetupContextStateEx(g_copy_ctx, TRUE);
+ 	}
++	// Sharp also cuts the black margin the game is drawing now (live_crop.cpp).
++	const bool cropping = g_shader == SHADER_SHARP && live_crop_wanted();
++	if (cropping) {
++		// Until GLideN64 has been told to leave the margins in, the frame comes already cut: all of it is shown.
++		float uv[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
++		if (our64_live_crop)
++			live_crop_measure(frame, g_copy_ctx, uv);
++		tv_pass_part(uv);
++	}
+ 	// The filters draw each screen's picture at its own size; a screen
+ 	// without one (Off, or its pass failed) gets the plain frame, shaped.
+ 	GX2ColorBuffer * tv = filtered(frame, FX_TV);
+@@ -751,6 +764,9 @@ void ui_gfx_scan(GX2ColorBuffer * frame)
+ 	GX2ColorBuffer * pad = filtered(frame, FX_PAD);
+ 	if (pad != nullptr)
+ 		our64_gx2_prof_mark("GamePad shader");
++	// From the next frame on GLideN64 leaves the margins in, for the pass to cut; unless every screen shown has its pass,
++	// it cuts them itself.
++	our64_live_crop = cropping && (g_mode == MODE_GAMEPAD || tv != nullptr) && (g_mode == MODE_TV || pad != nullptr);
+ 	const bool tv_plain = tv == nullptr && !(g_mode == MODE_GAMEPAD && g_tv_card_ok);
+ 	const bool pad_plain = pad == nullptr && g_mode != MODE_TV;
+ 	if (g_copy_ctx != nullptr && (tv_plain || pad_plain)) {
+diff --git a/player/source/video_ui.h b/player/source/video_ui.h
+index 3e7d1d5..b4f106c 100644
+--- a/player/source/video_ui.h
++++ b/player/source/video_ui.h
+@@ -26,6 +26,8 @@ bool ui_gfx_copy_frame(GX2ColorBuffer * frame, GX2ColorBuffer * to); // a GPU co
+ // out is made black first. gamepad: out is the GamePad's picture, its lines
+ // locked to the screen's rows (tv_mesh.h). False if the shader could not be built.
+ bool tv_pass_draw(GX2ColorBuffer * frame, GX2ColorBuffer * out, int shader, bool picture_43, bool clear, bool gamepad);
++// The part of the frame Sharp draws (u0, v0, u1, v1).
++void tv_pass_part(const float uv[4]);
+ void tv_pass_game_stopped(); // the next game's GPU time is logged again
+ // What tv_pass.cpp keeps on the heap for the session (its GPU state, the
+ // compiled shader pairs, CRT Curved's grid): not the TV's buffer, which is
+diff --git a/third_party/gliden64/src/FrameBuffer.cpp b/third_party/gliden64/src/FrameBuffer.cpp
+index 994ce5b..9dc33f4 100644
+--- a/third_party/gliden64/src/FrameBuffer.cpp
++++ b/third_party/gliden64/src/FrameBuffer.cpp
+@@ -1601,6 +1601,10 @@ void FrameBufferList::OverscanBuffer::draw(u32 _fullHeight, bool _PAL)
+ 
+ extern "C" { volatile int our64_pic_rect[6]; } // Our64: renderBuffer's picture rectangle
+ 
++// Our64: the margins measured for this game (left, right, top, bottom in 320 x 240 pixels, 1 on PAL), and whether the
++// player cuts them itself while the game plays (live_crop.cpp), never more than these.
++extern "C" { volatile int our64_overscan[5]; volatile int our64_live_crop; }
++
+ // Our64: the black margin a game draws is cut and the rest fills the same picture area. One axis: the blit's
+ // source and destination ends, the area (from, length) and the cut at its two ends as shares of it.
+ static void our64_cut(s32 & s0, s32 & s1, s32 & d0, s32 & d1, f32 from, f32 length, f32 lo, f32 hi)
+@@ -1808,6 +1812,13 @@ void FrameBufferList::renderBuffer()
+ 		if (config.frameBufferEmulation.enableOverscan != 0)
+ 			return;
+ 		const auto & cut = rdpRes.vi_ispal ? config.frameBufferEmulation.overscanPAL : config.frameBufferEmulation.overscanNTSC;
++		our64_overscan[0] = cut.left;
++		our64_overscan[1] = cut.right;
++		our64_overscan[2] = cut.top;
++		our64_overscan[3] = cut.bottom;
++		our64_overscan[4] = rdpRes.vi_ispal;
++		if (our64_live_crop)
++			return; // the player's last pass cuts the picture
+ 		our64_cut(blitParams.srcX0, blitParams.srcX1, blitParams.dstX0, blitParams.dstX1,
+ 			static_cast<f32>(hOffset), static_cast<f32>(m_overscan.getDrawingWidth()), cut.left / 320.0f, cut.right / 320.0f);
+ 		our64_cut(blitParams.srcY0, blitParams.srcY1, blitParams.dstY0, blitParams.dstY1,

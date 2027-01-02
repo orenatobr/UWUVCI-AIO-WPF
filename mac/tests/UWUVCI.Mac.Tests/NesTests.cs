@@ -44,7 +44,7 @@ public sealed class NesTests
         Assert.True(f.Vm.IsRomValid);
         Assert.False(f.Vm.RomInDatabase);
         Assert.Equal("Europe", f.Vm.RomRegion);
-        Assert.Equal("4:3, without the top and bottom lines a TV did not show", f.Vm.RomPicture);
+        Assert.Equal("4:3, without the top and bottom lines a TV did not show, nor the black ones the game draws", f.Vm.RomPicture);
         Assert.Equal(GameConsole.Nes, Assert.Single(f.Service.ArtRequests).Console);
     }
 

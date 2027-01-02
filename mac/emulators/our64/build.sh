@@ -11,6 +11,9 @@ git init --quiet "$work"
 git -C "$work" fetch --quiet --depth 1 https://github.com/Ch0nbo/Our64.git "$commit"
 git -C "$work" checkout --quiet FETCH_HEAD
 git -C "$work" apply "$here"/patches/our64-dedicated.patch
+git -C "$work" apply "$here"/patches/video-auto-crop.patch
+# The crop measured while the game plays, used by video-auto-crop.patch.
+cp "$here/../autocrop.h" "$work/player/source/"
 "$work/tools/fetch-cafeglsl.sh"
 docker run --rm -v "$(cd "$work" && pwd):/src" -w /src "$image" make -C player RELEASE=1 -j8
 cp "$work/player/release/our64.rpx" "$out"

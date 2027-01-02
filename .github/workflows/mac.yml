@@ -25,6 +25,8 @@ jobs:
         run: dotnet build mac/UWUVCI.Mac.slnx -c Release -warnaserror
       - name: Test
         run: dotnet test mac/UWUVCI.Mac.slnx -c Release --no-build
+      - name: Test the emulator's crop
+        run: g++ -std=c++17 -O2 -w mac/emulators/autocrop_test.cpp -o /tmp/autocrop_test && /tmp/autocrop_test
 
   # Only on demand (Actions > macOS > Run workflow, or: gh workflow run macOS). The hosted macOS arm64 pool is often at
   # capacity and GitHub then cancels the job after about 15 minutes, which fails the run for no defect of the code.

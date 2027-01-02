@@ -1,0 +1,108 @@
+diff --git a/source/drivers/wut/WutEmulatorVideo.cpp b/source/drivers/wut/WutEmulatorVideo.cpp
+index b2219aa..492fcf5 100644
+--- a/source/drivers/wut/WutEmulatorVideo.cpp
++++ b/source/drivers/wut/WutEmulatorVideo.cpp
+@@ -129,6 +129,7 @@ void WutEmulatorVideo::resetVideo()
+ 		const float targetH = (float) videoDriver->getTargetHeight(target);
+ 
+ 		float w, h;
++		float cropShift = 0.0f;
+ 		bool pixelExact = false;
+ 
+ 		if (EmuSettings.videoAspectRatioCorrection == VIDEO_ASPECT_RATIO_CORRECTION_16_9_FIXED)
+@@ -168,11 +169,16 @@ void WutEmulatorVideo::resetVideo()
+ 
+ 			w *= EmuSettings.videoZoomHor;
+ 			h *= EmuSettings.videoZoomVert;
++
++			// Auto crop: what is left of the picture grows to fill what the whole of it filled, and stays centred
++			w *= (float) SNES_WIDTH / (SNES_WIDTH - 2 * crop.side);
++			h *= baseHeight / (baseHeight - crop.top - crop.bottom);
++			cropShift = (crop.bottom - crop.top) * 0.5f * (h / baseHeight);
+ 		}
+ 
+ 		// Positive shift moves the picture right / down
+ 		float x = (targetW - w) * 0.5f + EmuSettings.videoXshift * (targetW / SHIFT_UNITS_X);
+-		float y = (targetH - h) * 0.5f + EmuSettings.videoYshift * (targetH / SHIFT_UNITS_Y);
++		float y = (targetH - h) * 0.5f + cropShift + EmuSettings.videoYshift * (targetH / SHIFT_UNITS_Y);
+ 
+ 		if (pixelExact)
+ 		{
+@@ -457,6 +463,13 @@ void WutEmulatorVideo::presentFrame(int width, int height)
+ 	}
+ 
+ 	uploadFrame();
++
++	// Measured on the frame about to be shown, so anything drawn where the picture is cropped brings it back at once
++	crop.maxSide = EmuSettings.videoAutoCropSides;
++	if (EmuSettings.videoAutoCrop &&
++		crop.update(reinterpret_cast<const uint16_t*>(GFX.Screen), EXT_PITCH / 2, vwidth, vheight))
++		resetVideo();
++
+ 	drawQuad();
+ 
+ 	videoDriver->presentBuffer();
+diff --git a/source/drivers/wut/WutEmulatorVideo.h b/source/drivers/wut/WutEmulatorVideo.h
+index 39e3757..3804446 100644
+--- a/source/drivers/wut/WutEmulatorVideo.h
++++ b/source/drivers/wut/WutEmulatorVideo.h
+@@ -10,6 +10,7 @@
+  * Texture2DShader.
+  ***************************************************************************/
+ #pragma once
++#include "../../autocrop.h"
+ 
+ #include <stdint.h>
+ #include <gx2/sampler.h>
+@@ -46,6 +47,7 @@ class WutEmulatorVideo : public EmulatorVideoDriver
+ 		int vwidth, vheight;
+ 		int oldvwidth, oldvheight;
+ 		int checkVideo;
++		AutoCrop crop;
+ 		uint32_t prevRenderedFrameCount;
+ 
+ 		// Where the game quad is drawn: top-left x/y and size w/h in the pixels of each render target
+diff --git a/source/preferences.cpp b/source/preferences.cpp
+index c1367f3..f254e97 100644
+--- a/source/preferences.cpp
++++ b/source/preferences.cpp
+@@ -231,6 +231,8 @@ preparePrefsData ()
+ 	createXMLSetting("videoZoomVert", "Vertical Zoom Level", FtoStr(EmuSettings.videoZoomVert));
+ 	createXMLSetting("videoXshift", "Horizontal Video Shift", toStr(EmuSettings.videoXshift));
+ 	createXMLSetting("videoYshift", "Vertical Video Shift", toStr(EmuSettings.videoYshift));
++	createXMLSetting("videoAutoCrop", "Auto Crop", toStr(EmuSettings.videoAutoCrop));
++	createXMLSetting("videoAutoCropSides", "Auto Crop Sides", toStr(EmuSettings.videoAutoCropSides));
+ 
+ 	createXMLSection("Emulation", "Emulation Settings");
+ 
+@@ -442,6 +444,8 @@ decodePrefsData ()
+ 	loadXMLSetting(&EmuSettings.videoZoomVert, "videoZoomVert");
+ 	loadXMLSetting(&EmuSettings.videoXshift, "videoXshift");
+ 	loadXMLSetting(&EmuSettings.videoYshift, "videoYshift");
++	loadXMLSetting(&EmuSettings.videoAutoCrop, "videoAutoCrop");
++	loadXMLSetting(&EmuSettings.videoAutoCropSides, "videoAutoCropSides");
+ 
+ 	// Emulation Settings
+ 	loadXMLSetting(&EmuSettings.sfxOverclock, "sfxOverclock");
+@@ -652,6 +656,8 @@ void DefaultSettings()
+ 	EmuSettings.videoZoomVert = 1.0; // vertical zoom level
+ 	EmuSettings.videoXshift = 0; // horizontal video shift
+ 	EmuSettings.videoYshift = 0; // vertical video shift
++	EmuSettings.videoAutoCrop = 0;
++	EmuSettings.videoAutoCropSides = 0;
+ 	EmuSettings.crosshair = true;
+ 
+ 	EmuSettings.wiimoteOrientation = WIIMOTE_ORIENTATION_VERTICAL;
+diff --git a/source/snes9xgx.h b/source/snes9xgx.h
+index 070619d..2dc20a3 100644
+--- a/source/snes9xgx.h
++++ b/source/snes9xgx.h
+@@ -221,6 +221,8 @@ struct SEmuSettings{
+ 	float	videoZoomVert;
+ 	int		videoXshift;
+ 	int		videoYshift;
++	int		videoAutoCrop;		// 1 = trim the black lines the game keeps around its picture
++	int		videoAutoCropSides;	// most columns it may trim at each side
+ 
+ 	bool	hiResolution;
+ 	bool	spriteLimit;

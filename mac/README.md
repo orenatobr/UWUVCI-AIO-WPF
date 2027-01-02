@@ -34,6 +34,7 @@ A NES title is FCE Ultra GX 4.1.0 with the ROM (`.nes`, iNES header) and that ga
   `src/UWUVCI.Core/Nes/Data/nes-games.tsv` (by ROM hash, 26 US releases): 12 of them (Battletoads, Chip 'n Dale 2, Dragon Warrior I to IV,
   Mega Man 3 to 6, River City Ransom and Zelda II) also lose the 8 pixel columns at the sides, which they leave black.
   Any other game has only the top and bottom cut, with two pads.
+- The black lines a game draws beyond that are trimmed while it plays, as for Super Nintendo below.
 - The console's 8 sprite limit stays on.
 - A Wii U Pro Controller that is on is Player 1. On the GamePad, + is Start and − is Select.
 - While Player 1 is on a Pro Controller the picture goes to the TV only: the GamePad screen is off.
@@ -49,8 +50,12 @@ A NES title is FCE Ultra GX 4.1.0 with the ROM (`.nes`, iNES header) and that ga
 A SNES title is Snes9x GX 5.1.0 with the ROM (`.sfc` or `.smc`) and that game's settings in the title's `content/`.
 
 - Boots straight into the game, in a 4:3 column on the 16:9 screens (TV and GamePad), with Sharp Bilinear upscaling.
-- For the 64 games measured so far (`src/UWUVCI.Core/Snes/Data/snes-games.tsv`, by ROM hash): the black lines a game keeps during play are
-  trimmed, and a four player game gets four pads. Cinematic letterboxes are left alone. Any other game runs with two pads and nothing trimmed.
+- The black lines a game draws at the top and bottom are trimmed by the emulator, which measures every frame as the game plays
+  (`emulators/autocrop.h`, shared by the bundled emulators): it first trims after they have held for a second, gives a line back in the same frame as
+  something is drawn there (so menus and title screens are whole), and trims borders it has already trimmed again at once. Cinematic letterboxes and mostly black screens (a logo, a
+  text box, more than 32 black lines or columns) change nothing.
+- `src/UWUVCI.Core/Snes/Data/snes-games.tsv` (by ROM hash) gives a four player game four pads, and Star Fox its side bars trimmed the
+  same way. Any other game runs with two pads.
 - A Wii U Pro Controller that is on is Player 1. While Player 1 is on a Pro Controller the
   picture goes to the TV only: the GamePad screen is off.
 - The controllers' motors are sent a command only when something asks for a change (the menus' taps). Snes9x GX stopped them again every
@@ -67,6 +72,7 @@ A Genesis title is Genesis Plus GX (the ULTIMATE Wii U port) with the ROM (`.md`
 Interleaved `.smd` dumps and 32X games are refused.
 
 - Boots straight into the game, 4:3 on the 16:9 screens (TV and GamePad), with sharp pixels.
+- The black margins a game draws (top, bottom and sides) are trimmed while it plays, as for Super Nintendo above.
 - No per game settings: the emulator reads the region and the 3 or 6 button pad from the ROM.
 - A Wii U Pro Controller that is on is Player 1, and the GamePad is then Player 2. The picture then goes to the TV only: the
   GamePad screen is off.
@@ -87,6 +93,8 @@ An N64 title is Our64 1.4.0, patched to run one game, with the ROM (`.z64`, `.v6
   `~/Library/Application Support/UWUVCI/our64-1.4.0`.
 - 4:3 on both screens with a `Sharp` filter. The black margin a game draws is cut and the rest stretched over the 4:3 area; Zelda's
   letterbox is turned off by a cheat that starts on.
+- The margin measured for the game is cut from the start, never more than that, and comes back while a menu or a title screen
+  draws in it. The usual TV overscan (4 columns each side, 3 lines at the bottom) is always cut.
 - For the 31 games measured so far (`src/UWUVCI.Core/N64/Data/our64-games.tsv`, by game code): resolution (480p for all of them), auto
   resume and the margins, measured on the US releases. Any other game runs at 480p with the usual overscan
   margin cut.

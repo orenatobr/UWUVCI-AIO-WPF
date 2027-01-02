@@ -12,5 +12,7 @@ git -C "$work" config core.autocrlf false
 git -C "$work" fetch --quiet --depth 1 https://github.com/cassiojsl/Genesis-Plus-GX-ULTIMATE-for-Wii-U.git "$commit"
 git -C "$work" checkout --quiet FETCH_HEAD
 for p in "$here"/patches/*.patch; do git -C "$work" apply "$p"; done
+# The crop measured while the game plays, used by video-auto-crop.patch (gx/utils already has an autocrop.h of its own).
+cp "$here/../autocrop.h" "$work/wiiu/blackcrop.h"
 docker run --rm -v "$(cd "$work" && pwd):/src" -w /src "$image" make -f Makefile.wiiu -j8
 cp "$work/genplus_wiiu.rpx" "$out"

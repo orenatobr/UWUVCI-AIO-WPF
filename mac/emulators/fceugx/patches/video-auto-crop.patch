@@ -1,0 +1,96 @@
+diff --git a/source/drivers/wut/WutEmulatorVideo.cpp b/source/drivers/wut/WutEmulatorVideo.cpp
+index cac2cdb..bae13db 100644
+--- a/source/drivers/wut/WutEmulatorVideo.cpp
++++ b/source/drivers/wut/WutEmulatorVideo.cpp
+@@ -97,6 +97,13 @@ void WutEmulatorVideo::resetVideo()
+ 		r.x = (1.0f - r.w) * 0.5f + (float)EmuSettings.videoXshift / SHIFT_UNITS_X;
+ 		r.y = (1.0f - r.h) * 0.5f + (float)EmuSettings.videoYshift / SHIFT_UNITS_Y;
+ 
++		// Auto crop: the black lines trimmed grow out of the picture, and what is left fills its place. Nothing is
++		// lost off screen but black.
++		const float lines = (float) (NES_HEIGHT - (getBorderHeight() << 1));
++		const float whole = r.h;
++		r.h = whole * lines / (lines - crop.top - crop.bottom);
++		r.y += (whole - r.h) * 0.5f + (crop.bottom - crop.top) * 0.5f * r.h / lines;
++
+ 		placement[i].x = r.x * tw;
+ 		placement[i].y = r.y * th;
+ 		placement[i].w = r.w * tw;
+@@ -409,6 +416,15 @@ void WutEmulatorVideo::presentFrame(const uint8_t* buffer)
+ 		rebuildTexture(width, height);
+ 
+ 	uploadFrame(buffer);
++
++	// Measured on the frame about to be shown, so anything drawn where the picture is cropped brings it back at once
++	const uint8_t* visible = buffer + getBorderHeight() * NES_WIDTH + getBorderWidth();
++	if (EmuSettings.videoAutoCrop && crop.update(width, height, [visible](int x, int y) {
++			const pcpal& color = pcpalette[visible[y * NES_WIDTH + x]];
++			return color.r >= 16 || color.g >= 16 || color.b >= 16; // very dark counts as black
++		}))
++		resetVideo();
++
+ 	drawQuad();
+ 
+ 	videoDriver->presentBuffer();
+diff --git a/source/drivers/wut/WutEmulatorVideo.h b/source/drivers/wut/WutEmulatorVideo.h
+index c849e42..b810936 100644
+--- a/source/drivers/wut/WutEmulatorVideo.h
++++ b/source/drivers/wut/WutEmulatorVideo.h
+@@ -16,6 +16,7 @@
+ #include <gx2/texture.h>
+ #include "../EmulatorVideoDriver.h"
+ #include "WutVideoDriver.h"
++#include "../../autocrop.h"
+ 
+ class WutVideoDriver;
+ 
+@@ -47,6 +48,9 @@ class WutEmulatorVideo : public EmulatorVideoDriver
+ 
+ 		WutVideoDriver* videoDriver;
+ 
++		// Black lines trimmed while the game plays, beyond the fixed overscan
++		AutoCrop crop;
++
+ 		GX2Texture* texture;
+ 		GX2Sampler sampler;
+ 
+diff --git a/source/fceugx.h b/source/fceugx.h
+index d9c1b40..c636421 100644
+--- a/source/fceugx.h
++++ b/source/fceugx.h
+@@ -208,6 +208,7 @@ struct SEmuSettings
+ 	int		videoHardwareSoften;
+ 	bool	videoScanlines;
+ 	int		videoUpscalingFilter;
++	int		videoAutoCrop;		// 1 = trim the black lines the game keeps above and below its picture
+ 	float	videoZoomHor;
+ 	float	videoZoomVert;
+ 	int		videoXshift;
+diff --git a/source/preferences.cpp b/source/preferences.cpp
+index a04fe43..1673f2f 100644
+--- a/source/preferences.cpp
++++ b/source/preferences.cpp
+@@ -225,6 +225,7 @@ preparePrefsData ()
+ 	createXMLSetting("videoHardwareSoften", "Hardware Soften", toStr(EmuSettings.videoHardwareSoften));
+ 	createXMLSetting("videoScanlines", "Scanlines", BtoStr(EmuSettings.videoScanlines));
+ 	createXMLSetting("videoUpscalingFilter", "Upscaling Filter Method", toStr(EmuSettings.videoUpscalingFilter));
++	createXMLSetting("videoAutoCrop", "Auto Crop", toStr(EmuSettings.videoAutoCrop));
+ 	createXMLSetting("videoZoomHor", "Horizontal Zoom Level", FtoStr(EmuSettings.videoZoomHor));
+ 	createXMLSetting("videoZoomVert", "Vertical Zoom Level", FtoStr(EmuSettings.videoZoomVert));
+ 	createXMLSetting("videoXshift", "Horizontal Video Shift", toStr(EmuSettings.videoXshift));
+@@ -413,6 +414,7 @@ decodePrefsData ()
+ 	loadXMLSetting(&EmuSettings.videoHardwareSoften, "videoHardwareSoften");
+ 	loadXMLSetting(&EmuSettings.videoUpscalingFilter, "videoUpscalingFilter");
+ 	loadXMLSetting(&EmuSettings.videoScanlines, "videoScanlines");
++	loadXMLSetting(&EmuSettings.videoAutoCrop, "videoAutoCrop");
+ 	loadXMLSetting(&EmuSettings.videoZoomHor, "videoZoomHor");
+ 	loadXMLSetting(&EmuSettings.videoZoomVert, "videoZoomVert");
+ 	loadXMLSetting(&EmuSettings.videoXshift, "videoXshift");
+@@ -589,6 +591,7 @@ void DefaultSettings()
+ 	EmuSettings.videoBilinearFilter = false;
+ 	EmuSettings.videoHardwareSoften = VIDEO_HW_SOFTEN_SHARP;
+ 	EmuSettings.videoScanlines = false;
++	EmuSettings.videoAutoCrop = 0;
+ #if defined(HW_RVL) || defined(HW_DOL)
+ 	EmuSettings.videoUpscalingFilter = UPSCALE_NONE;
+ #elif defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)

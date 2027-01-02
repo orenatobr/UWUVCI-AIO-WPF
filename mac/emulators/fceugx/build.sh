@@ -12,6 +12,8 @@ git init --quiet "$work"
 git -C "$work" fetch --quiet --depth 1 https://github.com/dborth/fceugx.git "$commit"
 git -C "$work" checkout --quiet FETCH_HEAD
 for p in "$here"/patches/*.patch; do git -C "$work" apply "$p"; done
+# The crop measured while the game plays, used by video-auto-crop.patch.
+cp "$here/../autocrop.h" "$work/source/"
 docker run --rm -v "$(cd "$work" && pwd):/src" "$image" bash -c '
   set -e
   { apt-get update && apt-get install -y gettext git; } >/dev/null

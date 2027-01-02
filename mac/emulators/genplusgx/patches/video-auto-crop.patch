@@ -1,0 +1,81 @@
+diff --git a/Makefile.wiiu b/Makefile.wiiu
+index c3bf6ee..cf12b5b 100644
+--- a/Makefile.wiiu
++++ b/Makefile.wiiu
+@@ -97,7 +97,7 @@ PEMFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.pem)))
+ 
+ export LD	:=	$(CC)
+ export OFILES_BIN :=	$(PNGFILES:.png=.png.o) $(PCMFILES:.pcm=.pcm.o) $(OGGFILES:.ogg=.ogg.o) $(TTFFILES:.ttf=.ttf.o) $(PEMFILES:.pem=.pem.o)
+-export OFILES_SOURCES := $(CFILES:.c=.o)
++export OFILES_SOURCES := $(CFILES:.c=.o) blackcrop.o
+ export OFILES	:=	$(OFILES_BIN) $(OFILES_SOURCES) picodrive_core.o
+ export HFILES	:=	$(PNGFILES:.png=_png.h) $(PCMFILES:.pcm=_pcm.h) $(OGGFILES:.ogg=_ogg.h) $(TTFFILES:.ttf=_ttf.h) $(PEMFILES:.pem=_pem.h)
+ 
+diff --git a/gx/config.c b/gx/config.c
+index de26341..e0973c7 100644
+--- a/gx/config.c
++++ b/gx/config.c
+@@ -559,7 +559,7 @@ void config_default(void)
+     config.aspect = 1;               /* the 4:3 area itself is set by game_rect (wiiu_video.c) */
+     config.overscan = 0;             /* no console border: the game fills the area */
+     config.bilinear = 2;             /* SHARP */
+-    config.autocrop = 0;
++    config.autocrop = AUTOCROP_STRETCH; /* the black margins of the game, measured as it plays (wiiu_video.c) */
+     config.bezel[0] = 0;
+     config.ntsc = 0;
+     config.lcd = 0;
+diff --git a/wiiu/blackcrop.cpp b/wiiu/blackcrop.cpp
+new file mode 100644
+index 0000000..ae9aa99
+--- /dev/null
++++ b/wiiu/blackcrop.cpp
+@@ -0,0 +1,16 @@
++// The black margins a game draws, measured while it plays (blackcrop.h is the header the bundled emulators share),
++// for the C code of wiiu_video.c.
++#include <stdint.h>
++#include "blackcrop.h"
++
++// One RGB565 frame. top and bottom come back in lines, side in columns cut at each side.
++extern "C" void blackcrop_measure(const uint16_t* pixels, int width, int height, int* top, int* bottom, int* side)
++{
++	static AutoCrop crop;
++	crop.maxSide = 16; // Shining Force has side bars of its own
++	// Very dark counts as black: every channel below 2 of 31 (4 of 63 for green).
++	crop.update(width, height, [=](int x, int y) { return (pixels[y * width + x] & 0xF79E) != 0; });
++	*top = crop.top;
++	*bottom = crop.bottom;
++	*side = crop.side;
++}
+diff --git a/wiiu/wiiu_video.c b/wiiu/wiiu_video.c
+index 07d41dc..0bb6749 100644
+--- a/wiiu/wiiu_video.c
++++ b/wiiu/wiiu_video.c
+@@ -1844,6 +1844,19 @@ static void crop_border_get(int border[AUTOCROP_SIDES])
+   border[AUTOCROP_RIGHT] = (x * (int)vwidth) / source;
+ }
+ 
++/* A title of one game: the black margins the game draws are measured on every frame and cut (blackcrop.cpp) */
++extern void blackcrop_measure(const u16 *pixels, int width, int height, int *top, int *bottom, int *side);
++
++static void bundle_crop(void)
++{
++  int top, bottom, side;
++  /* untiled is vwidth wide. Top and bottom come back in the lines of a field when interlaced, as applied[] wants them. */
++  blackcrop_measure(untiled, vwidth, vheight, &top, &bottom, &side);
++  autocrop.applied[AUTOCROP_TOP] = top;
++  autocrop.applied[AUTOCROP_BOTTOM] = bottom;
++  autocrop.applied[AUTOCROP_LEFT] = autocrop.applied[AUTOCROP_RIGHT] = (side * AUTOCROP_UNITS) / vwidth;
++}
++
+ /* once a frame, before it is drawn. On the Wii U the Auto Crop cuts exactly
+    the borders around the game picture (the overscan borders, the blank
+    column of the Master System, the Game Gear screen) and nothing inside it:
+@@ -2500,6 +2513,8 @@ void wiiu_video_capture(void)
+   {
+     crop_update();
+     untile();
++    if (bundle_rom[0] && !pico32x_active)
++      bundle_crop();
+     captured = 1;
+   }
+ 

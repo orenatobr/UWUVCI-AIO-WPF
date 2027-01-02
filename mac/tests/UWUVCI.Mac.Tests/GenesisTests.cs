@@ -25,7 +25,7 @@ public sealed class GenesisTests
         Assert.Equal("Choose a Genesis ROM to continue.", vm.NextHint);
         f.Vm.SetRom(f.Dir.File("Super Game (Europe).md", Image()));
         Assert.Equal("Europe", f.Vm.RomRegion);
-        Assert.Equal("4:3, sharp pixels", f.Vm.RomPicture);
+        Assert.Equal("4:3, sharp pixels, without the black margins the game draws, measured while it plays", f.Vm.RomPicture);
         Assert.Equal(GameConsole.Genesis, Assert.Single(f.Service.ArtRequests).Console);
         vm.NextCommand.Execute(null);
         Assert.Equal("Super Game", f.Vm.GameName);

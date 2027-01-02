@@ -113,7 +113,7 @@ public sealed partial class InjectViewModel : ObservableObject
     {
         GameConsole.Genesis => "Genesis games need no settings of their own: the emulator reads the region and the pad from the ROM.",
         GameConsole.Nes => "Not one of the measured games: it runs with two controllers and the top and bottom lines trimmed.",
-        GameConsole.Snes => "Not one of the measured games: it runs with two controllers and nothing trimmed.",
+        GameConsole.Snes => "Not one of the measured games: it runs with two controllers.",
         _ => "Not in the game database. The header title is used.",
     };
 
@@ -126,14 +126,14 @@ public sealed partial class InjectViewModel : ObservableObject
         get
         {
             if (_detection is null) return "";
-            if (Console == GameConsole.Genesis) return "4:3, sharp pixels";
+            if (Console == GameConsole.Genesis) return "4:3, sharp pixels, without the black margins the game draws, measured while it plays";
             if (IsNes)
                 return (_detection.Nes ?? NesGames.Default).Overscan switch
                 {
-                    NesOverscan.None => "4:3",
-                    NesOverscan.Vertical => "4:3, without the top and bottom lines a TV did not show",
-                    NesOverscan.Horizontal => "4:3, without the side columns a TV did not show",
-                    _ => "4:3, without the borders a TV did not show",
+                    NesOverscan.None => "4:3, without the black lines the game draws, measured while it plays",
+                    NesOverscan.Vertical => "4:3, without the top and bottom lines a TV did not show, nor the black ones the game draws",
+                    NesOverscan.Horizontal => "4:3, without the side columns a TV did not show, nor the black lines the game draws",
+                    _ => "4:3, without the borders a TV did not show, nor the black lines the game draws",
                 };
             if (IsSnes) return "4:3, without the black lines the game draws, measured while it plays";
             return Our64Game.Find(_detection.GameCode) is { } game

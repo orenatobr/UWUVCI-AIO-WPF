@@ -4,8 +4,8 @@ namespace UWUVCI.Core.Nes;
 public static class FceuxSettings
 {
     /// <summary>
-    /// A 4:3 picture on the 16:9 screen, Sharp Bilinear, and the game's borders cut. The console's own sprite limit stays, since games
-    /// lean on it. A is A and B is B on every pad, with no turbo buttons. The file is applied over the one on the SD card, which only
+    /// A 4:3 picture on the 16:9 screen, Sharp Bilinear, the game's borders cut, and the black lines it draws beyond them measured and
+    /// cut as it plays. The console's own sprite limit stays, since games lean on it. A is A and B is B on every pad, with no turbo buttons. The file is applied over the one on the SD card, which only
     /// loses what is named here.
     /// </summary>
     public static string Build(NesGame game)
@@ -13,7 +13,7 @@ public static class FceuxSettings
         var keys = new (string Name, object Value)[]
         {
             ("videoAspectRatioCorrection", 1 /* 4:3 on a 16:9 screen */), ("hideOverscan", (int)game.Overscan),
-            ("videoZoomHor", 1), ("videoZoomVert", 1), ("videoXshift", 0), ("videoYshift", 0),
+            ("videoZoomHor", 1), ("videoZoomVert", 1), ("videoXshift", 0), ("videoYshift", 0), ("videoAutoCrop", 1),
             ("videoUpscalingFilter", 2 /* sharp bilinear */), ("videoBilinearFilter", 0), ("videoScanlines", 0),
             ("controller", game.Players > 2 ? 3 /* four pads */ : 2 /* two pads */), ("spriteLimit", 1),
             ("timing", 2 /* by the ROM */),

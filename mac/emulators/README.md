@@ -10,6 +10,9 @@ The app builds its titles around an emulator instead of a Virtual Console base. 
 | `snes9xgx/` | Snes9x GX 5.1.0 | [dborth/snes9xgx](https://github.com/dborth/snes9xgx), tag `5.1.0` | GPL; its Snes9x core is free for non-commercial use only |
 | `our64/` | Our64 1.4.0 | [Ch0nbo/Our64](https://github.com/Ch0nbo/Our64), commit `a1d9cc4` | GPL-2.0-or-later. It carries Not64 and GLideN64 (GPL-2.0), CafeGLSL (MIT), FatFs (BSD style), cheat list `mupencheat.txt` (GPL-2.0-or-later) |
 
+`autocrop.h` is shared: it trims the black margins a game draws, measured as the game plays (cinematic letterboxes and mostly
+black screens change nothing). Each emulator takes it in through its `video-auto-crop.patch`; `autocrop_test.cpp` tests it alone.
+
 Each `build.sh` needs Docker. The Snes9x GX and Our64 binaries have run on a Wii U. A rebuild of Our64 differs from the committed one only in the
 build date and time written in its log header.
 
@@ -25,11 +28,14 @@ build date and time written in its log header.
 
 With no such file it is the plain port.
 
+`video-auto-crop.patch`: in a one game title, the black margins are measured on every frame and trimmed.
+
 ## fceugx patches
 
 - `pro-controller-first.patch`: a Wii U Pro Controller that is on is Player 1, unless another order is chosen in the menu.
 - `gamepad-start-select.patch`: FCE Ultra GX 4.1.0 maps GamePad + to Select and − to Start, the reverse of the Pro Controller.
 - `sharp-filter-off-on-cemu.patch`: the same as for Snes9x GX below.
+- `video-auto-crop.patch`: trims the black lines above and below the picture, beyond the fixed overscan (`videoAutoCrop`).
 
 ## snes9xgx patches
 
@@ -40,6 +46,7 @@ With no such file it is the plain port.
   left out when running in Cemu. On the console it is the emulator's own code path and default.
 - `audio-underrun-resync.patch`: after one long enough stall the audio playhead stayed ahead of the writer, which then kept
   lapping it: noise that builds up, a stutter, and again. The voices now restart on an underrun.
+- `video-auto-crop.patch`: trims the black lines above and below the picture (`videoAutoCrop`).
 
 ## our64 patch
 
@@ -51,5 +58,7 @@ With no such file it is the plain port.
 - The black margin set in the game's GLideN64 section is cut and the rest fills the same picture area.
 - A `Sharp` picture filter.
 - Fixes so that one build also runs in Cemu.
+
+`video-auto-crop.patch`: with the `Sharp` filter, the last pass cuts that margin and gives it back while something is drawn in it.
 
 Our64's shaders and per game GLideN64 settings are not here: the app downloads them from the Our64 release.

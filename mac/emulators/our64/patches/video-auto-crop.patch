@@ -26,7 +26,7 @@ index faf41db..159c466 100644
  			$(BUILD)/source/tpak.o $(BUILD)/source/tpak_wiiu.o $(BUILD)/source/mocha_wiiu.o $(BUILD)/source/usbfs.o $(BUILD)/source/usbfs_wiiu.o $(BUILD)/source/cpuprof.o $(BUILD)/source/blackbox.o $(BUILD)/minilzo.o $(BUILD)/cxd4.o $(BUILD)/source/gb_tower_hle.o \
 diff --git a/player/source/live_crop.cpp b/player/source/live_crop.cpp
 new file mode 100644
-index 0000000..25fc15e
+index 0000000..c259a2e
 --- /dev/null
 +++ b/player/source/live_crop.cpp
 @@ -0,0 +1,135 @@
@@ -82,8 +82,8 @@ index 0000000..25fc15e
 +	g_columns.maxBottom = now[1] - floor_right();
 +	g_rows.raw = g_columns.raw = true;
 +	g_rows.keepLetterbox = g_columns.keepLetterbox = false;
-+	// Stray sprites sit in the margins of some games: a handful of lit pixels is not a picture.
-+	g_rows.noise = g_columns.noise = 6;
++	// Stray sprites sit in the margins of some games (Mischief Makers has one 8 pixels wide): that is not a picture.
++	g_rows.noise = g_columns.noise = 16;
 +	g_rows.preset();
 +	g_columns.preset();
 +	place();
